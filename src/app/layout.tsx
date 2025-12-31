@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Noto_Sans_KR } from "next/font/google";
 import "./globals.css";
+import NavBar from "./_components/ui/NavBar";
 
 // next/font는 font를 가져오고 preload 및 최적화 해줌
 const notoSansKr = Noto_Sans_KR({
@@ -23,6 +24,7 @@ export default function RootLayout({
   return (
     <html lang="ko" className={notoSansKr.className}>
       <body className={`antialiased`}>
+        <NavBar />
         {children}
       </body>
     </html>
