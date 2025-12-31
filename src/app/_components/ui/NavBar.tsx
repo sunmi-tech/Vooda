@@ -4,8 +4,10 @@ import Link from "next/link";
 export default function NavBar() {
   return (
     <>
-      <nav className="flex items-center gap-14 px-6 border-b border-border">
-        <Image src="/logo.png" alt="logo" width={70} height={50} />
+      <nav className="flex items-center gap-14 px-6 py-6 border-b border-border">
+        <Link href="/">
+          <Image src="/logo.png" alt="logo" width={100} height={100} />
+        </Link>
         <ul className="flex gap-5">
           <li>
             <Link href="/">Home</Link>

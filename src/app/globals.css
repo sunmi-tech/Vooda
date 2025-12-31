@@ -3,8 +3,8 @@
 :root {
   --background: #ffffff;
   --foreground: #0f172a;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
+  --muted: #f8fafc;
+  --muted-foreground: #4E4E4E;
   --border: #e2e8f0;
 
   /* Brand Colors (파란색) */
@@ -23,6 +23,8 @@
   --color-border: var(--border);
   --color-primary: var(--primary);
   --color-secondary: var(--secondary);
+  --color-muted-background: var(--muted-foreground);
+  --color-muted: var(--muted);
   --font-sans: var(--font-base);
 }
 
