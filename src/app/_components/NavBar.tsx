@@ -9,8 +9,8 @@ export default function NavBar() {
   const isActive = (path: string) => pathname === path;
 
   const navItems = [
-    { label: "영상찾기", href: "/" },
-    { label: "채널찾기", href: "/about" },
+    { label: "영상찾기", href: "/videos" },
+    { label: "채널찾기", href: "/channels" },
   ];
 
   return (
