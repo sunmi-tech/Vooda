@@ -26,7 +26,7 @@ export default function RootLayout({
     <html lang="ko" className={notoSansKr.className}>
       <body className={`antialiased flex flex-col min-h-screen`}>
         <NavBar />
-        <main className="flex-1 pt-20 bg-muted-background">{children}</main>
+        <main className="flex-1 bg-muted-background">{children}</main>
         <Footer />
       </body>
     </html>

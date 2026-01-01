@@ -1,4 +1,4 @@
-import SearchPillBar from "./ui/SearchPillBar";
+import SearchPillBar from "./SearchPillBar";
 
 export default function FilterBar() {
   return (
@@ -13,7 +13,7 @@ export default function FilterBar() {
    - 언어
       */}
       <div className="sticky top-0 z-20 bg-muted-background">
-        <div className="mx-auto w-full max-w-6xl px-3 py-3">
+        <div className="mx-auto w-full max-w-6xl px-3 pt-8">
           <SearchPillBar />
         </div>
       </div>

@@ -13,7 +13,7 @@
   --primary-hover: #1d4ed8;
   --primary-active: #2563eb;
   --secondary: #0035AA;
-
+  --gray-background: #4E4E4E;
   --font-base: var(--font-noto-kr);
 }
 
@@ -26,6 +26,7 @@
   --color-secondary: var(--secondary);
   --color-muted-background: var(--muted-background);
   --color-muted: var(--muted);
+  --color-gray-background: var(--gray-background);
   --font-sans: var(--font-base);
 }
 

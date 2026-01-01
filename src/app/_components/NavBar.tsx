@@ -11,18 +11,19 @@ export default function NavBar() {
   const navItems = [
     { label: "영상찾기", href: "/videos" },
     { label: "채널찾기", href: "/channels" },
+    { label: "API 키 발급", href: "/api-key" },
   ];
 
   return (
     <>
-      <nav className="flex items-center gap-20 px-6 py-6 border-b border-primary fixed top-0 left-0 w-full bg-background z-10">
-        <Link href="/">
+      <nav className="flex items-center gap-20 px-6 py-6 border-b border-primary">
+        <Link href="/videos">
           <Image src="/logo.png" alt="logo" width={100} height={100} />
         </Link>
         <ul className="flex gap-10">
           {navItems.map((item) => {
             return (
-              <li key={item.href} className="hover:text-primary transition-colors">
+              <li key={item.href} className="hover:text-gray-background transition-colors">
                 <Link className={isActive(item.href) ? "text-primary" : ""} href={item.href}>
                   {item.label}
                 </Link>
