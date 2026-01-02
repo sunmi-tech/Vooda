@@ -56,7 +56,7 @@ export default function VideosPage() {
         )}
         {loading ? (
           <div className="flex items-center justify-center py-16">
-            <div className="text-sm text-slate-600">검색 중...</div>
+            <div className="text-sm text-slate-600">검색 중</div>
           </div>
         ) : (
           <VideosTable rows={rows} />

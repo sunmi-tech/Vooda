@@ -1,4 +1,3 @@
-
 // 검색바 필터 타입
 export type UploadDate = "1d" | "1w" | "1m" | "1y" | null;
 export type VideoLength = "shorts" | "lt4" | "lt20" | "gte20" | null;
@@ -25,7 +24,6 @@ export type VideoRow = {
   durationSec: number; // seconds
   likes: number;
   comments: number;
-  captions: boolean; // 자막 여부
 };
 
 export type Props = {

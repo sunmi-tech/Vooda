@@ -5,7 +5,6 @@ import * as React from "react";
 import { useMemo, useState } from "react";
 import { ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
 import { formatNumber, formatDate, formatDuration } from "@/utils/format";
-import { Badge } from "@/app/_components/ui/Badge";
 import { VideoRow, Props } from "@/types/videosType";
 
 type SortKey =
@@ -17,8 +16,7 @@ type SortKey =
   | "publishedAt"
   | "durationSec"
   | "likes"
-  | "comments"
-  | "captions";
+  | "comments";
 
 type SortDir = "asc" | "desc";
 
@@ -128,25 +126,22 @@ function renderTableCell(row: VideoRow, key: SortKey): React.ReactNode {
           {formatNumber(row.comments)}
         </td>
       );
-    case "captions":
-      return (
-        <td className="px-4 py-4 text-center">
-          <Badge on={row.captions} onText="있음" offText="없음" />
-        </td>
-      );
   }
 }
 
 export default function VideoResultTable({ rows }: Props) {
-  const data = rows || [];
-
   const [sortKey, setSortKey] = useState<SortKey>("views");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
 
-  const sorted = useMemo(
-    () => sortRows(data, sortKey, sortDir),
-    [data, sortKey, sortDir]
-  );
+  const sorted = useMemo(() => {
+    const data = rows || [];
+    const sortedRows = sortRows(data, sortKey, sortDir);
+    // 정렬된 순서대로 NO를 1부터 재설정
+    return sortedRows.map((row, index) => ({
+      ...row,
+      no: index + 1,
+    }));
+  }, [rows, sortKey, sortDir]);
 
   const headers: Array<{
     key: SortKey;
@@ -188,10 +183,12 @@ export default function VideoResultTable({ rows }: Props) {
     },
     { key: "likes", label: "좋아요", className: "w-[120px]", align: "right" },
     { key: "comments", label: "댓글", className: "w-[110px]", align: "right" },
-    { key: "captions", label: "자막", className: "w-[110px]", align: "center" },
   ];
 
   const onClickHeader = (k: SortKey) => {
+    // NO 컬럼은 정렬하지 않음
+    if (k === "no") return;
+
     if (sortKey === k) {
       setSortDir((d) => (d === "asc" ? "desc" : "asc"));
     } else {
@@ -203,7 +200,6 @@ export default function VideoResultTable({ rows }: Props) {
         "likes",
         "comments",
         "durationSec",
-        "no",
       ] as SortKey[];
       setSortDir(numericLike.includes(k) ? "desc" : "asc");
     }
@@ -236,27 +232,31 @@ export default function VideoResultTable({ rows }: Props) {
                         align,
                       ].join(" ")}
                     >
-                      <button
-                        type="button"
-                        onClick={() => onClickHeader(h.key)}
-                        className={[
-                          "inline-flex items-center gap-1.5 rounded-md px-1 py-1",
-                          "hover:text-slate-900 transition",
-                          active ? "text-slate-900" : "",
-                        ].join(" ")}
-                        title="정렬"
-                      >
+                      {h.key === "no" ? (
                         <span>{h.label}</span>
-                        {active ? (
-                          sortDir === "asc" ? (
-                            <ArrowUp className="h-3.5 w-3.5 text-slate-400" />
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => onClickHeader(h.key)}
+                          className={[
+                            "inline-flex items-center gap-1.5 rounded-md px-1 py-1",
+                            "hover:text-slate-900 transition",
+                            active ? "text-slate-900" : "",
+                          ].join(" ")}
+                          title="정렬"
+                        >
+                          <span>{h.label}</span>
+                          {active ? (
+                            sortDir === "asc" ? (
+                              <ArrowUp className="h-3.5 w-3.5 text-slate-400" />
+                            ) : (
+                              <ArrowDown className="h-3.5 w-3.5 text-slate-400" />
+                            )
                           ) : (
-                            <ArrowDown className="h-3.5 w-3.5 text-slate-400" />
-                          )
-                        ) : (
-                          <ArrowUpDown className="h-3.5 w-3.5 text-slate-400" />
-                        )}
-                      </button>
+                            <ArrowUpDown className="h-3.5 w-3.5 text-slate-400" />
+                          )}
+                        </button>
+                      )}
                     </th>
                   );
                 })}
@@ -265,7 +265,16 @@ export default function VideoResultTable({ rows }: Props) {
 
             <tbody className="bg-background">
               {sorted.map((r) => (
-                <tr key={r.id} className="border-b border-slate-100">
+                <tr
+                  key={r.id}
+                  className="border-b border-slate-100 hover:bg-slate-50/50 transition-colors cursor-pointer"
+                  onClick={() => {
+                    window.open(
+                      `https://www.youtube.com/watch?v=${r.id}`,
+                      "_blank"
+                    );
+                  }}
+                >
                   {headers.map((h) => (
                     <React.Fragment key={h.key}>
                       {renderTableCell(r, h.key)}

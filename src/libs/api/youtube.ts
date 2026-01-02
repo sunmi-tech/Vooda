@@ -27,7 +27,6 @@ type YouTubeVideoResponse = {
     };
     contentDetails: {
       duration: string; // ISO 8601 (PT4M13S)
-      caption: string; // "true" or "false"
     };
     snippet: {
       publishedAt: string;
@@ -235,7 +234,6 @@ export async function searchYouTubeVideos(
       const channelId = searchItem?.snippet.channelId || "";
       const publishedAt = video.snippet.publishedAt.split("T")[0]; // "2026-01-01T00:00:00Z" -> "2026-01-01"
       const durationSec = parseDuration(video.contentDetails.duration);
-      const captions = video.contentDetails.caption === "true";
 
       return {
         id: video.id,
@@ -251,7 +249,6 @@ export async function searchYouTubeVideos(
         durationSec,
         likes: parseInt(video.statistics.likeCount || "0", 10),
         comments: parseInt(video.statistics.commentCount || "0", 10),
-        captions,
       };
     });
 

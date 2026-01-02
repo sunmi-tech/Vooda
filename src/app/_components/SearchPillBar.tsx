@@ -141,7 +141,7 @@ export default function SearchPillBar({
   };
 
   return (
-    <div className="sticky top-0 z-20 bg-muted-background">
+    <div className="sticky top-0 z-20 bg-muted-background pb-6">
       <div className="mx-auto w-full max-w-6xl px-3 pt-8">
         <div ref={wrapRef} className="w-full">
           <form
@@ -158,6 +158,7 @@ export default function SearchPillBar({
                       API Key
                     </label>
                     <input
+                      type="password"
                       value={apiKey}
                       onChange={(e) => setApiKey(e.target.value)}
                       placeholder="YouTube API Key 입력"
