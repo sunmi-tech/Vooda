@@ -8,54 +8,6 @@ import { formatNumber, formatDate, formatDuration } from "@/utils/format";
 import { Badge } from "@/app/_components/ui/Badge";
 import { VideoRow, Props } from "@/types/videosType";
 
-const DEMO_ROWS: VideoRow[] = [
-  {
-    id: "v1",
-    no: 1,
-    thumbnailUrl:
-      "https://images.unsplash.com/photo-1520975869011-7b1f6f14e2e1?w=640&q=80&auto=format&fit=crop",
-    title: "유튜브 검색기 만들기: API 키 발급부터 UI까지",
-    channelName: "Vooda Dev",
-    views: 245678,
-    subscribers: 18300,
-    publishedAt: "2026-01-01",
-    durationSec: 742,
-    likes: 3921,
-    comments: 188,
-    captions: true,
-  },
-  {
-    id: "v2",
-    no: 2,
-    thumbnailUrl:
-      "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=640&q=80&auto=format&fit=crop",
-    title: "Next.js 15 App Router 테이블 성능 최적화 팁",
-    channelName: "Front Notes",
-    views: 98765,
-    subscribers: 62100,
-    publishedAt: "2025-12-29",
-    durationSec: 512,
-    likes: 1550,
-    comments: 74,
-    captions: false,
-  },
-  {
-    id: "v3",
-    no: 3,
-    thumbnailUrl:
-      "https://images.unsplash.com/photo-1518779578993-ec3579fee39f?w=640&q=80&auto=format&fit=crop",
-    title: "React Query로 검색 결과 캐싱/무한스크롤 구성",
-    channelName: "TanStack Lab",
-    views: 43210,
-    subscribers: 12000,
-    publishedAt: "2025-12-20",
-    durationSec: 1089,
-    likes: 980,
-    comments: 39,
-    captions: true,
-  },
-];
-
 type SortKey =
   | "no"
   | "title"
@@ -186,7 +138,7 @@ function renderTableCell(row: VideoRow, key: SortKey): React.ReactNode {
 }
 
 export default function VideoResultTable({ rows }: Props) {
-  const data = rows?.length ? rows : DEMO_ROWS;
+  const data = rows || [];
 
   const [sortKey, setSortKey] = useState<SortKey>("views");
   const [sortDir, setSortDir] = useState<SortDir>("desc");

@@ -1,0 +1,302 @@
+import { Filters } from "@/types/videosType";
+import { VideoRow } from "@/types/videosType";
+
+// YouTube API 응답 타입
+type YouTubeSearchResponse = {
+  items: Array<{
+    id: { videoId: string };
+    snippet: {
+      title: string;
+      channelTitle: string;
+      channelId?: string;
+      publishedAt: string;
+      thumbnails: {
+        medium: { url: string };
+      };
+    };
+  }>;
+};
+
+type YouTubeVideoResponse = {
+  items: Array<{
+    id: string;
+    statistics: {
+      viewCount: string;
+      likeCount: string;
+      commentCount: string;
+    };
+    contentDetails: {
+      duration: string; // ISO 8601 (PT4M13S)
+      caption: string; // "true" or "false"
+    };
+    snippet: {
+      publishedAt: string;
+      channelTitle: string;
+    };
+  }>;
+};
+
+// 필터를 YouTube API 파라미터로 변환
+function buildSearchParams(
+  q: string,
+  filters: Filters,
+  apiKey: string
+): URLSearchParams {
+  const params = new URLSearchParams({
+    part: "snippet",
+    q: q,
+    type: "video",
+    key: apiKey,
+    maxResults: "50",
+    order: "relevance",
+  });
+
+  // 업로드 날짜 필터
+  if (filters.uploadDate) {
+    const now = new Date();
+    let daysAgo = 0;
+    switch (filters.uploadDate) {
+      case "1d":
+        daysAgo = 1;
+        break;
+      case "1w":
+        daysAgo = 7;
+        break;
+      case "1m":
+        daysAgo = 30;
+        break;
+      case "1y":
+        daysAgo = 365;
+        break;
+    }
+    const publishedAfter = new Date(now);
+    publishedAfter.setDate(publishedAfter.getDate() - daysAgo);
+    params.set("publishedAfter", publishedAfter.toISOString());
+  }
+
+  // 영상 길이 필터
+  if (filters.videoLength) {
+    let duration = "any";
+    switch (filters.videoLength) {
+      case "shorts":
+        duration = "short";
+        break;
+      case "lt4":
+        duration = "short";
+        break;
+      case "lt20":
+        duration = "medium";
+        break;
+      case "gte20":
+        duration = "long";
+        break;
+    }
+    params.set("videoDuration", duration);
+  }
+
+  return params;
+}
+
+// ISO 8601 duration을 초로 변환 (예: "PT4M13S" -> 253)
+function parseDuration(duration: string): number {
+  const match = duration.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if (!match) return 0;
+
+  const hours = parseInt(match[1] || "0", 10);
+  const minutes = parseInt(match[2] || "0", 10);
+  const seconds = parseInt(match[3] || "0", 10);
+
+  return hours * 3600 + minutes * 60 + seconds;
+}
+
+// 채널 정보 가져오기 (구독자 수를 위해) - 배치 처리
+async function getChannelSubscribers(
+  channelIds: string[],
+  apiKey: string
+): Promise<Map<string, number>> {
+  if (channelIds.length === 0) return new Map();
+
+  try {
+    // YouTube API는 한 번에 최대 50개까지 처리 가능
+    const ids = channelIds.slice(0, 50).join(",");
+    const response = await fetch(
+      `https://www.googleapis.com/youtube/v3/channels?part=statistics&id=${ids}&key=${apiKey}`
+    );
+    if (!response.ok) return new Map();
+    const data = await response.json();
+
+    const map = new Map<string, number>();
+    data.items?.forEach((channel: any) => {
+      const subs = parseInt(
+        channel.statistics?.subscriberCount || "0",
+        10
+      );
+      map.set(channel.id, subs);
+    });
+
+    // 나머지 채널들도 처리 (50개 초과 시)
+    if (channelIds.length > 50) {
+      const remaining = await getChannelSubscribers(
+        channelIds.slice(50),
+        apiKey
+      );
+      remaining.forEach((subs, id) => map.set(id, subs));
+    }
+
+    return map;
+  } catch {
+    return new Map();
+  }
+}
+
+// 검색 API 호출
+async function searchVideos(
+  q: string,
+  filters: Filters,
+  apiKey: string
+): Promise<YouTubeSearchResponse["items"]> {
+  const params = buildSearchParams(q, filters, apiKey);
+  const response = await fetch(
+    `https://www.googleapis.com/youtube/v3/search?${params.toString()}`
+  );
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error?.message || "YouTube API 호출 실패");
+  }
+
+  const data: YouTubeSearchResponse = await response.json();
+  return data.items;
+}
+
+// 비디오 상세 정보 가져오기
+async function getVideoDetails(
+  videoIds: string[],
+  apiKey: string
+): Promise<YouTubeVideoResponse["items"]> {
+  if (videoIds.length === 0) return [];
+
+  const ids = videoIds.join(",");
+  const response = await fetch(
+    `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=${ids}&key=${apiKey}`
+  );
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error?.message || "비디오 정보 가져오기 실패");
+  }
+
+  const data: YouTubeVideoResponse = await response.json();
+  return data.items;
+}
+
+// YouTube API 응답을 VideoRow로 변환
+export async function searchYouTubeVideos(
+  q: string,
+  filters: Filters,
+  apiKey: string
+): Promise<VideoRow[]> {
+  try {
+    // 1. 검색 API로 비디오 정보 가져오기
+    const searchResults = await searchVideos(q, filters, apiKey);
+
+    if (searchResults.length === 0) {
+      return [];
+    }
+
+    const videoIds = searchResults.map((item) => item.id.videoId);
+
+    // 2. 비디오 상세 정보 가져오기 (조회수, 좋아요, 댓글, 길이, 자막 등)
+    const videoDetails = await getVideoDetails(videoIds, apiKey);
+
+    // 3. 비디오 상세 정보와 검색 결과를 매핑
+    const videoMap = new Map(
+      videoDetails.map((video) => [video.id, video])
+    );
+    const searchMap = new Map(
+      searchResults.map((item) => [item.id.videoId, item])
+    );
+
+    // 4. 채널 ID 목록 수집 (구독자 수를 위해)
+    const channelIds = Array.from(
+      new Set(
+        searchResults
+          .map((item) => item.snippet.channelId)
+          .filter((id): id is string => !!id)
+      )
+    );
+
+    // 5. 채널 정보 가져오기 (구독자 수) - 배치 처리
+    const channelMap = await getChannelSubscribers(channelIds, apiKey);
+
+    // 6. VideoRow로 변환
+    const rows: VideoRow[] = videoDetails.map((video, index) => {
+      const searchItem = searchMap.get(video.id);
+      const channelId = searchItem?.snippet.channelId || "";
+      const publishedAt = video.snippet.publishedAt.split("T")[0]; // "2026-01-01T00:00:00Z" -> "2026-01-01"
+      const durationSec = parseDuration(video.contentDetails.duration);
+      const captions = video.contentDetails.caption === "true";
+
+      return {
+        id: video.id,
+        no: index + 1,
+        thumbnailUrl:
+          searchItem?.snippet.thumbnails.medium.url ||
+          `https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`,
+        title: video.snippet.title,
+        channelName: video.snippet.channelTitle,
+        views: parseInt(video.statistics.viewCount || "0", 10),
+        subscribers: channelMap.get(channelId) || 0,
+        publishedAt,
+        durationSec,
+        likes: parseInt(video.statistics.likeCount || "0", 10),
+        comments: parseInt(video.statistics.commentCount || "0", 10),
+        captions,
+      };
+    });
+
+    // 7. 클라이언트 측 필터 적용 (views, subs)
+    let filtered = rows;
+    if (filters.views) {
+      filtered = filtered.filter((row) => {
+        switch (filters.views) {
+          case "gte1k":
+            return row.views >= 1000;
+          case "gte10k":
+            return row.views >= 10000;
+          case "gte100k":
+            return row.views >= 100000;
+          default:
+            return true;
+        }
+      });
+    }
+
+    if (filters.subs) {
+      filtered = filtered.filter((row) => {
+        switch (filters.subs) {
+          case "lt10k":
+            return row.subscribers < 10000;
+          case "lt100k":
+            return row.subscribers < 100000;
+          case "gte100k":
+            return row.subscribers >= 100000;
+          default:
+            return true;
+        }
+      });
+    }
+
+    // 필터링 후 번호 재정렬
+    filtered = filtered.map((row, index) => ({
+      ...row,
+      no: index + 1,
+    }));
+
+    return filtered;
+  } catch (error) {
+    console.error("YouTube API 오류:", error);
+    throw error;
+  }
+}
+
