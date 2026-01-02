@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useMemo, useState } from "react";
+import { ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
 
 type VideoRow = {
   id: string;
@@ -41,7 +42,11 @@ function formatDuration(sec: number) {
   const hh = Math.floor(s / 3600);
   const mm = Math.floor((s % 3600) / 60);
   const ss = s % 60;
-  if (hh > 0) return `${hh}:${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`;
+  if (hh > 0)
+    return `${hh}:${String(mm).padStart(2, "0")}:${String(ss).padStart(
+      2,
+      "0"
+    )}`;
   return `${mm}:${String(ss).padStart(2, "0")}`;
 }
 
@@ -59,7 +64,7 @@ function Badge({
       className={[
         "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ring-1",
         on
-          ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
+          ? "bg-primary/10 text-primary ring-primary/20"
           : "bg-slate-50 text-slate-600 ring-slate-200",
       ].join(" ")}
     >
@@ -72,7 +77,8 @@ const DEMO_ROWS: VideoRow[] = [
   {
     id: "v1",
     no: 1,
-    thumbnailUrl: "https://images.unsplash.com/photo-1520975869011-7b1f6f14e2e1?w=640&q=80&auto=format&fit=crop",
+    thumbnailUrl:
+      "https://images.unsplash.com/photo-1520975869011-7b1f6f14e2e1?w=640&q=80&auto=format&fit=crop",
     title: "유튜브 검색기 만들기: API 키 발급부터 UI까지",
     channelName: "Vooda Dev",
     views: 245678,
@@ -86,7 +92,8 @@ const DEMO_ROWS: VideoRow[] = [
   {
     id: "v2",
     no: 2,
-    thumbnailUrl: "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=640&q=80&auto=format&fit=crop",
+    thumbnailUrl:
+      "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=640&q=80&auto=format&fit=crop",
     title: "Next.js 15 App Router 테이블 성능 최적화 팁",
     channelName: "Front Notes",
     views: 98765,
@@ -100,7 +107,8 @@ const DEMO_ROWS: VideoRow[] = [
   {
     id: "v3",
     no: 3,
-    thumbnailUrl: "https://images.unsplash.com/photo-1518779578993-ec3579fee39f?w=640&q=80&auto=format&fit=crop",
+    thumbnailUrl:
+      "https://images.unsplash.com/photo-1518779578993-ec3579fee39f?w=640&q=80&auto=format&fit=crop",
     title: "React Query로 검색 결과 캐싱/무한스크롤 구성",
     channelName: "TanStack Lab",
     views: 43210,
@@ -176,12 +184,37 @@ export default function VideoResultTable({ rows }: Props) {
     align?: "left" | "right" | "center";
   }> = [
     { key: "no", label: "NO", className: "w-[70px]", align: "center" },
-    { key: "title", label: "썸네일 / 제목", className: "min-w-[420px]", align: "left" },
-    { key: "channelName", label: "채널명", className: "min-w-[180px]", align: "left" },
+    {
+      key: "title",
+      label: "썸네일 / 제목",
+      className: "min-w-[420px]",
+      align: "left",
+    },
+    {
+      key: "channelName",
+      label: "채널명",
+      className: "min-w-[180px]",
+      align: "left",
+    },
     { key: "views", label: "조회수", className: "w-[130px]", align: "right" },
-    { key: "subscribers", label: "구독자", className: "w-[130px]", align: "right" },
-    { key: "publishedAt", label: "게시일", className: "w-[140px]", align: "center" },
-    { key: "durationSec", label: "영상 길이", className: "w-[130px]", align: "center" },
+    {
+      key: "subscribers",
+      label: "구독자",
+      className: "w-[130px]",
+      align: "right",
+    },
+    {
+      key: "publishedAt",
+      label: "게시일",
+      className: "w-[140px]",
+      align: "center",
+    },
+    {
+      key: "durationSec",
+      label: "영상 길이",
+      className: "w-[130px]",
+      align: "center",
+    },
     { key: "likes", label: "좋아요", className: "w-[120px]", align: "right" },
     { key: "comments", label: "댓글", className: "w-[110px]", align: "right" },
     { key: "captions", label: "자막", className: "w-[110px]", align: "center" },
@@ -193,7 +226,14 @@ export default function VideoResultTable({ rows }: Props) {
     } else {
       setSortKey(k);
       // 숫자컬럼은 desc 기본이 보기 편함
-      const numericLike = ["views", "subscribers", "likes", "comments", "durationSec", "no"] as SortKey[];
+      const numericLike = [
+        "views",
+        "subscribers",
+        "likes",
+        "comments",
+        "durationSec",
+        "no",
+      ] as SortKey[];
       setSortDir(numericLike.includes(k) ? "desc" : "asc");
     }
   };
@@ -201,7 +241,7 @@ export default function VideoResultTable({ rows }: Props) {
   return (
     <section className="w-full">
       {/* 테이블 */}
-      <div className="overflow-hidden rounded-xl border border-border shadow-sm">
+      <div className="overflow-hidden rounded-md ">
         <div className="overflow-x-auto">
           <table className="min-w-[1200px] w-full border-collapse">
             <thead className="sticky top-0 z-10">
@@ -212,8 +252,8 @@ export default function VideoResultTable({ rows }: Props) {
                     h.align === "right"
                       ? "text-right"
                       : h.align === "center"
-                        ? "text-center"
-                        : "text-left";
+                      ? "text-center"
+                      : "text-left";
 
                   return (
                     <th
@@ -229,16 +269,22 @@ export default function VideoResultTable({ rows }: Props) {
                         type="button"
                         onClick={() => onClickHeader(h.key)}
                         className={[
-                          "inline-flex items-center gap-1 rounded-md px-1 py-1",
-                          "hover:text-slate-900 hover:bg-slate-100/70 transition",
+                          "inline-flex items-center gap-1.5 rounded-md px-1 py-1",
+                          "hover:text-slate-900 transition",
                           active ? "text-slate-900" : "",
                         ].join(" ")}
                         title="정렬"
                       >
                         <span>{h.label}</span>
-                        <span className="text-[10px] text-slate-400">
-                          {active ? (sortDir === "asc" ? "▲" : "▼") : "↕"}
-                        </span>
+                        {active ? (
+                          sortDir === "asc" ? (
+                            <ArrowUp className="h-3.5 w-3.5 text-slate-400" />
+                          ) : (
+                            <ArrowDown className="h-3.5 w-3.5 text-slate-400" />
+                          )
+                        ) : (
+                          <ArrowUpDown className="h-3.5 w-3.5 text-slate-400" />
+                        )}
                       </button>
                     </th>
                   );
@@ -246,16 +292,9 @@ export default function VideoResultTable({ rows }: Props) {
               </tr>
             </thead>
 
-            <tbody>
-              {sorted.map((r, idx) => (
-                <tr
-                  key={r.id}
-                  className={[
-                    "border-b border-slate-100",
-                    "hover:bg-slate-50/70",
-                    idx % 2 === 0 ? "bg-white" : "bg-slate-50/30",
-                  ].join(" ")}
-                >
+            <tbody className="bg-background">
+              {sorted.map((r) => (
+                <tr key={r.id} className="border-b border-slate-100">
                   {/* NO */}
                   <td className="px-4 py-4 text-center text-sm font-semibold text-slate-700">
                     {r.no}
@@ -281,10 +320,8 @@ export default function VideoResultTable({ rows }: Props) {
                         <div className="line-clamp-2 text-sm font-semibold text-slate-900">
                           {r.title}
                         </div>
-                        <div className="mt-1 flex items-center gap-2 text-xs text-slate-500">
-                          <Badge on={r.captions} onText="자막" offText="무자막" />
-                          <span className="text-slate-300">•</span>
-                          <span>게시 {formatDate(r.publishedAt)}</span>
+                        <div className="mt-1 text-xs text-slate-500">
+                          게시 {formatDate(r.publishedAt)}
                         </div>
                       </div>
                     </div>
@@ -292,7 +329,9 @@ export default function VideoResultTable({ rows }: Props) {
 
                   {/* 채널명 */}
                   <td className="px-4 py-4 text-sm text-slate-700">
-                    <div className="font-semibold text-slate-800">{r.channelName}</div>
+                    <div className="font-semibold text-slate-800">
+                      {r.channelName}
+                    </div>
                   </td>
 
                   {/* 조회수 */}
@@ -334,9 +373,16 @@ export default function VideoResultTable({ rows }: Props) {
 
               {sorted.length === 0 && (
                 <tr>
-                  <td colSpan={headers.length} className="px-6 py-16 text-center">
-                    <div className="text-sm font-semibold text-slate-700">검색 결과가 없습니다.</div>
-                    <div className="mt-1 text-xs text-slate-500">다른 키워드로 시도해보세요.</div>
+                  <td
+                    colSpan={headers.length}
+                    className="px-6 py-16 text-center"
+                  >
+                    <div className="text-sm font-semibold text-slate-700">
+                      검색 결과가 없습니다.
+                    </div>
+                    <div className="mt-1 text-xs text-slate-500">
+                      다른 키워드로 시도해보세요.
+                    </div>
                   </td>
                 </tr>
               )}
