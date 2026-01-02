@@ -29,6 +29,7 @@ type YouTubeVideoResponse = {
       duration: string; // ISO 8601 (PT4M13S)
     };
     snippet: {
+      title: string;
       publishedAt: string;
       channelTitle: string;
     };
