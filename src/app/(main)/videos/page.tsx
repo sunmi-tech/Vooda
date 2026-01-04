@@ -5,7 +5,6 @@ import SearchPillBar from "@/app/_components/SearchPillBar";
 import VideosTable from "./_components/VideosTable";
 import { Filters } from "@/types/videosType";
 import { VideoRow } from "@/types/videosType";
-import { searchYouTubeVideos } from "@/libs/api/youtube";
 
 export default function VideosPage() {
   const [rows, setRows] = useState<VideoRow[] | undefined>(undefined);
@@ -30,7 +29,21 @@ export default function VideosPage() {
     setError(null);
 
     try {
-      const results = await searchYouTubeVideos(q, filters, apiKey);
+      const response = await fetch("/api/youtube/search", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ q, apiKey, filters }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "검색 중 오류가 발생했습니다.");
+      }
+
+      const results = data.data as VideoRow[];
       setRows(results);
       if (results.length === 0) {
         setError("검색 결과가 없습니다.");

@@ -30,24 +30,20 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko" className={notoSansKr.className}>
-      <head>
-        <head>
-          {/* GA4 gtag */}
-          <Script
-            src="https://www.googletagmanager.com/gtag/js?id=G-057PC1T7VC"
-            strategy="afterInteractive"
-          />
-          <Script id="ga4-init" strategy="afterInteractive">
-            {`
+      <body className={`antialiased flex flex-col min-h-screen`}>
+        {/* GA4 gtag */}
+        <Script
+          src="https://www.googletagmanager.com/gtag/js?id=G-057PC1T7VC"
+          strategy="afterInteractive"
+        />
+        <Script id="ga4-init" strategy="afterInteractive">
+          {`
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
             gtag('js', new Date());
             gtag('config', 'G-057PC1T7VC');
           `}
-          </Script>
-        </head>
-      </head>
-      <body className={`antialiased flex flex-col min-h-screen`}>
+        </Script>
         <NavBar />
         <main className="flex-1 bg-muted-background">{children}</main>
         <Footer />
