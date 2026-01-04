@@ -186,8 +186,8 @@ export default function VideoResultTable({ rows }: Props) {
   ];
 
   const onClickHeader = (k: SortKey) => {
-    // NO 컬럼은 정렬하지 않음
-    if (k === "no") return;
+    // NO, title, channelName 컬럼은 정렬하지 않음
+    if (k === "no" || k === "title" || k === "channelName") return;
 
     if (sortKey === k) {
       setSortDir((d) => (d === "asc" ? "desc" : "asc"));
@@ -232,7 +232,9 @@ export default function VideoResultTable({ rows }: Props) {
                         align,
                       ].join(" ")}
                     >
-                      {h.key === "no" ? (
+                      {h.key === "no" ||
+                      h.key === "title" ||
+                      h.key === "channelName" ? (
                         <span>{h.label}</span>
                       ) : (
                         <button
