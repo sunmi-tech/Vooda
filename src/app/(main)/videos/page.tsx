@@ -5,6 +5,11 @@ import SearchPillBar from "@/app/_components/SearchPillBar";
 import VideosTable from "./_components/VideosTable";
 import { Filters } from "@/types/videosType";
 import { VideoRow } from "@/types/videosType";
+import {
+  DEFAULT_FILTERS,
+  FILTER_OPTIONS,
+  FILTER_FIELDS,
+} from "@/libs/constants/videos";
 
 export default function VideosPage() {
   const [rows, setRows] = useState<VideoRow[] | undefined>(undefined);
@@ -163,7 +168,12 @@ export default function VideosPage() {
 
   return (
     <>
-      <SearchPillBar onSearch={handleSearch} />
+      <SearchPillBar
+        defaultFilters={DEFAULT_FILTERS}
+        filterOptions={FILTER_OPTIONS}
+        filterFields={FILTER_FIELDS}
+        onSearch={handleSearch}
+      />
       <div className="mx-auto w-full max-w-[1400px] px-4 py-8">
         {error && (
           <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">

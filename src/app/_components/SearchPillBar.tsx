@@ -5,14 +5,11 @@ import { Search, SlidersHorizontal, X, Info } from "lucide-react";
 import Divider from "./ui/Divider";
 import { FilterField } from "./ui/FilterField";
 import { FilterMenuItem } from "./ui/FilterMenuItem";
-import { Filters } from "@/types/videosType";
-import {
-  DEFAULT_FILTERS,
-  FILTER_OPTIONS,
-  FILTER_FIELDS,
-  FilterOption,
-  FilterFieldKey,
-} from "@/libs/constants/videos";
+// 필터 옵션 타입
+export type FilterOption<T> = {
+  value: T;
+  label: string;
+};
 
 // 필터 값에 해당하는 라벨을 찾는 범용 함수
 function getFilterLabel<T>(value: T, options: FilterOption<T>[]): string {
@@ -20,38 +17,38 @@ function getFilterLabel<T>(value: T, options: FilterOption<T>[]): string {
   return option?.label || "선택";
 }
 
-// 필드 키로 라벨 가져오기
-function getFieldLabel(
-  key: FilterFieldKey,
-  value: Filters[FilterFieldKey]
-): string {
-  return getFilterLabel(value, FILTER_OPTIONS[key]);
-}
-
-export default function SearchPillBar({
-  onSearch,
-}: {
+export type SearchPillBarProps<Filters extends Record<string, unknown>> = {
+  defaultFilters: Filters;
+  filterOptions: {
+    [K in keyof Filters]: FilterOption<Filters[K]>[];
+  };
+  filterFields: Array<{
+    key: keyof Filters;
+    title: string;
+  }>;
   onSearch?: (payload: { q: string; apiKey: string; filters: Filters }) => void;
-}) {
+};
+
+function SearchPillBar<Filters extends Record<string, unknown>>({
+  defaultFilters,
+  filterOptions,
+  filterFields,
+  onSearch,
+}: SearchPillBarProps<Filters>) {
   const [q, setQ] = React.useState("");
   const [apiKey, setApiKey] = React.useState("");
 
-  const [filters, setFilters] = React.useState<Filters>(DEFAULT_FILTERS);
+  const [filters, setFilters] = React.useState<Filters>(defaultFilters);
   const [filtersOpen, setFiltersOpen] = React.useState(false);
 
-  const [openField, setOpenField] = React.useState<FilterFieldKey | null>(null);
+  const [openField, setOpenField] = React.useState<keyof Filters | null>(null);
 
   const wrapRef = React.useRef<HTMLDivElement | null>(null);
 
   // ✅ 각 필드 wrapper의 DOM을 잡아서 width만큼 드롭다운 띄우기
-  const fieldRefs = React.useRef<Record<FilterFieldKey, HTMLDivElement | null>>(
-    {
-      uploadDate: null,
-      videoLength: null,
-      views: null,
-      subs: null,
-    }
-  );
+  const fieldRefs = React.useRef<
+    Partial<Record<keyof Filters, HTMLDivElement | null>>
+  >({});
 
   const [menuRect, setMenuRect] = React.useState<{
     left: number;
@@ -113,9 +110,11 @@ export default function SearchPillBar({
       width: menuRect.width,
     };
 
-    const fieldMeta = FILTER_FIELDS.find((f) => f.key === openField);
-    const options = FILTER_OPTIONS[openField];
+    const fieldMeta = filterFields?.find((f) => f.key === openField);
+    const options = filterOptions?.[openField];
     const currentValue = filters[openField];
+
+    if (!options || !Array.isArray(options)) return null;
 
     return (
       <div
@@ -236,28 +235,36 @@ export default function SearchPillBar({
                 ].join(" ")}
               >
                 <div className="relative flex h-full items-stretch">
-                  {FILTER_FIELDS.map((field, index) => (
-                    <React.Fragment key={field.key}>
-                      <div
-                        ref={(n) => {
-                          fieldRefs.current[field.key] = n;
-                        }}
-                        className="flex min-w-0 flex-1"
-                      >
-                        <FilterField
-                          title={field.title}
-                          value={getFieldLabel(field.key, filters[field.key])}
-                          active={openField === field.key}
-                          onClick={() =>
-                            setOpenField((k) =>
-                              k === field.key ? null : field.key
-                            )
-                          }
-                        />
-                      </div>
-                      {index < FILTER_FIELDS.length - 1 && <Divider />}
-                    </React.Fragment>
-                  ))}
+                  {filterFields && filterFields.length > 0
+                    ? filterFields.map((field, index) => {
+                        const fieldOptions = filterOptions?.[field.key];
+                        return (
+                          <React.Fragment key={String(field.key)}>
+                            <div
+                              ref={(n) => {
+                                fieldRefs.current[field.key] = n;
+                              }}
+                              className="flex min-w-0 flex-1"
+                            >
+                              <FilterField
+                                title={field.title}
+                                value={getFilterLabel(
+                                  filters[field.key],
+                                  fieldOptions || []
+                                )}
+                                active={openField === field.key}
+                                onClick={() =>
+                                  setOpenField((k) =>
+                                    k === field.key ? null : field.key
+                                  )
+                                }
+                              />
+                            </div>
+                            {index < filterFields.length - 1 && <Divider />}
+                          </React.Fragment>
+                        );
+                      })
+                    : null}
 
                   <div className="flex items-center pr-2">
                     <button
@@ -281,3 +288,5 @@ export default function SearchPillBar({
     </div>
   );
 }
+
+export default SearchPillBar;

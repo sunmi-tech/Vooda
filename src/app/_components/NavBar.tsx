@@ -22,7 +22,7 @@ export default function NavBar() {
         </Link>
         <ul className="flex gap-10">
           {navItems.map((item) => {
-            const isChannelSearch = item.label === "채널찾기";
+            // const isChannelSearch = item.label === "채널찾기";
             return (
               <li
                 key={item.href}
@@ -31,12 +31,12 @@ export default function NavBar() {
                 <Link
                   className={isActive(item.href) ? "text-primary" : ""}
                   href={item.href}
-                  onClick={(e) => {
-                    if (isChannelSearch) {
-                      e.preventDefault();
-                      alert("서비스 준비중입니다");
-                    }
-                  }}
+                  // onClick={(e) => {
+                  //   if (isChannelSearch) {
+                  //     e.preventDefault();
+                  //     alert("서비스 준비중입니다");
+                  //   }
+                  // }}
                 >
                   {item.label}
                 </Link>
