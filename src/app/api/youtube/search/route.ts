@@ -5,10 +5,11 @@ import { Filters } from "@/types/videosType";
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { q, apiKey, filters } = body as {
+    const { q, apiKey, filters, pageToken } = body as {
       q: string;
       apiKey: string;
       filters: Filters;
+      pageToken?: string;
     };
 
     if (!q?.trim() || !apiKey?.trim()) {
@@ -18,9 +19,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const results = await searchYouTubeVideos(q, filters, apiKey);
+    const result = await searchYouTubeVideos(q, filters, apiKey, pageToken);
 
-    return NextResponse.json({ data: results });
+    return NextResponse.json({
+      data: result.data,
+      nextPageToken: result.nextPageToken,
+    });
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "검색 중 오류가 발생했습니다.";

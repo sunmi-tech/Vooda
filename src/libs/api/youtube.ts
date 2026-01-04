@@ -15,6 +15,7 @@ type YouTubeSearchResponse = {
       };
     };
   }>;
+  nextPageToken?: string;
 };
 
 type YouTubeVideoResponse = {
@@ -40,7 +41,8 @@ type YouTubeVideoResponse = {
 function buildSearchParams(
   q: string,
   filters: Filters,
-  apiKey: string
+  apiKey: string,
+  pageToken?: string
 ): URLSearchParams {
   const params = new URLSearchParams({
     part: "snippet",
@@ -50,6 +52,10 @@ function buildSearchParams(
     maxResults: "50",
     order: "relevance",
   });
+
+  if (pageToken) {
+    params.set("pageToken", pageToken);
+  }
 
   // 업로드 날짜 필터
   if (filters.uploadDate) {
@@ -126,13 +132,12 @@ async function getChannelSubscribers(
     const data = await response.json();
 
     const map = new Map<string, number>();
-    data.items?.forEach((channel: any) => {
-      const subs = parseInt(
-        channel.statistics?.subscriberCount || "0",
-        10
-      );
-      map.set(channel.id, subs);
-    });
+    data.items?.forEach(
+      (channel: { id: string; statistics?: { subscriberCount?: string } }) => {
+        const subs = parseInt(channel.statistics?.subscriberCount || "0", 10);
+        map.set(channel.id, subs);
+      }
+    );
 
     // 나머지 채널들도 처리 (50개 초과 시)
     if (channelIds.length > 50) {
@@ -153,9 +158,10 @@ async function getChannelSubscribers(
 async function searchVideos(
   q: string,
   filters: Filters,
-  apiKey: string
-): Promise<YouTubeSearchResponse["items"]> {
-  const params = buildSearchParams(q, filters, apiKey);
+  apiKey: string,
+  pageToken?: string
+): Promise<{ items: YouTubeSearchResponse["items"]; nextPageToken?: string }> {
+  const params = buildSearchParams(q, filters, apiKey, pageToken);
   const response = await fetch(
     `https://www.googleapis.com/youtube/v3/search?${params.toString()}`
   );
@@ -166,7 +172,10 @@ async function searchVideos(
   }
 
   const data: YouTubeSearchResponse = await response.json();
-  return data.items;
+  return {
+    items: data.items,
+    nextPageToken: data.nextPageToken,
+  };
 }
 
 // 비디오 상세 정보 가져오기
@@ -194,14 +203,20 @@ async function getVideoDetails(
 export async function searchYouTubeVideos(
   q: string,
   filters: Filters,
-  apiKey: string
-): Promise<VideoRow[]> {
+  apiKey: string,
+  pageToken?: string
+): Promise<{ data: VideoRow[]; nextPageToken?: string }> {
   try {
     // 1. 검색 API로 비디오 정보 가져오기
-    const searchResults = await searchVideos(q, filters, apiKey);
+    const { items: searchResults, nextPageToken } = await searchVideos(
+      q,
+      filters,
+      apiKey,
+      pageToken
+    );
 
     if (searchResults.length === 0) {
-      return [];
+      return { data: [], nextPageToken };
     }
 
     const videoIds = searchResults.map((item) => item.id.videoId);
@@ -209,10 +224,7 @@ export async function searchYouTubeVideos(
     // 2. 비디오 상세 정보 가져오기 (조회수, 좋아요, 댓글, 길이, 자막 등)
     const videoDetails = await getVideoDetails(videoIds, apiKey);
 
-    // 3. 비디오 상세 정보와 검색 결과를 매핑
-    const videoMap = new Map(
-      videoDetails.map((video) => [video.id, video])
-    );
+    // 3. 검색 결과를 매핑
     const searchMap = new Map(
       searchResults.map((item) => [item.id.videoId, item])
     );
@@ -291,10 +303,12 @@ export async function searchYouTubeVideos(
       no: index + 1,
     }));
 
-    return filtered;
+    return {
+      data: filtered,
+      nextPageToken,
+    };
   } catch (error) {
     console.error("YouTube API 오류:", error);
     throw error;
   }
 }
-

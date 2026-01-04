@@ -266,7 +266,7 @@ export default function VideoResultTable({ rows }: Props) {
             <tbody className="bg-background">
               {sorted.map((r) => (
                 <tr
-                  key={r.id}
+                  key={`${r.id}-${r.no}`}
                   className="border-b border-slate-100 hover:bg-slate-50/50 transition-colors cursor-pointer"
                   onClick={() => {
                     window.open(
