@@ -2,9 +2,15 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import SearchPillBar from "@/app/_components/SearchPillBar";
-import VideosTable from "@/app/(main)/videos/_components/VideosTable";
+import DataTable from "@/app/_components/DataTable";
 import { Filters } from "@/types/videosType";
 import { VideoRow } from "@/types/videosType";
+import {
+  DEFAULT_FILTERS,
+  FILTER_OPTIONS,
+  FILTER_FIELDS,
+  VIDEO_TABLE_COLUMNS,
+} from "@/libs/constants/videos";
 
 export default function VideosPage() {
   const [rows, setRows] = useState<VideoRow[] | undefined>(undefined);
@@ -178,7 +184,12 @@ export default function VideosPage() {
 
   return (
     <>
-      <SearchPillBar onSearch={handleSearch} />
+      <SearchPillBar
+        defaultFilters={DEFAULT_FILTERS}
+        filterOptions={FILTER_OPTIONS}
+        filterFields={FILTER_FIELDS}
+        onSearch={handleSearch}
+      />
       <div className="mx-auto w-full max-w-[1400px] px-4 py-8">
         {error && (
           <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
@@ -191,7 +202,22 @@ export default function VideosPage() {
           </div>
         ) : (
           <>
-            <VideosTable rows={rows} />
+            <DataTable
+              rows={rows}
+              columns={VIDEO_TABLE_COLUMNS}
+              defaultSortKey="views"
+              defaultSortDir="desc"
+              onRowClick={(row) => {
+                window.open(
+                  `https://www.youtube.com/watch?v=${row.id}`,
+                  "_blank"
+                );
+              }}
+              emptyMessage={{
+                title: "검색 결과가 없습니다.",
+                description: "다른 키워드로 시도해보세요.",
+              }}
+            />
             {nextPageToken && (
               <div
                 ref={observerTarget}
