@@ -79,9 +79,9 @@ export const VIDEO_TABLE_COLUMNS: TableColumn<VideoRow>[] = [
     className: "w-[70px]",
     align: "center",
     sortable: false,
-    render: (row) => (
+    render: (row, index) => (
       <div className="text-center text-sm font-semibold text-slate-700">
-        {row.no}
+        {index + 1}
       </div>
     ),
   },
