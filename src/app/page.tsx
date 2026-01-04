@@ -20,6 +20,7 @@ export default function VideosPage() {
     filters: Filters;
   } | null>(null);
   const observerTarget = useRef<HTMLDivElement>(null);
+  const observerRef = useRef<IntersectionObserver | null>(null);
 
   const loadMore = useCallback(async () => {
     if (!currentSearch || !nextPageToken || loadingMore) return;
@@ -127,39 +128,53 @@ export default function VideosPage() {
 
   // Intersection Observer로 스크롤 감지
   useEffect(() => {
+    // 기존 observer 정리
+    if (observerRef.current) {
+      observerRef.current.disconnect();
+      observerRef.current = null;
+    }
+
     if (!nextPageToken || loadingMore || !currentSearch) {
       return;
     }
 
-    const currentTarget = observerTarget.current;
-    if (!currentTarget) {
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (
-          entry.isIntersecting &&
-          nextPageToken &&
-          !loadingMore &&
-          currentSearch
-        ) {
-          loadMore();
-        }
-      },
-      {
-        threshold: 0.1,
-        rootMargin: "200px",
+    // DOM 업데이트 후 observer 설정을 위해 약간의 지연
+    const timer = setTimeout(() => {
+      const currentTarget = observerTarget.current;
+      if (!currentTarget) {
+        return;
       }
-    );
 
-    observer.observe(currentTarget);
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (
+            entry.isIntersecting &&
+            nextPageToken &&
+            !loadingMore &&
+            currentSearch
+          ) {
+            loadMore();
+          }
+        },
+        {
+          threshold: 0.1,
+          rootMargin: "200px",
+        }
+      );
+
+      observerRef.current = observer;
+      observer.observe(currentTarget);
+    }, 100);
 
     return () => {
-      observer.disconnect();
+      clearTimeout(timer);
+      if (observerRef.current) {
+        observerRef.current.disconnect();
+        observerRef.current = null;
+      }
     };
-  }, [nextPageToken, loadMore, loadingMore, currentSearch]);
+  }, [nextPageToken, loadMore, loadingMore, currentSearch, rows]);
 
   return (
     <>
