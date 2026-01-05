@@ -5,9 +5,11 @@ import Footer from "../_components/Footer";
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   return (
     <>
-      <NavBar />
-      <main className="flex-1 bg-muted-background">{children}</main>
-      <Footer />
+      <div className="flex flex-col min-h-screen">
+        <NavBar />
+        <main >{children}</main>
+        <Footer />
+      </div>
     </>
   );
 }
