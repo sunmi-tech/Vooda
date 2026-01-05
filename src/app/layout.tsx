@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { Noto_Sans_KR } from "next/font/google";
 import "./globals.css";
-import NavBar from "./_components/NavBar";
-import Footer from "./_components/Footer";
 import Script from "next/script";
 
 // next/font는 font를 가져오고 preload 및 최적화 해줌
@@ -44,9 +42,7 @@ export default function RootLayout({
             gtag('config', 'G-057PC1T7VC');
           `}
         </Script>
-        <NavBar />
-        <main className="flex-1 bg-muted-background">{children}</main>
-        <Footer />
+        {children}
       </body>
     </html>
   );
