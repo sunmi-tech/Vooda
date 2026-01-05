@@ -88,7 +88,7 @@ export default function LoginPage() {
           </div>
 
           {/* 계정 찾기 */}
-          <div className="mt-10 flex items-center justify-center gap-2 text-sm text-slate-500">
+          <div className="mt-8 flex items-center justify-center gap-2 text-sm text-slate-500">
             <span>가입한 계정이 없으신가요?</span>
             <Link
               href="/signup"
@@ -100,7 +100,7 @@ export default function LoginPage() {
         </div>
 
         {/* 하단 푸터 */}
-        <div className="px-10 py-6">
+        <div className="px-10 pb-6">
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-slate-400">
             <Link href="/privacy" className="hover:text-slate-600">
               개인정보처리방침
