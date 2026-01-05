@@ -16,7 +16,7 @@ export default function NavBar() {
 
   return (
     <>
-      <nav className="flex items-center gap-20 px-6 py-6 border-b border-primary">
+      <nav className="flex items-center gap-20 px-6 py-6 border-b border-primary z-1000">
         <Link href="/videos">
           <Image src="/logo.png" alt="logo" width={100} height={100} />
         </Link>
