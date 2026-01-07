@@ -18,7 +18,7 @@ export default function NavBar() {
     <>
       <nav className="flex items-center justify-between gap-20 px-6 py-6 border-b border-primary z-1000">
         <div className="flex items-center gap-20">
-          <Link href="/videos">
+          <Link href="/">
             <Image src="/logo.png" alt="logo" width={100} height={100} />
           </Link>
           <ul className="flex gap-10">
