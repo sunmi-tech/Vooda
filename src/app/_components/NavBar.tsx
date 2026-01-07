@@ -16,34 +16,35 @@ export default function NavBar() {
 
   return (
     <>
-      <nav className="flex items-center gap-20 px-6 py-6 border-b border-primary z-1000">
-        <Link href="/videos">
-          <Image src="/logo.png" alt="logo" width={100} height={100} />
-        </Link>
-        <ul className="flex gap-10">
-          {navItems.map((item) => {
-            // const isChannelSearch = item.label === "채널찾기";
-            return (
-              <li
-                key={item.href}
-                className="hover:text-gray-background transition-colors"
-              >
-                <Link
-                  className={isActive(item.href) ? "text-primary" : ""}
-                  href={item.href}
-                  // onClick={(e) => {
-                  //   if (isChannelSearch) {
-                  //     e.preventDefault();
-                  //     alert("서비스 준비중입니다");
-                  //   }
-                  // }}
+      <nav className="flex items-center justify-between gap-20 px-6 py-6 border-b border-primary z-1000">
+        <div className="flex items-center gap-20">
+          <Link href="/videos">
+            <Image src="/logo.png" alt="logo" width={100} height={100} />
+          </Link>
+          <ul className="flex gap-10">
+            {navItems.map((item) => {
+              return (
+                <li
+                  key={item.href}
+                  className="hover:text-gray-background transition-colors"
                 >
-                  {item.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+                  <Link
+                    className={isActive(item.href) ? "text-primary" : ""}
+                    href={item.href}
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+        <Link
+          href="/login"
+          className="px-4 py-2 text-sm font-semibold text-primary hover:text-primary-hover transition-colors"
+        >
+          로그인
+        </Link>
       </nav>
     </>
   );
