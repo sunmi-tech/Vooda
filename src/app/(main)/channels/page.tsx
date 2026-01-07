@@ -10,15 +10,6 @@ import {
   FILTER_FIELDS,
   CHANNEL_TABLE_COLUMNS,
 } from "@/libs/constants/channels";
-import type { Metadata } from "next";
-
-
-export const metadata: Metadata = {
-  title: "YouTube 영상 검색 · 조회수 분석 | Vooda",
-  description:
-    "조회수, 업로드 날짜, 정렬 필터를 활용해 YouTube 영상을 검색하고 트렌드를 분석해보세요.",
-};
-
 export default function ChannelsPage() {
   const [rows, setRows] = useState<ChannelRow[] | undefined>(undefined);
   const [loading, setLoading] = useState(false);

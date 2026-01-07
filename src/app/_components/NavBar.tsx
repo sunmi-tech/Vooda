@@ -39,12 +39,12 @@ export default function NavBar() {
             })}
           </ul>
         </div>
-        <Link
+        {/* <Link
           href="/login"
           className="px-4 py-2 text-sm font-semibold text-primary hover:text-primary-hover transition-colors"
         >
           로그인
-        </Link>
+        </Link> */}
       </nav>
     </>
   );
