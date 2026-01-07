@@ -1,4 +1,11 @@
 import YoutubeEmbed from "./_components/Youtube";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "YouTube API 키 발급 방법 | Vooda",
+  description:
+    "Vooda 서비스를 이용하기 위한 YouTube Data API 키 발급 방법을 단계별로 안내합니다.",
+};
 
 export default function ApiKeyPage() {
   return (
