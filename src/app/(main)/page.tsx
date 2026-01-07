@@ -1,8 +1,10 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import Lottie from "lottie-react";
 import coin from "@/assets/lottie/coin.json";
 import Content from "@/assets/lottie/Content.json";
+import youtube from "@/assets/lottie/youtube.json";
 
 export default function Home() {
   return (
@@ -67,16 +69,17 @@ export default function Home() {
               cta="영상찾기"
               href="/videos"
               className="sm:row-span-2"
+              isFirst
               mock={
-                <MockPanel>
-                  <MockLine w="70%" />
-                  <MockLine w="55%" />
-                  <div className="mt-4 grid gap-2">
-                    <MockRow />
-                    <MockRow />
-                    <MockRow />
-                  </div>
-                </MockPanel>
+                <div className="relative w-full">
+                  <Image
+                    src="/search.png"
+                    alt="영상 검색 화면"
+                    width={600}
+                    height={400}
+                    className="w-full h-auto rounded-2xl"
+                  />
+                </div>
               }
             />
 
@@ -88,20 +91,9 @@ export default function Home() {
               cta="채널찾기"
               href="/channels"
               mock={
-                <MockPanel>
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-full bg-slate-200" />
-                    <div className="flex-1">
-                      <MockLine w="60%" />
-                      <MockLine w="35%" />
-                    </div>
-                  </div>
-                  <div className="mt-4 grid gap-2">
-                    <MockLine w="85%" />
-                    <MockLine w="78%" />
-                    <MockLine w="66%" />
-                  </div>
-                </MockPanel>
+                <div className="relative w-full max-w-[200px] mx-auto">
+                  <Lottie animationData={youtube} loop autoplay />
+                </div>
               }
             />
 
@@ -152,6 +144,7 @@ function FeatureCard({
   href,
   mock,
   className = "",
+  isFirst = false,
 }: {
   tone: "indigo" | "blue" | "slate";
   title: string;
@@ -160,6 +153,7 @@ function FeatureCard({
   href: string;
   mock: React.ReactNode;
   className?: string;
+  isFirst?: boolean;
 }) {
   const toneMap: Record<typeof tone, string> = {
     indigo: "bg-indigo-100",
@@ -172,7 +166,8 @@ function FeatureCard({
       href={href}
       aria-label={`${cta} 이동`}
       className={[
-        "relative block overflow-hidden rounded-[28px] p-6 sm:p-7 transition hover:scale-[1.02] cursor-pointer",
+        "relative overflow-hidden rounded-[28px] p-6 sm:p-7 transition hover:scale-[1.02] cursor-pointer",
+        isFirst ? "flex flex-col" : "block",
         toneMap[tone],
         className,
       ].join(" ")}
@@ -191,7 +186,7 @@ function FeatureCard({
         </div>
       </div>
 
-      <div className="mt-6">{mock}</div>
+      <div className={isFirst ? "mt-auto" : "mt-6"}>{mock}</div>
     </Link>
   );
 }
@@ -200,23 +195,6 @@ function MockPanel({ children }: { children: React.ReactNode }) {
   return (
     <div className="rounded-2xl bg-white/70 p-4 shadow-sm ring-1 ring-black/5">
       {children}
-    </div>
-  );
-}
-
-function MockLine({ w }: { w: string }) {
-  return <div className="h-3 rounded-full bg-slate-200" style={{ width: w }} />;
-}
-
-function MockRow() {
-  return (
-    <div className="flex items-center gap-3 rounded-xl bg-white p-3 ring-1 ring-black/5">
-      <div className="h-9 w-16 rounded-lg bg-slate-200" />
-      <div className="flex-1 space-y-2">
-        <MockLine w="75%" />
-        <MockLine w="45%" />
-      </div>
-      <div className="h-8 w-14 rounded-full bg-slate-100 ring-1 ring-black/5" />
     </div>
   );
 }
