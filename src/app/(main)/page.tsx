@@ -5,6 +5,7 @@ import Lottie from "lottie-react";
 import coin from "@/assets/lottie/coin.json";
 import Content from "@/assets/lottie/Content.json";
 import youtube from "@/assets/lottie/youtube.json";
+import present from "../../../public/present.png";
 
 export default function Home() {
   return (
@@ -41,6 +42,44 @@ export default function Home() {
         </div>
       </section>
 
+      {/* beta기간 배너 */}
+      <section className="w-full bg-gradient-to-r from-[#061a3a] to-[#081f4d] mb-20">
+        <div className="mx-auto max-w-7xl px-8 flex items-center justify-between">
+          {/* 왼쪽 텍스트 영역 */}
+          <div className="max-w-xl">
+            {/* 뱃지 */}
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-emerald-500/10 px-4 py-1 text-sm font-semibold text-emerald-400">
+              🚀 베타 오픈
+            </div>
+
+            {/* 메인 카피 */}
+            <h2 className="text-4xl font-extrabold leading-tight text-white">
+              베타 기간 동안 <br />
+              모든 기능을 무료로 이용하세요
+            </h2>
+
+            {/* 서브 카피 */}
+            <p className="mt-4 text-lg text-slate-300">
+              지금 가입하면 유료 전환 전까지 <br />
+              모든 기능을 제한 없이 사용할 수 있습니다.
+            </p>
+
+            {/* CTA 버튼 */}
+            <button
+              className="mt-8 inline-flex items-center justify-center rounded-full
+                       bg-yellow-400 px-8 py-4 text-base font-bold text-slate-900
+                       hover:bg-yellow-300 transition"
+            >
+              무료로 시작하기
+            </button>
+          </div>
+
+          {/* 오른쪽 일러스트 영역 */}
+          <div className="relative hidden md:block">
+            <Image src={present} alt="present" width={500} height={500} />
+          </div>
+        </div>
+      </section>
       {/* Features Section */}
       {/* FEATURES (요청한 UI 스타일 섹션) */}
       <section className="mx-auto max-w-6xl px-6 pb-24">
