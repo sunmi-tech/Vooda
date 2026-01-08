@@ -3,9 +3,16 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
 export default function NavBar() {
-  const pathname = usePathname();
+  const pathnameFromHook = usePathname();
+  const [pathname, setPathname] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPathname(pathnameFromHook);
+  }, [pathnameFromHook]);
+
   const isActive = (path: string) => pathname === path;
 
   const navItems = [
