@@ -36,9 +36,11 @@ export default function Home() {
 
         {/* CTA */}
         <div className="mt-10">
-          <button className="rounded-full bg-primary px-10 py-4 text-base font-bold text-white shadow-sm transition hover:bg-secondary active:scale-[0.99]">
-            지금 바로 검색하기
-          </button>
+          <Link href="/videos">
+            <button className="rounded-full bg-primary px-10 py-4 text-base font-bold text-white shadow-sm transition hover:bg-secondary active:scale-[0.99]">
+              지금 바로 검색하기
+            </button>
+          </Link>
         </div>
       </section>
 
@@ -65,13 +67,11 @@ export default function Home() {
             </p>
 
             {/* CTA 버튼 */}
-            <button
-              className="mt-8 inline-flex items-center justify-center rounded-full
-                       bg-yellow-400 px-8 py-4 text-base font-bold text-slate-900
-                       hover:bg-yellow-300 transition"
-            >
-              무료로 시작하기
-            </button>
+            <Link href="/channels">
+              <button className="mt-8 inline-flex items-center justify-center rounded-full bg-yellow-400 px-8 py-4 text-base font-bold text-slate-900 hover:bg-yellow-300 transition">
+                무료로 시작하기
+              </button>
+            </Link>
           </div>
 
           {/* 오른쪽 일러스트 영역 */}
