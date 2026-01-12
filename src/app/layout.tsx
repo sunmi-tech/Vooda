@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Noto_Sans_KR } from "next/font/google";
 import "./globals.css";
 import Script from "next/script";
+import Providers from "./provider";
 
 // next/font는 font를 가져오고 preload 및 최적화 해줌
 const notoSansKr = Noto_Sans_KR({
@@ -42,7 +43,7 @@ export default function RootLayout({
             gtag('config', 'G-057PC1T7VC');
           `}
         </Script>
-        {children}
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

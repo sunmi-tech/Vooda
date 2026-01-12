@@ -1,31 +1,141 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
 import Image from "next/image";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 
-type Versions = {
-  terms: string;
-  privacy: string;
-  marketing: string;
+type DocType = "tos" | "privacy" | "marketing";
+
+type Doc = {
+  id: string;
+  type: DocType;
+  version: string;
+  url: string | null;
+};
+
+type StatusResponse = {
+  latest?: Partial<Record<DocType, Doc | null>>;
+  already?: Partial<Record<DocType, boolean>>;
+  needsRequired?: DocType[]; // optional
 };
 
 export default function ConsentPage() {
-  const VERSIONS: Versions = useMemo(
-    () => ({
-      terms: "v1.0",
-      privacy: "v1.0",
-      marketing: "v1.0",
-    }),
-    []
-  );
+  const router = useRouter();
+  const { update } = useSession();
 
   const [terms, setTerms] = useState(false);
   const [privacy, setPrivacy] = useState(false);
   const [marketing, setMarketing] = useState(false);
 
+  const [tosDoc, setTosDoc] = useState<Doc | null>(null);
+  const [privacyDoc, setPrivacyDoc] = useState<Doc | null>(null);
+  const [marketingDoc, setMarketingDoc] = useState<Doc | null>(null);
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
   const allRequiredChecked = terms && privacy;
   const allChecked = terms && privacy && marketing;
+
+  // 상태 불러오기: 최신 문서 + 이미 동의 여부
+  useEffect(() => {
+    let alive = true;
+
+    (async () => {
+      setLoading(true);
+      setError(null);
+
+      try {
+        const res = await fetch("/api/consent/status", { cache: "no-store" });
+        if (!res.ok) {
+          if (!alive) return;
+          setError("로그인이 필요합니다. 다시 로그인해주세요.");
+          setLoading(false);
+          return;
+        }
+
+        const json = (await res.json()) as StatusResponse;
+
+        const latest = json.latest ?? {};
+        const already = json.already ?? {};
+
+        if (!alive) return;
+
+        setTosDoc((latest.tos as Doc) ?? null);
+        setPrivacyDoc((latest.privacy as Doc) ?? null);
+        setMarketingDoc((latest.marketing as Doc) ?? null);
+
+        setTerms(!!already.tos);
+        setPrivacy(!!already.privacy);
+        setMarketing(!!already.marketing);
+
+        setLoading(false);
+      } catch (e) {
+        if (!alive) return;
+        setError("약관 정보를 불러오지 못했습니다. 새로고침 후 다시 시도해주세요.");
+        setLoading(false);
+      }
+    })();
+
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  async function submit() {
+    setError(null);
+
+    if (!allRequiredChecked) {
+      setError("이용약관 및 개인정보처리방침(필수)에 동의해야 합니다.");
+      return;
+    }
+    if (!tosDoc?.id || !privacyDoc?.id) {
+      setError("약관 정보를 불러오지 못했습니다. 새로고침 후 다시 시도해주세요.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const res = await fetch("/api/consent/submit", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          tosDocId: tosDoc.id,
+          privacyDocId: privacyDoc.id,
+          marketingDocId: marketingDoc?.id ?? null,
+          marketingAgreed: marketing,
+        }),
+      });
+
+      const json = await res.json().catch(() => ({} as any));
+
+      if (!res.ok || !json?.ok) {
+        setError(json?.reason ?? "동의 저장에 실패했습니다.");
+        setSaving(false);
+        return;
+      }
+
+      // ✅ 중요: 토큰/세션 갱신 (jwt 콜백이 다시 돌면서 consentComplete 재계산)
+      await update();
+
+      setSaving(false);
+      router.replace("/");
+    } catch (e) {
+      setSaving(false);
+      setError("동의 저장 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen grid place-items-center bg-white">
+        <div className="text-sm text-slate-500">Loading...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-white flex items-center justify-center px-4">
@@ -34,7 +144,7 @@ export default function ConsentPage() {
           {/* 상단 타이틀 */}
           <div className="text-center">
             <div className="flex justify-center">
-              <Image src="/logo.png" alt="logo" width={180} height={180} />
+              <Image src="/logo.png" alt="logo" width={180} height={180} priority />
             </div>
             <p className="mt-2 text-sm text-slate-500">
               시작하기 전에 약관 동의가 필요합니다.
@@ -57,9 +167,7 @@ export default function ConsentPage() {
                 }}
               />
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-slate-900">
-                  전체 동의
-                </p>
+                <p className="text-sm font-semibold text-slate-900">전체 동의</p>
                 <p className="mt-1 text-xs text-slate-500">
                   필수 약관 및 선택 항목을 모두 동의합니다.
                 </p>
@@ -80,11 +188,11 @@ export default function ConsentPage() {
                     <p className="text-sm font-semibold text-slate-900">
                       (필수) 이용약관 동의{" "}
                       <span className="text-xs font-normal text-slate-400">
-                        {VERSIONS.terms}
+                        {tosDoc?.version ?? ""}
                       </span>
                     </p>
                     <Link
-                      href="/terms"
+                      href={tosDoc?.url ?? "/terms"}
                       className="text-xs font-semibold text-primary hover:underline"
                       target="_blank"
                       rel="noreferrer"
@@ -113,11 +221,11 @@ export default function ConsentPage() {
                     <p className="text-sm font-semibold text-slate-900">
                       (필수) 개인정보처리방침 동의{" "}
                       <span className="text-xs font-normal text-slate-400">
-                        {VERSIONS.privacy}
+                        {privacyDoc?.version ?? ""}
                       </span>
                     </p>
                     <Link
-                      href="/privacy"
+                      href={privacyDoc?.url ?? "/privacy"}
                       className="text-xs font-semibold text-primary hover:underline"
                       target="_blank"
                       rel="noreferrer"
@@ -146,9 +254,21 @@ export default function ConsentPage() {
                     <p className="text-sm font-semibold text-slate-900">
                       (선택) 마케팅 정보 수신 동의{" "}
                       <span className="text-xs font-normal text-slate-400">
-                        {VERSIONS.marketing}
+                        {marketingDoc?.version ?? ""}
                       </span>
                     </p>
+
+                    {/* 마케팅도 문서 링크가 있으면 노출 */}
+                    {marketingDoc?.url ? (
+                      <Link
+                        href={marketingDoc.url}
+                        className="text-xs font-semibold text-primary hover:underline"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        전문보기
+                      </Link>
+                    ) : null}
                   </div>
                   <p className="mt-1 text-xs text-slate-500">
                     이벤트/업데이트 소식을 받아볼 수 있습니다.
@@ -160,19 +280,17 @@ export default function ConsentPage() {
 
           {/* 하단 버튼 */}
           <div className="mt-10 space-y-3">
+            {error && <p className="text-sm text-red-600">{error}</p>}
+
             <button
               type="button"
-              disabled={!allRequiredChecked}
+              disabled={!allRequiredChecked || saving}
               className="w-full rounded-md px-4 py-3 text-sm font-semibold shadow-sm transition
                          bg-primary text-white hover:bg-primary-hover active:bg-primary-active
                          disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-not-allowed"
-              onClick={() => {
-                // TODO: 동의 저장 API 호출 후 redirect
-                // 예: await fetch("/api/consent", { method:"POST", body: JSON.stringify(...) })
-                // 이후 router.push("/")
-              }}
+              onClick={submit}
             >
-              동의하고 시작하기
+              {saving ? "저장 중..." : "동의하고 시작하기"}
             </button>
 
             <Link

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { signIn } from "next-auth/react";
 
 export default function LoginPage() {
   return (
@@ -30,9 +31,7 @@ export default function LoginPage() {
               className="w-full rounded-md border border-border bg-white px-4 py-3 shadow-sm
                          hover:bg-muted-background active:bg-muted-background transition
                          flex items-center justify-center relative"
-              onClick={() => {
-                // TODO: signIn("google")
-              }}
+              onClick={() => signIn("google", { callbackUrl: "/" })}
             >
               {/* 왼쪽 Google 아이콘을 스샷처럼 "좌측 고정" */}
               <span className="absolute left-4 inline-flex h-6 w-6 items-center justify-center">
@@ -65,11 +64,13 @@ export default function LoginPage() {
             <button
               type="button"
               className="w-full rounded-md bg-[#FEE500] px-4 py-3 font-semibold text-slate-900
-                         shadow-sm hover:brightness-95 active:brightness-90 transition
-                         flex items-center justify-center relative"
-              onClick={() => {
-                // TODO: signIn("kakao")
-              }}
+             shadow-sm hover:brightness-95 active:brightness-90 transition
+             flex items-center justify-center relative"
+              onClick={() =>
+                signIn("kakao", {
+                  callbackUrl: "/", // 로그인 성공 후 이동할 곳
+                })
+              }
             >
               {/* 왼쪽 카카오 아이콘을 스샷처럼 “좌측 고정” */}
               <span className="absolute left-4 inline-flex h-6 w-6 items-center justify-center text-slate-900">
@@ -85,17 +86,6 @@ export default function LoginPage() {
 
               <span className="text-sm font-medium">카카오 로그인</span>
             </button>
-          </div>
-
-          {/* 계정 찾기 */}
-          <div className="mt-8 flex items-center justify-center gap-2 text-sm text-slate-500">
-            <span>가입한 계정이 없으신가요?</span>
-            <Link
-              href="/signup"
-              className="font-semibold text-primary hover:underline"
-            >
-              회원가입
-            </Link>
           </div>
         </div>
 
