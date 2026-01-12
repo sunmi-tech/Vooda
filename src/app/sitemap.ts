@@ -6,5 +6,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: "https://vooda.co.kr", lastModified: new Date() },
     { url: "https://vooda.co.kr/videos", lastModified: new Date() },
     { url: "https://vooda.co.kr/channels", lastModified: new Date() },
+    { url: "https://vooda.co.kr/faq", lastModified: new Date() },
   ];
 }

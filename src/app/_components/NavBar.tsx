@@ -21,7 +21,7 @@ export default function NavBar() {
   const navItems = [
     { label: "영상찾기", href: "/videos" },
     { label: "채널찾기", href: "/channels" },
-    { label: "API 키 발급", href: "/api-key" },
+    { label: "자주 묻는 질문", href: "/faq" },
   ];
 
   const isAuthed = status === "authenticated";
