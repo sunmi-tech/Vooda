@@ -143,7 +143,7 @@ export default function Home() {
               title="YouTube API 키 발급 가이드"
               desc="딱 필요한 단계만 정리해서 5분 컷으로 발급"
               cta="발급방법"
-              href="/api-key"
+              href="/faq"
               mock={
                 <MockPanel>
                   <ol className="space-y-2 text-left text-sm font-semibold text-slate-600">
