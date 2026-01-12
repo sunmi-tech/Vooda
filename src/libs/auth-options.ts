@@ -19,7 +19,13 @@ export const authOptions: NextAuthOptions = {
 
   callbacks: {
     async jwt({ token, account, profile }) {
-      // 1) 로그인/갱신 시점: provider 있으면 users upsert + userId 세팅
+      // ✅ provider를 토큰에 저장 (로그아웃 분기/표시용)
+      if (account?.provider) {
+        (token as any).provider = account.provider;
+      }
+
+      // 1) 로그인(최초) 시점: users upsert + userId 세팅
+      // - account가 있을 때가 "처음 로그인"에 해당
       if (account?.provider && account.providerAccountId) {
         const provider = account.provider;
         const providerAccountId = account.providerAccountId;
@@ -32,10 +38,7 @@ export const authOptions: NextAuthOptions = {
           email = (profile as any)?.email ?? email;
           name = (profile as any)?.name ?? name;
           avatarUrl = (profile as any)?.picture ?? null;
-        }
-
-        if (provider === "kakao") {
-          // 카카오는 동의항목에 따라 없을 수 있음
+        } else if (provider === "kakao") {
           email = (profile as any)?.kakao_account?.email ?? email;
           name = (profile as any)?.properties?.nickname ?? name;
           avatarUrl =
@@ -53,7 +56,7 @@ export const authOptions: NextAuthOptions = {
               avatar_url: avatarUrl,
               provider,
               provider_account_id: providerAccountId,
-              updated_at: new Date().toISOString(), // 컬럼 있으면 권장
+              updated_at: new Date().toISOString(),
             },
             { onConflict: "provider,provider_account_id" }
           )
@@ -68,9 +71,16 @@ export const authOptions: NextAuthOptions = {
         (token as any).userId = data.id;
       }
 
-      // 2) userId가 있으면 consent 상태 조회해서 토큰에 저장
+      // ✅ consentComplete는 "최초 로그인" 또는 "주기 갱신"에서만 갱신하도록 제한(불필요한 RPC 감소)
+      // - 최초 로그인 시(account 존재)엔 항상 갱신
+      // - 이후에는 10분마다 한 번만 갱신 (원하면 주기 조절)
       const userId = (token as any).userId as string | undefined;
-      if (userId) {
+      const now = Date.now();
+      const lastCheckedAt = (token as any).consentCheckedAt as number | undefined;
+      const shouldRefreshConsent =
+        !!account || !lastCheckedAt || now - lastCheckedAt > 10 * 60 * 1000;
+
+      if (userId && shouldRefreshConsent) {
         const { data, error } = await supabaseAdmin
           .rpc("get_consent_status", { p_user_id: userId })
           .single();
@@ -81,7 +91,9 @@ export const authOptions: NextAuthOptions = {
         } else {
           (token as any).consentComplete = !!(data as any)?.consent_complete;
         }
-      } else {
+
+        (token as any).consentCheckedAt = now;
+      } else if (!userId) {
         (token as any).consentComplete = false;
       }
 
@@ -90,6 +102,7 @@ export const authOptions: NextAuthOptions = {
 
     async session({ session, token }) {
       (session as any).userId = (token as any).userId;
+      (session as any).provider = (token as any).provider; // ✅ google/kakao 분기용
       (session as any).consentComplete = (token as any).consentComplete ?? false;
       return session;
     },

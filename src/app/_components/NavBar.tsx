@@ -9,9 +9,9 @@ import { useSession, signOut } from "next-auth/react";
 export default function NavBar() {
   const pathnameFromHook = usePathname();
   const [pathname, setPathname] = useState<string | null>(null);
-
   const { status, data: session } = useSession();
-
+  const provider = (session?.user as any)?.provider;
+  
   useEffect(() => {
     setPathname(pathnameFromHook);
   }, [pathnameFromHook]);
@@ -61,7 +61,18 @@ export default function NavBar() {
 
             <button
               type="button"
-              onClick={() => signOut({ callbackUrl: "/login" })}
+              onClick={async () => {
+                // 1) 우리 서비스 로그아웃
+                await signOut({ redirect: false });
+
+                // 2) 카카오 로그인 유저만 카카오 로그아웃
+                if (provider === "kakao") {
+                  window.location.href = "/api/auth/kakao-logout";
+                } else {
+                  // 구글 등 기타 provider
+                  window.location.href = "/";
+                }
+              }}
               className="px-4 py-2 text-sm font-semibold text-primary hover:text-primary-hover transition-colors"
             >
               로그아웃
