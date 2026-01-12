@@ -43,6 +43,11 @@ export default function RootLayout({
             gtag('config', 'G-057PC1T7VC');
           `}
         </Script>
+        <Script
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3584287320683567"
+          strategy="afterInteractive"
+          crossOrigin="anonymous"
+        />
         <Providers>{children}</Providers>
       </body>
     </html>
