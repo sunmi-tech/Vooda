@@ -19,6 +19,7 @@ export const metadata: Metadata = {
     "유튜브 영상과 채널을 키워드로 빠르게 검색하고 비교할 수 있는 도구입니다.",
   other: {
     "naver-site-verification": "80a014c9866e2706a32188bb755bfb10de76e1ec",
+    "google-adsense-account": "ca-pub-3584287320683567",
   },
 };
 
@@ -43,11 +44,6 @@ export default function RootLayout({
             gtag('config', 'G-057PC1T7VC');
           `}
         </Script>
-        <Script
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3584287320683567"
-          strategy="afterInteractive"
-          crossOrigin="anonymous"
-        />
         <Providers>{children}</Providers>
       </body>
     </html>
