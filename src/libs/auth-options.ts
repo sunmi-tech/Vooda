@@ -11,7 +11,9 @@ export const authOptions: NextAuthOptions = {
     }),
     KakaoProvider({
       clientId: process.env.KAKAO_CLIENT_ID!,
-      clientSecret: process.env.KAKAO_CLIENT_SECRET || undefined,
+      ...(process.env.KAKAO_CLIENT_SECRET && {
+        clientSecret: process.env.KAKAO_CLIENT_SECRET,
+      }),
     }),
   ],
 
