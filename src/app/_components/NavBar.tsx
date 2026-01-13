@@ -27,10 +27,10 @@ export default function NavBar() {
   const isAuthed = status === "authenticated";
 
   return (
-    <nav className="flex items-center justify-between gap-20 px-6 py-6 border-b border-primary z-1000">
+    <nav className="flex items-center justify-between gap-20 px-6 py-3 z-1000">
       <div className="flex items-center gap-20">
         <Link href="/">
-          <Image src="/logo.png" alt="logo" width={100} height={100} />
+          <Image src="/logo.png" alt="logo" width={80} height={80} />
         </Link>
 
         <ul className="flex gap-10">
