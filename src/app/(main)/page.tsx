@@ -6,7 +6,6 @@ import coin from "@/assets/lottie/coin.json";
 import Content from "@/assets/lottie/Content.json";
 import youtube from "@/assets/lottie/youtube.json";
 import present from "../../../public/present.png";
-import KakaoAdfit from "../_components/KaKaoAdFilt";
 
 export default function Home() {
   return (
@@ -80,7 +79,7 @@ export default function Home() {
           </div>
         </div>
       </section>
-      <KakaoAdfit />
+      
       {/* Features Section */}
       {/* FEATURES (요청한 UI 스타일 섹션) */}
       <section className="mx-auto max-w-6xl px-6 pb-24">
