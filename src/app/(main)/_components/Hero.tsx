@@ -89,7 +89,7 @@ export default function Hero() {
               </p>
             </div>
             <div className="mt-6 sm:mt-10">
-              <Link href="/videos">
+              <Link href="/links/design">
                 <button className="cursor-pointer rounded-full bg-primary px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-secondary active:scale-[0.99] sm:px-10 sm:py-4 sm:text-base">
                   지금 바로 만들기
                 </button>
