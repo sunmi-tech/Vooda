@@ -37,7 +37,7 @@ export default function Home() {
 
             {/* CTA 버튼 */}
             <Link href="/channels">
-              <button className="mt-6 sm:mt-8 inline-flex items-center justify-center rounded-full bg-yellow-400 px-6 py-3 sm:px-8 sm:py-4 text-sm sm:text-base font-bold text-slate-900 hover:bg-yellow-300 transition">
+              <button className="cursor-pointer mt-6 sm:mt-8 inline-flex items-center justify-center rounded-full bg-yellow-400 px-6 py-3 sm:px-8 sm:py-4 text-sm sm:text-base font-bold text-slate-900 hover:bg-yellow-300 transition">
                 무료로 시작하기
               </button>
             </Link>

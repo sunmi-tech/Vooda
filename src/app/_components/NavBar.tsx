@@ -130,7 +130,7 @@ function MobileMenu({
           </div>
 
           {/* 네비게이션 항목 */}
-          <nav className="flex-1 py-4">
+          <nav className="flex-1 py-4 cursor-pointer">
             {navItems.map((item) => {
               const hasChildren = !!item.children?.length;
               const isAccordionOpen = openAccordion === item.label;
@@ -266,7 +266,7 @@ export default function NavBar() {
     <nav className="fixed top-0 left-0 right-0 bg-white border-b border-slate-100 z-30">
       <div className="flex items-center justify-between px-4 sm:px-6 py-3">
         <div className="flex items-center gap-4 sm:gap-16">
-          <Link href="/" className="shrink-0">
+          <Link href="/" className="shrink-0 cursor-pointer">
             <Image src="/logo.png" alt="logo" width={56} height={56} />
           </Link>
 
