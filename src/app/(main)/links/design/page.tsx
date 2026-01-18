@@ -4,6 +4,7 @@ import BlockSelectModal, { BlockType } from "./_component/BlockSelectModal";
 import Domain from "./_component/Domain";
 import Profile from "./_component/Profile";
 import MobilePreview from "./_component/MobilePreview";
+import BlockItem from "./_component/BlockItem";
 import { RotateCcw } from "lucide-react";
 import { useState } from "react";
 
@@ -34,6 +35,19 @@ export default function LinkDesignPage() {
             <Domain />
             {/* Profile */}
             <Profile value={profile} onSave={(next) => setProfile(next)} />
+            {/* 블록 리스트 */}
+            {selectedBlocks.map((blockId, index) => (
+              <BlockItem
+                key={`${blockId}-${index}`}
+                blockId={blockId}
+                index={index}
+                onDelete={() => {
+                  setSelectedBlocks((prev) =>
+                    prev.filter((_, i) => i !== index)
+                  );
+                }}
+              />
+            ))}
           </div>
 
           {/* 플로팅 액션 버튼 - 블록 추가 (왼쪽 영역 내 오른쪽 하단) */}
