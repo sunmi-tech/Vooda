@@ -68,11 +68,7 @@ function NavMenu({ navItems }: { navItems: NavItem[] }) {
                       key={c.href}
                       href={c.href}
                       onClick={() => setOpenDropdown(null)}
-                      className="
-                        block px-4 py-3 text-sm text-foreground
-                        hover:bg-slate-50 hover:text-slate-900
-                        transition-colors
-                      "
+                      className="block px-4 py-3 text-sm text-foreground hover:bg-slate-50 hover:text-slate-900 transition-colors"
                       role="menuitem"
                     >
                       {c.label}
