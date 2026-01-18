@@ -2,47 +2,17 @@
 import Image from "next/image";
 import Link from "next/link";
 import Lottie from "lottie-react";
-import coin from "@/assets/lottie/coin.json";
-import Content from "@/assets/lottie/Content.json";
 import youtube from "@/assets/lottie/youtube.json";
 import present from "../../../public/present.png";
+import Hero from "./_components/Hero";
+import FeatureCard from "./_components/FeatureCard";
+import MockPanel from "./_components/MockPanel";
 
 export default function Home() {
   return (
     <main className="bg-white">
       {/* Hero Section */}
-      <section className="mx-auto flex h-[780px] max-w-6xl flex-col items-center justify-center px-6 text-center">
-        {/* 로띠 애니메이션 */}
-        <div className="pointer-events-none absolute left-1/4 top-1/3 w-[60px] -translate-y-1/2 sm:w-[100px] lg:w-[200px]">
-          <Lottie animationData={coin} loop autoplay />
-        </div>
-        <div className="pointer-events-none absolute right-1/4 top-2/4 w-[60px] -translate-y-1/2 sm:w-[100px] lg:w-[200px]">
-          <Lottie animationData={Content} loop autoplay />
-        </div>
-        {/* Title */}
-        <div className="space-y-6">
-          <h1 className="text-[44px] font-bold tracking-tight leading-[1.06] sm:text-[64px] lg:text-[86px] text-slate-900">
-            하루 500원으로
-          </h1>
-
-          <h2 className="inline-flex items-center justify-center gap-4 text-[44px] font-extrabold tracking-tight leading-[1.06] sm:text-[64px] lg:text-[86px] text-slate-900">
-            남들보다 먼저
-          </h2>
-
-          <p className="mx-auto max-w-2xl text-base font-medium text-slate-500 leading-relaxed sm:text-lg">
-            조회수 · 채널 · 영상 데이터를 한 번에 검색해 보세요
-          </p>
-        </div>
-
-        {/* CTA */}
-        <div className="mt-10">
-          <Link href="/videos">
-            <button className="rounded-full bg-primary px-10 py-4 text-base font-bold text-white shadow-sm transition hover:bg-secondary active:scale-[0.99]">
-              지금 바로 검색하기
-            </button>
-          </Link>
-        </div>
-      </section>
+      <Hero />
       {/* beta기간 배너 */}
       <section className="w-full bg-gradient-to-r from-[#061a3a] to-[#081f4d] mb-20">
         <div className="mx-auto max-w-7xl px-8 flex items-center justify-between">
@@ -79,7 +49,7 @@ export default function Home() {
           </div>
         </div>
       </section>
-      
+
       {/* Features Section */}
       {/* FEATURES (요청한 UI 스타일 섹션) */}
       <section className="mx-auto max-w-6xl px-6 pb-24">
@@ -175,65 +145,3 @@ export default function Home() {
   );
 }
 
-function FeatureCard({
-  tone,
-  title,
-  desc,
-  cta,
-  href,
-  mock,
-  className = "",
-  isFirst = false,
-}: {
-  tone: "indigo" | "blue" | "slate";
-  title: string;
-  desc: string;
-  cta: string;
-  href: string;
-  mock: React.ReactNode;
-  className?: string;
-  isFirst?: boolean;
-}) {
-  const toneMap: Record<typeof tone, string> = {
-    indigo: "bg-indigo-100",
-    blue: "bg-blue-100",
-    slate: "bg-slate-100",
-  };
-
-  return (
-    <Link
-      href={href}
-      aria-label={`${cta} 이동`}
-      className={[
-        "relative overflow-hidden rounded-[28px] p-6 sm:p-7 transition hover:scale-[1.02] cursor-pointer",
-        isFirst ? "flex flex-col" : "block",
-        toneMap[tone],
-        className,
-      ].join(" ")}
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h4 className="text-lg font-extrabold text-slate-900">{title}</h4>
-          <p className="mt-2 text-sm font-medium leading-relaxed text-slate-600">
-            {desc}
-          </p>
-        </div>
-
-        {/* Arrow button (이미지 느낌) */}
-        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/70 shadow-sm ring-1 ring-black/5">
-          <span className="text-xl leading-none text-slate-700">→</span>
-        </div>
-      </div>
-
-      <div className={isFirst ? "mt-auto" : "mt-6"}>{mock}</div>
-    </Link>
-  );
-}
-
-function MockPanel({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="rounded-2xl bg-white/70 p-4 shadow-sm ring-1 ring-black/5">
-      {children}
-    </div>
-  );
-}

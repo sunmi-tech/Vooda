@@ -103,7 +103,11 @@ export default function NavBar() {
     },
     {
       label: "링크",
-      href: "/links",
+      // href: "/links",
+      children: [
+        { label: "링크 꾸미기", href: "/links/design" },
+        { label: "링크 관리", href: "/links/manage" },
+      ],
     },
     {
       label: "자주 묻는 질문",

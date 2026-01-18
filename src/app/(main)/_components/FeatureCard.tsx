@@ -1,0 +1,56 @@
+import Link from "next/link";
+
+export default function FeatureCard({
+  tone,
+  title,
+  desc,
+  cta,
+  href,
+  mock,
+  className = "",
+  isFirst = false,
+}: {
+  tone: "indigo" | "blue" | "slate";
+  title: string;
+  desc: string;
+  cta: string;
+  href: string;
+  mock: React.ReactNode;
+  className?: string;
+  isFirst?: boolean;
+}) {
+  const toneMap: Record<typeof tone, string> = {
+    indigo: "bg-indigo-100",
+    blue: "bg-blue-100",
+    slate: "bg-slate-100",
+  };
+
+  return (
+    <Link
+      href={href}
+      aria-label={`${cta} 이동`}
+      className={[
+        "relative overflow-hidden rounded-[28px] p-6 sm:p-7 transition hover:scale-[1.02] cursor-pointer",
+        isFirst ? "flex flex-col" : "block",
+        toneMap[tone],
+        className,
+      ].join(" ")}
+    >
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h4 className="text-lg font-extrabold text-slate-900">{title}</h4>
+          <p className="mt-2 text-sm font-medium leading-relaxed text-slate-600">
+            {desc}
+          </p>
+        </div>
+
+        {/* Arrow button (이미지 느낌) */}
+        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/70 shadow-sm ring-1 ring-black/5">
+          <span className="text-xl leading-none text-slate-700">→</span>
+        </div>
+      </div>
+
+      <div className={isFirst ? "mt-auto" : "mt-6"}>{mock}</div>
+    </Link>
+  );
+}
