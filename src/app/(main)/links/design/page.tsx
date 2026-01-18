@@ -1,12 +1,27 @@
 "use client";
 import VerticalDivider from "@/app/_components/ui/VerticalDivider";
-import BlockSelectModal from "./_component/BlockSelectModal";
+import BlockSelectModal, { BlockType } from "./_component/BlockSelectModal";
 import Domain from "./_component/Domain";
 import Profile from "./_component/Profile";
+import MobilePreview from "./_component/MobilePreview";
+import { RotateCcw } from "lucide-react";
 import { useState } from "react";
+
+type ProfileValue = {
+  name: string;
+  bio?: string;
+  imageUrl?: string | null;
+  email?: string;
+};
 
 export default function LinkDesignPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedBlocks, setSelectedBlocks] = useState<BlockType[]>([]);
+  const [profile, setProfile] = useState<ProfileValue>({
+    name: "",
+    bio: "",
+    imageUrl: null,
+  });
 
   return (
     <>
@@ -18,7 +33,7 @@ export default function LinkDesignPage() {
             {/* 새창으로 보기 및 도메인 공유 */}
             <Domain />
             {/* Profile */}
-            <Profile value={{ name: "" }} />
+            <Profile value={profile} onSave={(next) => setProfile(next)} />
           </div>
 
           {/* 플로팅 액션 버튼 - 블록 추가 (왼쪽 영역 내 오른쪽 하단) */}
@@ -30,9 +45,22 @@ export default function LinkDesignPage() {
           </button>
         </div>
 
-        {/* 오른쪽 */}
-        <div className="absolute right-0 top-0 w-1/2 min-h-full flex items-center justify-center">
-          오른쪽 영역
+        {/* 오른쪽 - 모바일 미리보기 */}
+        <div className="absolute right-0 top-0 w-1/2 min-h-full bg-slate-50">
+          {/* 전체 초기화 버튼 */}
+          <div className="absolute top-6 right-6 z-10">
+            <button
+              onClick={() => setSelectedBlocks([])}
+              className="p-2 text-slate-500 hover:text-slate-900 hover:bg-white rounded-lg transition-colors shadow-sm border border-slate-200"
+              aria-label="전체 초기화"
+            >
+              <RotateCcw className="w-5 h-5" />
+            </button>
+          </div>
+          {/* 모바일 프리뷰 */}
+          <div className="flex items-center justify-center w-full h-full">
+            <MobilePreview blocks={selectedBlocks} profile={profile} />
+          </div>
         </div>
       </div>
 
@@ -40,6 +68,9 @@ export default function LinkDesignPage() {
       <BlockSelectModal
         open={isModalOpen}
         onClose={() => setIsModalOpen(false)}
+        onSelectBlock={(blockId) => {
+          setSelectedBlocks((prev) => [...prev, blockId]);
+        }}
       />
     </>
   );

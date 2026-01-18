@@ -1,0 +1,202 @@
+"use client";
+
+import { BlockType } from "./BlockSelectModal";
+import Image from "next/image";
+import { User } from "lucide-react";
+
+type ProfileValue = {
+  name: string;
+  bio?: string;
+  imageUrl?: string | null;
+  email?: string;
+};
+
+type MobilePreviewProps = {
+  blocks: BlockType[];
+  profile?: ProfileValue;
+};
+
+export default function MobilePreview({
+  blocks,
+  profile,
+}: MobilePreviewProps) {
+  return (
+    <div className="flex items-center justify-center w-full h-full p-8">
+      {/* 휴대폰 프레임 */}
+      <div className="relative w-[375px] h-[812px] bg-slate-900 rounded-[3rem] p-2 shadow-2xl">
+        {/* 노치 */}
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[150px] h-[30px] bg-slate-900 rounded-b-3xl z-10" />
+        
+        {/* 화면 */}
+        <div className="relative w-full h-full bg-white rounded-[2.5rem] overflow-hidden">
+          {/* 상태바 */}
+          <div className="h-12 bg-white flex items-center justify-between px-6 pt-2">
+            <span className="text-xs font-semibold text-slate-900">9:41</span>
+            <div className="flex items-center gap-1">
+              <div className="w-4 h-2 border border-slate-900 rounded-sm" />
+              <div className="w-1 h-1 bg-slate-900 rounded-full" />
+            </div>
+          </div>
+
+          {/* 프로필 영역 */}
+          {profile && (
+            <div className="bg-white border-b border-slate-100">
+              <div className="px-4 py-4">
+                <div className="flex items-start gap-3">
+                  {profile.imageUrl ? (
+                    <div className="relative w-12 h-12 overflow-hidden rounded-md border border-slate-200 bg-slate-100 shrink-0">
+                      <Image
+                        src={profile.imageUrl}
+                        alt="profile"
+                        fill
+                        sizes="48px"
+                        className="object-cover"
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex h-12 w-12 items-center justify-center rounded-md bg-slate-100 border border-slate-200 shrink-0">
+                      <User className="h-6 w-6 text-slate-600" />
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-slate-900">
+                      {profile.name || "페이지명"}
+                    </p>
+                    {profile.bio && (
+                      <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">
+                        {profile.bio}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 콘텐츠 영역 */}
+          <div
+            className={`overflow-y-auto bg-white ${
+              profile ? "h-[calc(100%-7rem)]" : "h-[calc(100%-3rem)]"
+            }`}
+          >
+            {blocks.length === 0 ? (
+              <div className="flex items-center justify-center h-full text-slate-400 text-sm">
+                블록을 추가해주세요
+              </div>
+            ) : (
+              <div className="space-y-0">
+                {blocks.map((blockId, index) => (
+                  <BlockPreview key={`${blockId}-${index}`} blockId={blockId} />
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* 블록 미리보기 */
+function BlockPreview({ blockId }: { blockId: BlockType }) {
+  const getBlockContent = () => {
+    switch (blockId) {
+      case "text":
+        return (
+          <div className="p-4 space-y-2">
+            <div className="h-4 bg-slate-200 rounded w-3/4" />
+            <div className="h-3 bg-slate-100 rounded w-full" />
+            <div className="h-3 bg-slate-100 rounded w-5/6" />
+          </div>
+        );
+      case "image":
+        return (
+          <div className="w-full aspect-video bg-gradient-to-br from-purple-100 to-purple-200 flex items-center justify-center">
+            <span className="text-purple-600 text-xs font-medium">이미지</span>
+          </div>
+        );
+      case "video":
+        return (
+          <div className="w-full aspect-video bg-gradient-to-br from-red-100 to-red-200 flex items-center justify-center">
+            <span className="text-red-600 text-xs font-medium">동영상</span>
+          </div>
+        );
+      case "search":
+        return (
+          <div className="p-4">
+            <div className="h-10 bg-slate-100 rounded-lg flex items-center justify-center">
+              <span className="text-slate-500 text-xs">검색어를 입력하세요</span>
+            </div>
+          </div>
+        );
+      case "ribbon-banner":
+        return (
+          <div className="w-full h-16 bg-gradient-to-r from-blue-500 to-blue-600 flex items-center justify-center">
+            <span className="text-white text-xs font-medium">띠배너</span>
+          </div>
+        );
+      case "event-banner":
+        return (
+          <div className="w-full h-32 bg-gradient-to-r from-orange-400 to-orange-500 flex items-center justify-center">
+            <span className="text-white text-sm font-semibold">이벤트 배너</span>
+          </div>
+        );
+      case "link":
+        return (
+          <div className="p-4">
+            <div className="h-12 bg-blue-50 rounded-lg border border-blue-200 flex items-center justify-center">
+              <span className="text-blue-600 text-xs font-medium">링크 버튼</span>
+            </div>
+          </div>
+        );
+      case "purchase-link":
+        return (
+          <div className="p-4">
+            <div className="h-16 bg-orange-50 rounded-lg border border-orange-200 flex items-center justify-center">
+              <span className="text-orange-600 text-xs font-medium">구매 링크</span>
+            </div>
+          </div>
+        );
+      case "icon":
+        return (
+          <div className="p-4">
+            <div className="flex gap-3 justify-center">
+              {[1, 2, 3, 4].map((i) => (
+                <div
+                  key={i}
+                  className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center"
+                >
+                  <span className="text-emerald-600 text-xs">SNS</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      case "divider":
+        return (
+          <div className="px-4 py-2">
+            <div className="h-px bg-slate-200" />
+          </div>
+        );
+      case "schedule":
+        return (
+          <div className="p-4 bg-amber-50 border-y border-amber-200">
+            <div className="space-y-2">
+              <div className="h-3 bg-amber-200 rounded w-1/2" />
+              <div className="h-2 bg-amber-100 rounded w-3/4" />
+            </div>
+          </div>
+        );
+      default:
+        return (
+          <div className="p-4">
+            <div className="h-12 bg-slate-100 rounded-lg flex items-center justify-center">
+              <span className="text-slate-500 text-xs">{blockId}</span>
+            </div>
+          </div>
+        );
+    }
+  };
+
+  return <div className="w-full">{getBlockContent()}</div>;
+}
