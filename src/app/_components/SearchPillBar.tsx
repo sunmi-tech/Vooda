@@ -192,7 +192,7 @@ function SearchPillBar<Filters extends Record<string, unknown>>({
                     <input
                       value={q}
                       onChange={(e) => setQ(e.target.value)}
-                      placeholder="예: 고양이 브이로그"
+                      placeholder="예: 고양이"
                       className="mt-0.5 w-full min-w-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
                     />
                   </div>

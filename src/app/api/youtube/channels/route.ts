@@ -7,19 +7,29 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { q, apiKey, filters, pageToken } = body as {
       q: string;
-      apiKey: string;
+      apiKey?: string;
       filters: Filters;
       pageToken?: string;
     };
 
-    if (!q?.trim() || !apiKey?.trim()) {
+    if (!q?.trim()) {
       return NextResponse.json(
-        { error: "검색어와 API 키를 입력해주세요." },
+        { error: "검색어를 입력해주세요." },
         { status: 400 }
       );
     }
 
-    const result = await searchYouTubeChannels(q, filters, apiKey, pageToken);
+    // apiKey가 제공되지 않으면 .env의 YouTube_API_KEY 사용
+    const finalApiKey = apiKey?.trim() || process.env.YOUTUBE_API_KEY;
+
+    if (!finalApiKey) {
+      return NextResponse.json(
+        { error: "API 키가 필요합니다." },
+        { status: 400 }
+      );
+    }
+
+    const result = await searchYouTubeChannels(q, filters, finalApiKey, pageToken);
 
     return NextResponse.json({
       data: result.data,

@@ -22,8 +22,52 @@ export default function ChannelsPage() {
     q: string;
     apiKey: string;
     filters: Filters;
+    useDefaultKey: boolean;
   } | null>(null);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
   const observerTarget = useRef<HTMLDivElement>(null);
+
+  // 캐시 키 생성
+  const getCacheKey = (q: string, filters: Filters, useDefaultKey: boolean) => {
+    return `channels_${q}_${JSON.stringify(filters)}_${useDefaultKey}`;
+  };
+
+  // 24시간 캐시에서 데이터 가져오기
+  const getCachedData = (
+    cacheKey: string
+  ): { data: ChannelRow[]; timestamp: number } | null => {
+    if (typeof window === "undefined") return null;
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (!cached) return null;
+
+      const { data, timestamp } = JSON.parse(cached);
+      const now = Date.now();
+      const CACHE_DURATION = 24 * 60 * 60 * 1000; // 24시간
+
+      if (now - timestamp < CACHE_DURATION) {
+        return { data, timestamp };
+      } else {
+        localStorage.removeItem(cacheKey);
+        return null;
+      }
+    } catch {
+      return null;
+    }
+  };
+
+  // 캐시에 데이터 저장
+  const setCachedData = (cacheKey: string, data: ChannelRow[]) => {
+    if (typeof window === "undefined") return;
+    try {
+      localStorage.setItem(
+        cacheKey,
+        JSON.stringify({ data, timestamp: Date.now() })
+      );
+    } catch {
+      // localStorage 용량 초과 등 에러 무시
+    }
+  };
 
   const loadMore = useCallback(async () => {
     if (!currentSearch || !nextPageToken || loadingMore) return;
@@ -82,20 +126,48 @@ export default function ChannelsPage() {
     q,
     apiKey,
     filters,
+    useDefaultKey = false,
   }: {
     q: string;
-    apiKey: string;
+    apiKey?: string;
     filters: Filters;
+    useDefaultKey?: boolean;
   }) => {
-    if (!q.trim() || !apiKey.trim()) {
+    if (!q.trim()) {
+      setError("검색어를 입력해주세요.");
+      return;
+    }
+
+    if (!useDefaultKey && !apiKey?.trim()) {
       setError("검색어와 API 키를 입력해주세요.");
       return;
     }
 
     setLoading(true);
     setError(null);
+
+    // .env API 키 사용 시 무한스크롤 비활성화 (nextPageToken을 undefined로 설정)
     setNextPageToken(undefined);
-    setCurrentSearch({ q, apiKey, filters });
+
+    const cacheKey = getCacheKey(q, filters, useDefaultKey);
+
+    // 캐시에서 데이터 확인
+    const cached = getCachedData(cacheKey);
+    if (cached) {
+      setRows(cached.data);
+      // .env API 키 사용 시 nextPageToken 없음
+      setNextPageToken(useDefaultKey ? undefined : undefined);
+      setCurrentSearch({ q, apiKey: apiKey || "", filters, useDefaultKey });
+      setLoading(false);
+      return;
+    }
+
+    // useDefaultKey가 true면 apiKey를 전달하지 않음 (서버에서 .env 키 사용)
+    const searchPayload = useDefaultKey
+      ? { q, filters }
+      : { q, apiKey: apiKey!, filters };
+
+    setCurrentSearch({ q, apiKey: apiKey || "", filters, useDefaultKey });
 
     try {
       const response = await fetch("/api/youtube/channels", {
@@ -103,7 +175,7 @@ export default function ChannelsPage() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ q, apiKey, filters }),
+        body: JSON.stringify(searchPayload),
       });
 
       const data = await response.json();
@@ -114,7 +186,15 @@ export default function ChannelsPage() {
 
       const results = data.data as ChannelRow[];
       setRows(results);
-      setNextPageToken(data.nextPageToken);
+
+      // .env API 키 사용 시 무한스크롤 비활성화
+      setNextPageToken(useDefaultKey ? undefined : data.nextPageToken);
+
+      // .env API 키 사용 시에만 캐시 저장
+      if (useDefaultKey) {
+        setCachedData(cacheKey, results);
+      }
+
       if (results.length === 0) {
         setError("검색 결과가 없습니다.");
       }
@@ -129,9 +209,27 @@ export default function ChannelsPage() {
     }
   };
 
-  // Intersection Observer로 스크롤 감지
+  // 첫 렌더링 시 "고양이" 검색
   useEffect(() => {
-    if (!nextPageToken || loadingMore || !currentSearch) {
+    if (isInitialLoad) {
+      setIsInitialLoad(false);
+      handleSearch({
+        q: "고양이",
+        filters: DEFAULT_FILTERS,
+        useDefaultKey: true,
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Intersection Observer로 스크롤 감지 (.env API 키 사용 시 비활성화)
+  useEffect(() => {
+    if (
+      !nextPageToken ||
+      loadingMore ||
+      !currentSearch ||
+      currentSearch.useDefaultKey
+    ) {
       return;
     }
 
@@ -147,7 +245,8 @@ export default function ChannelsPage() {
           entry.isIntersecting &&
           nextPageToken &&
           !loadingMore &&
-          currentSearch
+          currentSearch &&
+          !currentSearch.useDefaultKey
         ) {
           loadMore();
         }
@@ -201,7 +300,7 @@ export default function ChannelsPage() {
                 description: "다른 키워드로 시도해보세요.",
               }}
             />
-            {nextPageToken && (
+            {nextPageToken && !currentSearch?.useDefaultKey && (
               <div
                 ref={observerTarget}
                 className="flex items-center justify-center py-8 min-h-[100px]"
