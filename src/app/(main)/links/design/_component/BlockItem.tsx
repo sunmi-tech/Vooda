@@ -88,7 +88,7 @@ export default function BlockItem({
       >
         <div className="overflow-hidden">
           <div className="px-5 pb-5 pt-0">
-            <div className="border-t border-slate-200 pt-5">
+            <div className="pt-5">
               <div className="text-sm text-slate-500">
                 {getBlockTitle()} 블록 편집 영역
               </div>

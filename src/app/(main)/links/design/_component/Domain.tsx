@@ -2,8 +2,8 @@
 
 import { ExternalLink, Copy, Link2 } from "lucide-react";
 
-export default function DomainActionBar() {
-  const domain = "https://vooda.co.kr";
+export default function DomainActionBar({ linkId }: { linkId: string }) {
+  const domain = `https://vooda.co.kr/links/${linkId}`;
 
   const handleOpenNewTab = () => {
     window.open(domain, "_blank", "noopener,noreferrer");

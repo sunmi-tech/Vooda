@@ -23,7 +23,7 @@ export default function LinkDesignPage() {
     bio: "",
     imageUrl: null,
   });
-
+  const linkId = "1234567890";
   return (
     <>
       <div className="relative w-full min-h-screen bg-white">
@@ -32,7 +32,7 @@ export default function LinkDesignPage() {
         <div className="absolute left-0 top-0 w-1/2 min-h-full flex flex-col items-center justify-start px-20 pt-24 gap-4 pb-24">
           <div className="relative w-full flex-1 flex flex-col items-center justify-start gap-4">
             {/* 새창으로 보기 및 도메인 공유 */}
-            <Domain />
+            <Domain linkId={linkId} />
             {/* Profile */}
             <Profile value={profile} onSave={(next) => setProfile(next)} />
             {/* 블록 리스트 */}
@@ -65,8 +65,12 @@ export default function LinkDesignPage() {
           <div className="absolute top-6 right-6 z-10">
             <button
               onClick={() => setSelectedBlocks([])}
-              className="p-2 text-slate-500 hover:text-slate-900 hover:bg-white rounded-lg transition-colors shadow-sm border border-slate-200"
               aria-label="전체 초기화"
+              className="
+                p-2 rounded-lg border border-slate-200 shadow-sm
+                text-slate-500 transition-colors
+                hover:text-red-600 hover:bg-red-50 hover:border-red-200
+              "
             >
               <RotateCcw className="w-5 h-5" />
             </button>

@@ -16,13 +16,6 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  // 2️⃣ 보호 페이지 정의 (로그인 필수)
-  const authRequiredPaths = ["/channels", "/videos"];
-
-  const isAuthRequired = authRequiredPaths.some(
-    (path) => pathname === path || pathname.startsWith(`${path}/`)
-  );
-
   const token = await getToken({
     req,
     secret: process.env.NEXTAUTH_SECRET,
@@ -30,20 +23,13 @@ export async function middleware(req: NextRequest) {
 
   const isLoggedIn = !!token;
 
-  // 3️⃣ 로그인 필수 페이지인데 로그인 안 했으면 → /login
-  if (isAuthRequired && !isLoggedIn) {
-    const url = req.nextUrl.clone();
-    url.pathname = "/login";
-    url.searchParams.set("redirect", pathname); // (선택) 로그인 후 복귀용
-    return NextResponse.redirect(url);
-  }
-
-  // 로그인 안 했고, 보호 페이지도 아니면 통과
+  // 로그인 안 했으면 통과 (검색 버튼 클릭 시 클라이언트에서 체크)
   if (!isLoggedIn) {
     return NextResponse.next();
   }
 
   // 4️⃣ consent 체크
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const consentComplete = (token as any).consentComplete === true;
   const isConsentPage = pathname.startsWith("/signup/consent");
 
