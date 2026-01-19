@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ChevronDown, X, Check } from "lucide-react";
-import { BlockType, BlockColor } from "./BlockSelectModal";
+import { BlockType, BlockColor, BlockConfig } from "../types/block";
 import {
   AlertCircle,
   Bell,
@@ -16,17 +16,6 @@ import {
   Zap,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-
-type BlockConfig = {
-  color?: BlockColor | string; // BlockColor 또는 hex 색상
-  text?: string;
-  icon?: string;
-  // 선·여백 설정
-  lineStyle?: "solid" | "dashed" | "dotted" | "none"; // 선 스타일
-  lineColor?: string; // 선 색상
-  lineWidth?: number; // 선 두께 (px)
-  spacing?: number; // 여백 크기 (px)
-};
 
 type BlockItemProps = {
   blockId: BlockType;

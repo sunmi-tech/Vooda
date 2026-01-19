@@ -6,20 +6,10 @@ import {
   LucideIcon,
 } from "lucide-react";
 import { BLOCK_CATEGORIES } from "@/libs/constants/blockCategroy";
+import { BlockColor, BlockType } from "../types/block";
 
-// 타입 정의
-export type BlockColor =
-  | "blue"
-  | "orange"
-  | "slate"
-  | "purple"
-  | "emerald"
-  | "red"
-  | "gray"
-  | "indigo"
-  | "amber";
-
-export type BlockType = string;
+// 타입 재export (하위 호환성 유지)
+export type { BlockColor, BlockType };
 
 export interface BlockItem {
   id: BlockType;

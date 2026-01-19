@@ -1,0 +1,20 @@
+import { SNSPlatform } from "../../types/profile";
+
+export const SNS_PLATFORMS: Array<{
+    key: SNSPlatform;
+    icon?: string;
+    label: string;
+    isPhone?: boolean;
+    isEmail?: boolean;
+    isHomepage?: boolean;
+  }> = [
+    { key: "blog", icon: "/sns/blog.png", label: "블로그" },
+    { key: "facebook", icon: "/sns/facebook.png", label: "페이스북" },
+    { key: "insta", icon: "/sns/insta.png", label: "인스타그램" },
+    { key: "ticktock", icon: "/sns/ticktock.png", label: "틱톡" },
+    { key: "x", icon: "/sns/x.png", label: "X (트위터)" },
+    { key: "yotube", icon: "/sns/yotube.png", label: "유튜브" },
+    { key: "phone", label: "전화번호", isPhone: true },
+    { key: "email", label: "이메일", isEmail: true },
+    { key: "homepage", label: "홈페이지", isHomepage: true },
+  ];

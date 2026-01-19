@@ -3,42 +3,10 @@
 import { useMemo, useState, useRef } from "react";
 import Image from "next/image";
 import { ChevronDown, User, X, Plus, Phone, Mail, Globe } from "lucide-react";
+import { ProfileProps, ProfileValue, SNSPlatform } from "../types/profile";
+import { SNS_PLATFORMS } from "../libs/constants/profile";
 
-const SNS_PLATFORMS: Array<{
-  key: SNSPlatform;
-  icon?: string;
-  label: string;
-  isPhone?: boolean;
-  isEmail?: boolean;
-  isHomepage?: boolean;
-}> = [
-  { key: "blog", icon: "/sns/blog.png", label: "블로그" },
-  { key: "facebook", icon: "/sns/facebook.png", label: "페이스북" },
-  { key: "insta", icon: "/sns/insta.png", label: "인스타그램" },
-  { key: "ticktock", icon: "/sns/ticktock.png", label: "틱톡" },
-  { key: "x", icon: "/sns/x.png", label: "X (트위터)" },
-  { key: "yotube", icon: "/sns/yotube.png", label: "유튜브" },
-  { key: "phone", label: "전화번호", isPhone: true },
-  { key: "email", label: "이메일", isEmail: true },
-  { key: "homepage", label: "홈페이지", isHomepage: true },
-];
-
-type SNSPlatform = "blog" | "facebook" | "insta" | "ticktock" | "x" | "yotube" | "phone" | "email" | "homepage";
-
-type ProfileValue = {
-  name: string;
-  bio?: string;
-  imageUrl?: string | null; // 실제 사용자 프로필 이미지 URL
-  email?: string;
-  snsUrls?: Partial<Record<SNSPlatform, string>>;
-};
-
-type Props = {
-  value: ProfileValue;
-  onSave?: (next: ProfileValue) => Promise<void> | void;
-};
-
-export default function Profile({ value, onSave }: Props) {
+export default function Profile({ value, onSave }: ProfileProps) {
   const [open, setOpen] = useState(false);
   const [isSNSModalOpen, setIsSNSModalOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
