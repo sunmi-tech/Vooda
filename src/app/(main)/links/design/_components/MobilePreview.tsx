@@ -204,11 +204,26 @@ function BlockPreview({
   const getBlockContent = () => {
     switch (blockId) {
       case "text":
+        const textHeading = config?.heading || "";
+        const textContent = config?.content || "";
         return (
-          <div className="p-4 space-y-2">
-            <div className="h-4 bg-slate-200 rounded w-3/4" />
-            <div className="h-3 bg-slate-100 rounded w-full" />
-            <div className="h-3 bg-slate-100 rounded w-5/6" />
+          <div className="p-4 space-y-3">
+            {textHeading && (
+              <h3 className="text-base font-semibold text-slate-900">
+                {textHeading}
+              </h3>
+            )}
+            {textContent ? (
+              <p className="text-sm text-slate-600 whitespace-pre-wrap leading-relaxed">
+                {textContent}
+              </p>
+            ) : (
+              <div className="space-y-2">
+                <div className="h-3 bg-slate-100 rounded w-full" />
+                <div className="h-3 bg-slate-100 rounded w-5/6" />
+                <div className="h-3 bg-slate-100 rounded w-4/5" />
+              </div>
+            )}
           </div>
         );
       case "image":

@@ -21,6 +21,9 @@ export type BlockConfig = {
   title?: string; // 제목
   description?: string; // 설명
   badges?: Array<{ text: string; color: BlockColor | string }>; // 뱃지 배열
+  // 텍스트 블록 설정
+  heading?: string; // 제목
+  content?: string; // 본문
   // 선·여백 설정
   lineStyle?: "solid" | "dashed" | "dotted" | "none"; // 선 스타일
   lineColor?: string; // 선 색상
