@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import LinkDesignPageClient from "./_components/LinkDesignPageClient";
+import Test from "@/app/_components/test";
 
 export const metadata: Metadata = {
   title: "링크 디자인 | Vooda",
@@ -7,5 +8,10 @@ export const metadata: Metadata = {
 };
 
 export default function LinkDesignPage() {
-  return <LinkDesignPageClient />;
+  return (
+    <>
+      <Test />
+      {/* <LinkDesignPageClient /> */}
+    </>
+  );
 }
