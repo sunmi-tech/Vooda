@@ -86,9 +86,9 @@ export default function Profile({ value, onSave }: Props) {
                 <button
                   type="button"
                   onClick={handleImageClick}
-                  className="w-full rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-sm text-slate-600 hover:border-slate-400 hover:bg-slate-100 transition cursor-pointer"
+                  className="w-[100px] rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-sm text-slate-600 hover:border-slate-400 hover:bg-slate-100 transition cursor-pointer"
                 >
-                  {draft.imageUrl ? "이미지 변경하기" : "이미지 업로드하기"}
+                  {draft.imageUrl ? "이미지 변경" : "이미지 업로드"}
                 </button>
                 <input
                   ref={fileInputRef}
