@@ -1,4 +1,4 @@
-import { BlockCategory } from "@/app/(main)/links/design/_component/BlockSelectModal";
+import { BlockCategory } from "@/app/(main)/links/design/_components/BlockSelectModal";
 import { FileText } from "lucide-react";
 import { ImageIcon } from "lucide-react";
 import { Video } from "lucide-react";
@@ -7,7 +7,6 @@ import { RectangleHorizontal } from "lucide-react";
 import { Megaphone } from "lucide-react";
 import { Link } from "lucide-react";
 import { ShoppingBag } from "lucide-react";
-import { Share2 } from "lucide-react";
 import { Minus } from "lucide-react";
 import { Calendar } from "lucide-react";
 
@@ -83,13 +82,6 @@ export const BLOCK_CATEGORIES: BlockCategory[] = [
           desc: "상품페이지 URL을 통해 상품 정보를 포함한 구매 링크를 생성합니다.",
           icon: ShoppingBag,
           color: "orange",
-        },
-        {
-          id: "icon",
-          title: "아이콘",
-          desc: "SNS, 전화, 메일, 홈페이지 등 아이콘을 추가합니다.",
-          icon: Share2,
-          color: "emerald",
         },
         {
           id: "divider",

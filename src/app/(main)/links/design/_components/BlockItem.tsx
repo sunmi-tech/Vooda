@@ -138,6 +138,13 @@ export default function BlockItem({
                     onConfigChange?.(newConfig);
                   }}
                 />
+              ) : blockId === "event-banner" ? (
+                <EventBannerEditor
+                  config={config || {}}
+                  onChange={(newConfig: BlockConfig) => {
+                    onConfigChange?.(newConfig);
+                  }}
+                />
               ) : (
                 <div className="text-sm text-slate-500">
                   {getBlockTitle()} 블록 편집 영역
@@ -398,6 +405,231 @@ function DividerEditor({
           }
           className="w-full"
         />
+      </div>
+    </div>
+  );
+}
+
+// 이벤트 배너 편집 컴포넌트
+function EventBannerEditor({
+  config,
+  onChange,
+}: {
+  config: BlockConfig;
+  onChange: (config: BlockConfig) => void;
+}) {
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        onChange({ ...config, imageUrl: reader.result as string });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* 이미지 업로드 */}
+      <div>
+        <label className="mb-2 block text-xs font-medium text-slate-600">
+          이미지
+        </label>
+        <div className="space-y-2">
+          {config.imageUrl && (
+            <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-slate-200">
+              <img
+                src={config.imageUrl}
+                alt="이벤트 배너"
+                className="w-full h-full object-cover"
+              />
+            </div>
+          )}
+          <label className="flex cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-600 transition-colors hover:border-slate-400 hover:bg-slate-100">
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleImageChange}
+              className="hidden"
+            />
+            <span>{config.imageUrl ? "이미지 변경" : "이미지 업로드"}</span>
+          </label>
+        </div>
+      </div>
+
+      {/* 제목 */}
+      <div>
+        <label className="mb-2 block text-xs font-medium text-slate-600">
+          제목
+        </label>
+        <input
+          type="text"
+          value={config.title || ""}
+          onChange={(e) => onChange({ ...config, title: e.target.value })}
+          placeholder="이벤트 제목을 입력하세요"
+          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400"
+        />
+      </div>
+
+      {/* 설명 */}
+      <div>
+        <label className="mb-2 block text-xs font-medium text-slate-600">
+          설명
+        </label>
+        <textarea
+          value={config.description || ""}
+          onChange={(e) => onChange({ ...config, description: e.target.value })}
+          placeholder="이벤트 설명을 입력하세요"
+          rows={3}
+          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400 resize-none"
+        />
+      </div>
+
+      {/* 뱃지 */}
+      <div>
+        <div className="mb-2 flex items-center justify-between">
+          <label className="block text-xs font-medium text-slate-600">
+            뱃지
+          </label>
+          <button
+            type="button"
+            onClick={() => {
+              const currentBadges = config.badges || [];
+              onChange({
+                ...config,
+                badges: [...currentBadges, { text: "", color: "blue" }],
+              });
+            }}
+            className="text-xs text-slate-600 hover:text-slate-900 underline"
+          >
+            + 뱃지 추가
+          </button>
+        </div>
+        <div className="space-y-3">
+          {(config.badges || []).map((badge, index) => (
+            <div
+              key={index}
+              className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3"
+            >
+              <div className="flex-1 space-y-2">
+                <input
+                  type="text"
+                  value={badge.text}
+                  onChange={(e) => {
+                    const newBadges = [...(config.badges || [])];
+                    newBadges[index] = { ...badge, text: e.target.value };
+                    onChange({ ...config, badges: newBadges });
+                  }}
+                  placeholder="뱃지 텍스트"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400"
+                />
+                <BadgeColorPicker
+                  color={badge.color}
+                  onChange={(color: BlockColor | string) => {
+                    const newBadges = [...(config.badges || [])];
+                    newBadges[index] = { ...badge, color };
+                    onChange({ ...config, badges: newBadges });
+                  }}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const newBadges = (config.badges || []).filter(
+                    (_, i) => i !== index
+                  );
+                  onChange({ ...config, badges: newBadges });
+                }}
+                className="p-1 text-slate-400 hover:text-slate-900 transition-colors"
+                aria-label="뱃지 삭제"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+          {(!config.badges || config.badges.length === 0) && (
+            <div className="rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
+              뱃지가 없습니다. &ldquo;+ 뱃지 추가&rdquo; 버튼을 클릭하여 추가하세요.
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// 뱃지 색상 선택 컴포넌트
+function BadgeColorPicker({
+  color,
+  onChange,
+}: {
+  color?: BlockColor | string;
+  onChange: (color: BlockColor | string) => void;
+}) {
+  const colors: BlockColor[] = [
+    "blue",
+    "orange",
+    "slate",
+    "purple",
+    "emerald",
+    "red",
+    "gray",
+    "indigo",
+    "amber",
+  ];
+
+  const getColorValue = (c: BlockColor | string | undefined): string => {
+    if (!c) return "#3b82f6"; // 기본 blue
+    if (c.startsWith("#")) return c;
+    
+    const hexMap: Record<BlockColor, string> = {
+      blue: "#3b82f6",
+      orange: "#f97316",
+      slate: "#64748b",
+      purple: "#a855f7",
+      emerald: "#10b981",
+      red: "#ef4444",
+      gray: "#6b7280",
+      indigo: "#6366f1",
+      amber: "#f59e0b",
+    };
+    return hexMap[c as BlockColor] || "#3b82f6";
+  };
+
+  const currentColorValue = getColorValue(color);
+
+  return (
+    <div className="flex items-center gap-3">
+      {/* 컬러 팔레트 */}
+      <input
+        type="color"
+        value={currentColorValue}
+        onChange={(e) => onChange(e.target.value)}
+        className="h-10 w-20 cursor-pointer rounded-lg border border-slate-200 bg-white"
+      />
+      {/* 프리셋 색상들 */}
+      <div className="flex flex-wrap gap-2">
+        {colors.map((c) => {
+          const hexColor = getColorValue(c);
+          const isSelected = color === c || (color?.startsWith("#") && getColorValue(color) === hexColor);
+          return (
+            <button
+              key={c}
+              type="button"
+              onClick={() => onChange(c)}
+              className={`relative h-8 w-8 rounded-md transition-transform hover:scale-110 ${
+                isSelected ? "ring-2 ring-slate-900 ring-offset-2" : ""
+              }`}
+              style={{ backgroundColor: hexColor }}
+              aria-label={c}
+            >
+              {isSelected && (
+                <Check className="absolute inset-0 m-auto h-4 w-4 text-white drop-shadow" />
+              )}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

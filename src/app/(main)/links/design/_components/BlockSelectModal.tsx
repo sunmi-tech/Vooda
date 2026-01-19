@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  X,
-  Image as ImageIcon,
-  LucideIcon,
-} from "lucide-react";
+import { X, LucideIcon } from "lucide-react";
 import { BLOCK_CATEGORIES } from "@/libs/constants/blockCategroy";
 import { BlockColor, BlockType } from "../types/block";
 

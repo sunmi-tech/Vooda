@@ -1,9 +1,11 @@
 "use client";
 
 import { ExternalLink, Copy, Link2 } from "lucide-react";
+import ActionButton from "./ui/ActionButton";
+import { getLinkUrl } from "../libs/constants/domain";
 
-export default function DomainActionBar({ linkId }: { linkId: string }) {
-  const domain = `https://vooda.co.kr/links/${linkId}`;
+export default function Domain({ linkId }: { linkId: string }) {
+  const domain = getLinkUrl(linkId);
 
   const handleOpenNewTab = () => {
     window.open(domain, "_blank", "noopener,noreferrer");
@@ -41,33 +43,3 @@ export default function DomainActionBar({ linkId }: { linkId: string }) {
   );
 }
 
-/* 아이콘 버튼 컴포넌트 */
-function ActionButton({
-  children,
-  onClick,
-  label,
-  primary,
-}: {
-  children: React.ReactNode;
-  onClick: () => void;
-  label: string;
-  primary?: boolean;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      aria-label={label}
-      className={[
-        "flex h-9 w-9 items-center justify-center rounded-md transition-all duration-200",
-        "focus:outline-none focus:ring-2 focus:ring-offset-2",
-        primary
-          ? "bg-slate-900 text-white hover:bg-slate-800 focus:ring-slate-500"
-          : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:ring-slate-300",
-      ].join(" ")}
-    >
-      <span className="flex items-center justify-center h-4 w-4">
-        {children}
-      </span>
-    </button>
-  );
-}
