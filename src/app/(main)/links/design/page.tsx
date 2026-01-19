@@ -7,6 +7,7 @@ import MobilePreview from "./_component/MobilePreview";
 import BlockItem from "./_component/BlockItem";
 import { RotateCcw } from "lucide-react";
 import { useState } from "react";
+import { BlockColor } from "./_component/BlockSelectModal";
 
 type ProfileValue = {
   name: string;
@@ -16,9 +17,16 @@ type ProfileValue = {
   snsUrls?: Partial<Record<"blog" | "facebook" | "insta" | "ticktock" | "x" | "yotube" | "phone" | "email" | "homepage", string>>;
 };
 
+type BlockConfig = {
+  color?: BlockColor;
+  text?: string;
+  icon?: string;
+};
+
 export default function LinkDesignPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedBlocks, setSelectedBlocks] = useState<BlockType[]>([]);
+  const [blockConfigs, setBlockConfigs] = useState<Record<number, BlockConfig>>({});
   const [profile, setProfile] = useState<ProfileValue>({
     name: "",
     bio: "",
@@ -42,10 +50,29 @@ export default function LinkDesignPage() {
                 key={`${blockId}-${index}`}
                 blockId={blockId}
                 index={index}
+                config={blockConfigs[index]}
+                onConfigChange={(config) => {
+                  setBlockConfigs((prev) => ({ ...prev, [index]: config }));
+                }}
                 onDelete={() => {
                   setSelectedBlocks((prev) =>
                     prev.filter((_, i) => i !== index)
                   );
+                  setBlockConfigs((prev) => {
+                    const newConfigs = { ...prev };
+                    delete newConfigs[index];
+                    // 인덱스 재정렬
+                    const reordered: Record<number, BlockConfig> = {};
+                    Object.keys(newConfigs).forEach((key) => {
+                      const oldIndex = Number(key);
+                      if (oldIndex > index) {
+                        reordered[oldIndex - 1] = newConfigs[oldIndex];
+                      } else if (oldIndex < index) {
+                        reordered[oldIndex] = newConfigs[oldIndex];
+                      }
+                    });
+                    return reordered;
+                  });
                 }}
               />
             ))}
@@ -78,7 +105,11 @@ export default function LinkDesignPage() {
           </div>
           {/* 모바일 프리뷰 */}
           <div className="flex items-center justify-center w-full h-full">
-            <MobilePreview blocks={selectedBlocks} profile={profile} />
+            <MobilePreview
+              blocks={selectedBlocks}
+              profile={profile}
+              blockConfigs={blockConfigs}
+            />
           </div>
         </div>
       </div>
@@ -88,7 +119,15 @@ export default function LinkDesignPage() {
         open={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSelectBlock={(blockId) => {
+          const newIndex = selectedBlocks.length;
           setSelectedBlocks((prev) => [...prev, blockId]);
+          // 띠배너의 경우 기본 설정 추가
+          if (blockId === "ribbon-banner") {
+            setBlockConfigs((prev) => ({
+              ...prev,
+              [newIndex]: { color: "blue", text: "", icon: "Megaphone" },
+            }));
+          }
         }}
       />
     </>

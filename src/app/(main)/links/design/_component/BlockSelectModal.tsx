@@ -2,17 +2,7 @@
 
 import {
   X,
-  Link,
-  ShoppingBag,
-  FileText,
   Image as ImageIcon,
-  Share2,
-  Video,
-  Minus,
-  Search,
-  Calendar,
-  RectangleHorizontal,
-  Megaphone,
   LucideIcon,
 } from "lucide-react";
 import { BLOCK_CATEGORIES } from "@/libs/constants/blockCategroy";

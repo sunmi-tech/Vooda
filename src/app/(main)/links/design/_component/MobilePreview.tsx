@@ -1,8 +1,24 @@
 "use client";
 
-import { BlockType } from "./BlockSelectModal";
+import { BlockType, BlockColor } from "./BlockSelectModal";
 import Image from "next/image";
-import { User, Phone, Mail, Globe } from "lucide-react";
+import {
+  User,
+  Phone,
+  Mail,
+  Globe,
+  AlertCircle,
+  Bell,
+  Gift,
+  Heart,
+  Info,
+  Megaphone,
+  Star,
+  Tag,
+  TrendingUp,
+  Zap,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 type SNSPlatform = "blog" | "facebook" | "insta" | "ticktock" | "x" | "yotube" | "phone" | "email" | "homepage";
 
@@ -33,14 +49,22 @@ type ProfileValue = {
   snsUrls?: Partial<Record<SNSPlatform, string>>;
 };
 
+type BlockConfig = {
+  color?: BlockColor;
+  text?: string;
+  icon?: string;
+};
+
 type MobilePreviewProps = {
   blocks: BlockType[];
   profile?: ProfileValue;
+  blockConfigs?: Record<number, BlockConfig>;
 };
 
 export default function MobilePreview({
   blocks,
   profile,
+  blockConfigs = {},
 }: MobilePreviewProps) {
   return (
     <div className="flex items-center justify-center w-full h-full p-8">
@@ -156,7 +180,11 @@ export default function MobilePreview({
             ) : (
               <div className="space-y-0">
                 {blocks.map((blockId, index) => (
-                  <BlockPreview key={`${blockId}-${index}`} blockId={blockId} />
+                  <BlockPreview
+                    key={`${blockId}-${index}`}
+                    blockId={blockId}
+                    config={blockConfigs[index]}
+                  />
                 ))}
               </div>
             )}
@@ -168,7 +196,44 @@ export default function MobilePreview({
 }
 
 /* 블록 미리보기 */
-function BlockPreview({ blockId }: { blockId: BlockType }) {
+function BlockPreview({
+  blockId,
+  config,
+}: {
+  blockId: BlockType;
+  config?: BlockConfig;
+}) {
+  const iconMap: Record<string, LucideIcon> = {
+    Megaphone,
+    Bell,
+    Gift,
+    Heart,
+    Star,
+    Tag,
+    TrendingUp,
+    Zap,
+    AlertCircle,
+    Info,
+  };
+
+  // 색상을 hex로 변환하는 함수
+  const getColorValue = (color: BlockColor | string | undefined): string => {
+    if (!color) return "#3b82f6"; // 기본 blue
+    if (color.startsWith("#")) return color; // 이미 hex 색상인 경우
+    
+    const hexMap: Record<BlockColor, string> = {
+      blue: "#3b82f6",
+      orange: "#f97316",
+      slate: "#64748b",
+      purple: "#a855f7",
+      emerald: "#10b981",
+      red: "#ef4444",
+      gray: "#6b7280",
+      indigo: "#6366f1",
+      amber: "#f59e0b",
+    };
+    return hexMap[color as BlockColor] || "#3b82f6";
+  };
   const getBlockContent = () => {
     switch (blockId) {
       case "text":
@@ -200,9 +265,17 @@ function BlockPreview({ blockId }: { blockId: BlockType }) {
           </div>
         );
       case "ribbon-banner":
+        const bannerColor = getColorValue(config?.color);
+        const bannerText = config?.text || "띠배너";
+        const bannerIconName = config?.icon || "Megaphone";
+        const BannerIcon = iconMap[bannerIconName] || Megaphone;
         return (
-          <div className="w-full h-16 bg-gradient-to-r from-blue-500 to-blue-600 flex items-center justify-center">
-            <span className="text-white text-xs font-medium">띠배너</span>
+          <div
+            className="w-full h-10 flex items-center justify-start gap-2 px-4"
+            style={{ backgroundColor: bannerColor }}
+          >
+            <BannerIcon className="h-4 w-4 text-white" />
+            <span className="text-white text-xs font-medium">{bannerText}</span>
           </div>
         );
       case "event-banner":
