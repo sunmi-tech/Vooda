@@ -128,6 +128,18 @@ export default function LinkDesignPage() {
               [newIndex]: { color: "blue", text: "", icon: "Megaphone" },
             }));
           }
+          // 선·여백의 경우 기본 설정 추가
+          if (blockId === "divider") {
+            setBlockConfigs((prev) => ({
+              ...prev,
+              [newIndex]: {
+                lineStyle: "solid",
+                lineColor: "#e2e8f0",
+                lineWidth: 1,
+                spacing: 16,
+              },
+            }));
+          }
         }}
       />
     </>
