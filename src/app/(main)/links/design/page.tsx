@@ -13,6 +13,7 @@ type ProfileValue = {
   bio?: string;
   imageUrl?: string | null;
   email?: string;
+  snsUrls?: Partial<Record<"blog" | "facebook" | "insta" | "ticktock" | "x" | "yotube" | "phone" | "email" | "homepage", string>>;
 };
 
 export default function LinkDesignPage() {

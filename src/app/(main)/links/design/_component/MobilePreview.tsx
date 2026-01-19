@@ -2,13 +2,35 @@
 
 import { BlockType } from "./BlockSelectModal";
 import Image from "next/image";
-import { User } from "lucide-react";
+import { User, Phone, Mail, Globe } from "lucide-react";
+
+type SNSPlatform = "blog" | "facebook" | "insta" | "ticktock" | "x" | "yotube" | "phone" | "email" | "homepage";
+
+const SNS_PLATFORMS: Array<{
+  key: SNSPlatform;
+  icon?: string;
+  label: string;
+  isPhone?: boolean;
+  isEmail?: boolean;
+  isHomepage?: boolean;
+}> = [
+  { key: "blog", icon: "/sns/blog.png", label: "블로그" },
+  { key: "facebook", icon: "/sns/facebook.png", label: "페이스북" },
+  { key: "insta", icon: "/sns/insta.png", label: "인스타그램" },
+  { key: "ticktock", icon: "/sns/ticktock.png", label: "틱톡" },
+  { key: "x", icon: "/sns/x.png", label: "X (트위터)" },
+  { key: "yotube", icon: "/sns/yotube.png", label: "유튜브" },
+  { key: "phone", label: "전화번호", isPhone: true },
+  { key: "email", label: "이메일", isEmail: true },
+  { key: "homepage", label: "홈페이지", isHomepage: true },
+];
 
 type ProfileValue = {
   name: string;
   bio?: string;
   imageUrl?: string | null;
   email?: string;
+  snsUrls?: Partial<Record<SNSPlatform, string>>;
 };
 
 type MobilePreviewProps = {
@@ -69,6 +91,54 @@ export default function MobilePreview({
                     )}
                   </div>
                 </div>
+                {/* SNS 아이콘들 */}
+                {profile.snsUrls && Object.keys(profile.snsUrls).length > 0 && (
+                  <div className="flex flex-wrap gap-2 mt-3 justify-center">
+                    {Object.entries(profile.snsUrls).map(([platformKey, url]) => {
+                      if (!url) return null;
+                      const platform = SNS_PLATFORMS.find(
+                        (p) => p.key === platformKey
+                      );
+                      if (!platform) return null;
+                      
+                      const handleClick = () => {
+                        if (platformKey === "phone") {
+                          window.open(`tel:${url}`, "_self");
+                        } else if (platformKey === "email") {
+                          window.open(`mailto:${url}`, "_self");
+                        } else {
+                          window.open(url, "_blank");
+                        }
+                      };
+
+                      return (
+                        <button
+                          key={platformKey}
+                          onClick={handleClick}
+                          className="h-6 w-6 hover:opacity-70 transition-opacity flex items-center justify-center shrink-0"
+                        >
+                          {platform.isPhone ? (
+                            <Phone className="h-3 w-3 text-slate-600" />
+                          ) : platform.isEmail ? (
+                            <Mail className="h-3 w-3 text-slate-600" />
+                          ) : platform.isHomepage ? (
+                            <Globe className="h-3 w-3 text-slate-600" />
+                          ) : platform.icon ? (
+                            <div className="relative h-3 w-3">
+                              <Image
+                                src={platform.icon}
+                                alt={platform.label}
+                                fill
+                                sizes="20px"
+                                className="object-contain"
+                              />
+                            </div>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
           )}
