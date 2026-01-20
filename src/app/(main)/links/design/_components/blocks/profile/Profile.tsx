@@ -1,10 +1,13 @@
 "use client";
 
-import { useMemo, useState, useRef } from "react";
-import Image from "next/image";
-import { ChevronDown, User, X, Plus, Phone, Mail, Globe } from "lucide-react";
+import { useEffect, useState, useRef } from "react";
+import { ChevronDown, X, Plus } from "lucide-react";
 import { ProfileProps, ProfileValue, SNSPlatform } from "../../../types/profile";
-import { SNS_PLATFORMS } from "../../../libs/constants/profile";
+import { SNS_PLATFORMS } from "@/app/(main)/links/design/libs/constants/profile";
+import Avatar from "./Avatar";
+import Field from "./Field";
+import SNSIcon from "./SNSIcon";
+import SNSModal from "./SNSModal";
 
 export default function Profile({ value, onSave }: ProfileProps) {
   const [open, setOpen] = useState(false);
@@ -15,9 +18,8 @@ export default function Profile({ value, onSave }: ProfileProps) {
   const [draft, setDraft] = useState<ProfileValue>(value);
 
   // value가 바뀌면 draft도 동기화(로그인 유저 변경 등)
-  useMemo(() => {
+  useEffect(() => {
     setDraft(value);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value.name, value.bio, value.imageUrl, value.email, value.snsUrls]);
 
   const handleToggle = () => setOpen((v) => !v);
@@ -130,21 +132,7 @@ export default function Profile({ value, onSave }: ProfileProps) {
                           className="relative group"
                         >
                           <div className="relative h-12 w-12 rounded-full border-2 border-slate-200 bg-white overflow-hidden hover:border-slate-300 transition-colors flex items-center justify-center">
-                            {platform.isPhone ? (
-                              <Phone className="h-6 w-6 text-slate-600" />
-                            ) : platform.isEmail ? (
-                              <Mail className="h-6 w-6 text-slate-600" />
-                            ) : platform.isHomepage ? (
-                              <Globe className="h-6 w-6 text-slate-600" />
-                            ) : platform.icon ? (
-                              <Image
-                                src={platform.icon}
-                                alt={platform.label}
-                                fill
-                                sizes="48px"
-                                className="object-contain p-2"
-                              />
-                            ) : null}
+                            <SNSIcon platform={platform} size="lg" />
                           </div>
                           <button
                             onClick={() => {
@@ -192,196 +180,6 @@ export default function Profile({ value, onSave }: ProfileProps) {
           }}
         />
       )}
-    </div>
-  );
-}
-
-function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div>
-      <p className="mb-1 text-xs font-medium text-slate-600">{label}</p>
-      {children}
-    </div>
-  );
-}
-
-function Avatar({ imageUrl }: { imageUrl?: string | null }) {
-  // 실제 이미지가 없으면 User 아이콘 표시
-  if (!imageUrl) {
-    return (
-      <div className="flex h-8 w-8 items-center justify-center rounded-md bg-slate-100 border border-slate-200">
-        <User className="h-4 w-4 text-slate-600" />
-      </div>
-    );
-  }
-
-  return (
-    <div className="relative h-8 w-8 overflow-hidden rounded-md border border-slate-200 bg-slate-100">
-      <Image
-        src={imageUrl}
-        alt="profile"
-        fill
-        sizes="32px"
-        className="object-cover"
-      />
-    </div>
-  );
-}
-
-function SNSModal({
-  existingPlatforms,
-  onClose,
-  onAdd,
-}: {
-  existingPlatforms: SNSPlatform[];
-  onClose: () => void;
-  onAdd: (platform: SNSPlatform, url: string) => void;
-}) {
-  const [selectedPlatform, setSelectedPlatform] = useState<SNSPlatform | null>(
-    null
-  );
-  const [url, setUrl] = useState("");
-
-  const availablePlatforms = SNS_PLATFORMS.filter(
-    (p) => !existingPlatforms.includes(p.key)
-  );
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (selectedPlatform && url.trim()) {
-      onAdd(selectedPlatform, url.trim());
-      setSelectedPlatform(null);
-      setUrl("");
-    }
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      {/* backdrop */}
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-
-      {/* modal */}
-      <div className="relative z-10 w-full max-w-md rounded-xl bg-white shadow-xl">
-        {/* header */}
-        <div className="flex items-center justify-between px-5 py-4">
-          <h2 className="text-base font-semibold text-slate-900">SNS 추가</h2>
-          <button
-            onClick={onClose}
-            className="rounded-md p-1 text-slate-500 hover:bg-slate-100 transition-colors"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* body */}
-        <form onSubmit={handleSubmit} className="px-5 pb-5 space-y-4">
-          {/* SNS 플랫폼 선택 */}
-          <div>
-            <label className="mb-2 block text-xs font-medium text-slate-600">
-              SNS 선택
-            </label>
-            <div className="grid grid-cols-3 gap-3">
-              {availablePlatforms.map((platform) => (
-                <button
-                  key={platform.key}
-                  type="button"
-                  onClick={() => setSelectedPlatform(platform.key)}
-                  className={`flex flex-col items-center gap-2 rounded-lg border-2 p-3 transition-colors ${
-                    selectedPlatform === platform.key
-                      ? "border-primary bg-primary/5"
-                      : "border-slate-200 bg-white hover:border-slate-300"
-                  }`}
-                >
-                  <div className="relative h-10 w-10 flex items-center justify-center">
-                    {platform.isPhone ? (
-                      <Phone className="h-6 w-6 text-slate-600" />
-                    ) : platform.isEmail ? (
-                      <Mail className="h-6 w-6 text-slate-600" />
-                    ) : platform.isHomepage ? (
-                      <Globe className="h-6 w-6 text-slate-600" />
-                    ) : platform.icon ? (
-                      <Image
-                        src={platform.icon}
-                        alt={platform.label}
-                        fill
-                        sizes="40px"
-                        className="object-contain"
-                      />
-                    ) : null}
-                  </div>
-                  <span className="text-xs font-medium text-slate-700">
-                    {platform.label}
-                  </span>
-                </button>
-              ))}
-            </div>
-            {availablePlatforms.length === 0 && (
-              <p className="text-sm text-slate-500 text-center py-4">
-                추가할 수 있는 SNS가 없습니다.
-              </p>
-            )}
-          </div>
-
-          {/* URL/전화번호/이메일 입력 */}
-          {selectedPlatform && (
-            <div>
-              <label className="mb-2 block text-xs font-medium text-slate-600">
-                {selectedPlatform === "phone"
-                  ? "전화번호"
-                  : selectedPlatform === "email"
-                  ? "이메일"
-                  : selectedPlatform === "homepage"
-                  ? "홈페이지 URL"
-                  : "URL"}
-              </label>
-              <input
-                type={
-                  selectedPlatform === "phone"
-                    ? "tel"
-                    : selectedPlatform === "email"
-                    ? "email"
-                    : "url"
-                }
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                placeholder={
-                  selectedPlatform === "phone"
-                    ? "010-1234-5678"
-                    : selectedPlatform === "email"
-                    ? "example@email.com"
-                    : "https://..."
-                }
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400"
-                autoFocus
-              />
-            </div>
-          )}
-
-          {/* 저장 버튼 */}
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
-            >
-              취소
-            </button>
-            <button
-              type="submit"
-              disabled={!selectedPlatform || !url.trim()}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              추가
-            </button>
-          </div>
-        </form>
-      </div>
     </div>
   );
 }

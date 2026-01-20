@@ -1,4 +1,4 @@
-import MobilePreview from "../blocks/preview/MobilePreview";
+import MobilePreview from "../blocks/MobilePreview";
 import ResetButton from "../ui/ResetButton";
 import { BlockType } from "../blocks/BlockSelectModal";
 import { ProfileValue } from "../../types/profile";

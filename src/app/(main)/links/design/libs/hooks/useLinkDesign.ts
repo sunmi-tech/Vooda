@@ -5,7 +5,7 @@ import { BlockConfig } from "../../types/block";
 import { getDefaultBlockConfig } from "../constants/block";
 import { reorderBlockConfigs } from "../utils/blockConfig";
 
-export function useLinkDesign(linkId: string = "1234567890") {
+export function useLinkDesign(linkId: string) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedBlocks, setSelectedBlocks] = useState<BlockType[]>([]);
   const [blockConfigs, setBlockConfigs] = useState<Record<number, BlockConfig>>({});

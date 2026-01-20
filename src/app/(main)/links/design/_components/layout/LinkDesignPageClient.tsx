@@ -1,4 +1,5 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 import BlockSelectModal from "../blocks/BlockSelectModal";
 import DesignLayout from "./DesignLayout";
 import DesignEditorPanel from "./DesignEditorPanel";
@@ -6,7 +7,9 @@ import DesignPreviewPanel from "./DesignPreviewPanel";
 import { useLinkDesign } from "../../libs/hooks/useLinkDesign";
 
 export default function LinkDesignPageClient() {
-  const linkDesign = useLinkDesign();
+  const searchParams = useSearchParams();
+  const linkId = searchParams.get("id") || "-"; // 쿼리 파라미터에서 id 가져오기, 없으면 기본값
+  const linkDesign = useLinkDesign(linkId);
 
   return (
     <DesignLayout>
