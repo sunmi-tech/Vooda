@@ -1,7 +1,7 @@
 "use client";
 
 import { X, LucideIcon } from "lucide-react";
-import { BLOCK_CATEGORIES } from "@/libs/constants/blockCategroy";
+import { BLOCK_CATEGORIES } from "@/app/(main)/links/design/libs/constants/blockCategory";
 import { BlockColor, BlockType } from "@/app/(main)/links/design/types/block";
 
 // 타입 재export (하위 호환성 유지)
