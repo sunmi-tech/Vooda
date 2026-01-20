@@ -123,7 +123,7 @@ export default function ImageEditor({ config, onChange }: ImageEditorProps) {
                     value={image?.title || ""}
                     onChange={(e) => handleImageUpdate(index, "title", e.target.value)}
                     placeholder="제목"
-                    className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-900 outline-none focus:border-slate-400"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400"
                   />
                 </div>
 
@@ -134,7 +134,7 @@ export default function ImageEditor({ config, onChange }: ImageEditorProps) {
                     value={image?.linkUrl || ""}
                     onChange={(e) => handleImageUpdate(index, "linkUrl", e.target.value)}
                     placeholder="링크 URL"
-                    className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-900 outline-none focus:border-slate-400"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400"
                   />
                 </div>
               </div>

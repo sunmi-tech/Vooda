@@ -58,79 +58,82 @@ export default function ScheduleEditor({ config, onChange }: ScheduleEditorProps
           )}
         </div>
         <div className="space-y-3">
-          {Array.from({ length: maxItems }).map((_, index) => {
-            const item = items[index];
-            return (
-              <div
-                key={index}
-                className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-medium text-slate-700">일정 {index + 1}</span>
-                  {item && (
-                    <button
-                      type="button"
-                      onClick={() => handleItemDelete(index)}
-                      className="p-1 text-slate-400 hover:text-slate-900 transition-colors"
-                      aria-label="일정 삭제"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  )}
-                </div>
+          {items.map((item, index) => (
+            <div
+              key={index}
+              className="rounded-lg bg-white p-3 space-y-2"
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-medium text-slate-700">일정 {index + 1}</span>
+                <button
+                  type="button"
+                  onClick={() => handleItemDelete(index)}
+                  className="p-1 text-slate-400 hover:text-slate-900 transition-colors"
+                  aria-label="일정 삭제"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
 
-                {/* 일정이름 */}
-                <div>
-                  <input
-                    type="text"
-                    value={item?.name || ""}
-                    onChange={(e) => handleItemUpdate(index, "name", e.target.value)}
-                    placeholder="일정이름"
-                    className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-900 outline-none focus:border-slate-400"
-                  />
-                </div>
+              {/* 일정이름 */}
+              <div>
+                <input
+                  type="text"
+                  value={item.name || ""}
+                  onChange={(e) => handleItemUpdate(index, "name", e.target.value)}
+                  placeholder="일정이름"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400"
+                />
+              </div>
 
+              {/* 오픈일시 & 종료일시 */}
+              <div className="flex gap-2">
                 {/* 오픈일시 */}
-                <div>
-                  <label className="block text-xs text-slate-600 mb-1">오픈일시 (날짜 및 시간)</label>
+                <div className="flex-1">
+                  <label className="block text-xs text-slate-600 mb-1">오픈일시</label>
                   <input
                     type="datetime-local"
-                    value={formatDateTimeForInput(item?.openDateTime)}
+                    value={formatDateTimeForInput(item.openDateTime)}
                     onChange={(e) =>
                       handleItemUpdate(index, "openDateTime", parseDateTimeFromInput(e.target.value))
                     }
-                    className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-900 outline-none focus:border-slate-400"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400"
                     step="60"
                   />
                 </div>
 
                 {/* 종료일시 */}
-                <div>
-                  <label className="block text-xs text-slate-600 mb-1">종료일시 (날짜 및 시간)</label>
+                <div className="flex-1">
+                  <label className="block text-xs text-slate-600 mb-1">종료일시</label>
                   <input
                     type="datetime-local"
-                    value={formatDateTimeForInput(item?.closeDateTime)}
+                    value={formatDateTimeForInput(item.closeDateTime)}
                     onChange={(e) =>
                       handleItemUpdate(index, "closeDateTime", parseDateTimeFromInput(e.target.value))
                     }
-                    className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-900 outline-none focus:border-slate-400"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400"
                     step="60"
                   />
                 </div>
-
-                {/* 링크 */}
-                <div>
-                  <input
-                    type="url"
-                    value={item?.linkUrl || ""}
-                    onChange={(e) => handleItemUpdate(index, "linkUrl", e.target.value)}
-                    placeholder="링크 URL"
-                    className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-900 outline-none focus:border-slate-400"
-                  />
-                </div>
               </div>
-            );
-          })}
+
+              {/* 링크 */}
+              <div>
+                <input
+                  type="url"
+                  value={item.linkUrl || ""}
+                  onChange={(e) => handleItemUpdate(index, "linkUrl", e.target.value)}
+                  placeholder="링크 URL"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400"
+                />
+              </div>
+            </div>
+          ))}
+          {items.length === 0 && (
+            <div className="rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
+              일정이 없습니다. &ldquo;+ 일정 추가&rdquo; 버튼을 클릭하여 추가하세요.
+            </div>
+          )}
         </div>
       </div>
     </div>

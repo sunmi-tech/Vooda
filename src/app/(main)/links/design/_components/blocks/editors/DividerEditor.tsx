@@ -9,7 +9,6 @@ export default function DividerEditor({ config, onChange }: DividerEditorProps) 
   const lineStyles = [
     { value: "solid", label: "실선" },
     { value: "dashed", label: "점선" },
-    { value: "dotted", label: "둥근 점선" },
     { value: "none", label: "선 없음" },
   ] as const;
 
@@ -28,7 +27,7 @@ export default function DividerEditor({ config, onChange }: DividerEditorProps) 
         <label className="mb-2 block text-xs font-medium text-slate-600">
           선 스타일
         </label>
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           {lineStyles.map((style) => (
             <button
               key={style.value}

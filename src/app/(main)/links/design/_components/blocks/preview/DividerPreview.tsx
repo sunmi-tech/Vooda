@@ -13,7 +13,6 @@ export default function DividerPreview({ config }: DividerPreviewProps) {
   const getBorderStyle = () => {
     if (lineStyle === "none") return "none";
     if (lineStyle === "dashed") return "dashed";
-    if (lineStyle === "dotted") return "dotted";
     return "solid";
   };
 
@@ -26,7 +25,7 @@ export default function DividerPreview({ config }: DividerPreviewProps) {
               height: `${lineWidth}px`,
               backgroundColor: lineColor,
               borderStyle: getBorderStyle(),
-              borderWidth: lineStyle === "dashed" || lineStyle === "dotted" ? `0 0 ${lineWidth}px 0` : "0",
+              borderWidth: lineStyle === "dashed" ? `0 0 ${lineWidth}px 0` : "0",
               borderColor: lineColor,
             }}
           />
