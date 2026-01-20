@@ -16,8 +16,8 @@ export default function ImagePreview({ config }: ImagePreviewProps) {
   if (allImages.length === 0) {
     return (
       <div className="p-4">
-        <div className="w-full aspect-video bg-gradient-to-br from-purple-100 to-purple-200 flex items-center justify-center rounded-lg">
-          <span className="text-purple-600 text-xs font-medium">이미지</span>
+        <div className="w-full aspect-video bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center rounded-lg">
+          <span className="text-gray-600 text-xs font-medium">이미지</span>
         </div>
       </div>
     );
