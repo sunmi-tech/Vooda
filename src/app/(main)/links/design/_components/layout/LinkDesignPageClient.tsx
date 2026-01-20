@@ -1,16 +1,16 @@
 "use client";
 import VerticalDivider from "@/app/_components/ui/VerticalDivider";
-import BlockSelectModal, { BlockType } from "./BlockSelectModal";
-import Domain from "./Domain";
-import Profile from "./Profile";
-import MobilePreview from "./MobilePreview";
-import BlockItem from "./BlockItem";
+import BlockSelectModal, { BlockType } from "@/app/(main)/links/design/_components/blocks/BlockSelectModal";
+import Domain from "@/app/(main)/links/design/_components/blocks/domain/Domain";
+import Profile from "@/app/(main)/links/design/_components/blocks/profile/Profile";
+import MobilePreview from "@/app/(main)/links/design/_components/blocks/preview/MobilePreview";
+import BlockItem from "@/app/(main)/links/design/_components/blocks/BlockItem";
 import { RotateCcw } from "lucide-react";
 import { useState } from "react";
-import { ProfileValue } from "../types/profile";
-import { BlockConfig } from "../types/block";
-import { getDefaultBlockConfig } from "../libs/constants/block";
-import { reorderBlockConfigs } from "../libs/utils/blockConfig";
+import { ProfileValue } from "@/app/(main)/links/design/types/profile";
+import { BlockConfig } from "@/app/(main)/links/design/types/block";
+import { getDefaultBlockConfig } from "@/app/(main)/links/design/libs/constants/block";
+import { reorderBlockConfigs } from "@/app/(main)/links/design/libs/utils/blockConfig";
 
 export default function LinkDesignPageClient() {
   const [isModalOpen, setIsModalOpen] = useState(false);

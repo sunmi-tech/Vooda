@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import LinkDesignPageClient from "./_components/LinkDesignPageClient";
+import LinkDesignPageClient from "@/app/(main)/links/design/_components/layout/LinkDesignPageClient";
 import Test from "@/app/_components/test";
 
 export const metadata: Metadata = {

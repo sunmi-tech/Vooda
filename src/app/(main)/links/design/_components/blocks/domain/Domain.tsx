@@ -1,8 +1,8 @@
 "use client";
 
 import { ExternalLink, Copy, Link2 } from "lucide-react";
-import ActionButton from "./ui/ActionButton";
-import { getLinkUrl } from "../libs/constants/domain";
+import ActionButton from "../../ui/ActionButton";
+import { getLinkUrl } from "../../../libs/constants/domain";
 
 export default function Domain({ linkId }: { linkId: string }) {
   const domain = getLinkUrl(linkId);

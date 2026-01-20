@@ -1,8 +1,8 @@
 "use client";
 
-import { BlockType, BlockConfig, BlockColor } from "../types/block";
-import { ProfileValue, SNSPlatform } from "../types/profile";
-import { SNS_PLATFORMS } from "../libs/constants/profile";
+import { BlockType, BlockConfig, BlockColor } from "@/app/(main)/links/design/types/block";
+import { ProfileValue, SNSPlatform } from "@/app/(main)/links/design/types/profile";
+import { SNS_PLATFORMS } from "@/app/(main)/links/design/libs/constants/profile";
 import Image from "next/image";
 import {
   User,

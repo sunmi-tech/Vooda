@@ -3,8 +3,8 @@
 import { useMemo, useState, useRef } from "react";
 import Image from "next/image";
 import { ChevronDown, User, X, Plus, Phone, Mail, Globe } from "lucide-react";
-import { ProfileProps, ProfileValue, SNSPlatform } from "../types/profile";
-import { SNS_PLATFORMS } from "../libs/constants/profile";
+import { ProfileProps, ProfileValue, SNSPlatform } from "../../../types/profile";
+import { SNS_PLATFORMS } from "../../../libs/constants/profile";
 
 export default function Profile({ value, onSave }: ProfileProps) {
   const [open, setOpen] = useState(false);
