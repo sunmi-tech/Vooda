@@ -21,6 +21,8 @@ export type BlockConfig = {
   title?: string; // 제목
   description?: string; // 설명
   badges?: Array<{ text: string; color: BlockColor | string }>; // 뱃지 배열
+  // 이미지 블록 설정
+  images?: Array<{ imageUrl: string; title?: string; linkUrl?: string }>; // 이미지 배열 (최대 2개)
   // 텍스트 블록 설정
   heading?: string; // 제목
   content?: string; // 본문
@@ -29,4 +31,8 @@ export type BlockConfig = {
   lineColor?: string; // 선 색상
   lineWidth?: number; // 선 두께 (px)
   spacing?: number; // 여백 크기 (px)
+  // 기존 호환성을 위한 필드
+  linkUrl?: string; // 링크 URL
+  // 동영상 블록 설정
+  videoUrl?: string; // 동영상 URL (유튜브, 틱톡)
 };

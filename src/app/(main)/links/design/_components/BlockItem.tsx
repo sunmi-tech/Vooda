@@ -152,6 +152,20 @@ export default function BlockItem({
                     onConfigChange?.(newConfig);
                   }}
                 />
+              ) : blockId === "image" ? (
+                <ImageEditor
+                  config={config || {}}
+                  onChange={(newConfig: BlockConfig) => {
+                    onConfigChange?.(newConfig);
+                  }}
+                />
+              ) : blockId === "video" ? (
+                <VideoEditor
+                  config={config || {}}
+                  onChange={(newConfig: BlockConfig) => {
+                    onConfigChange?.(newConfig);
+                  }}
+                />
               ) : (
                 <div className="text-sm text-slate-500">
                   {getBlockTitle()} 블록 편집 영역
@@ -679,6 +693,251 @@ function TextEditor({
           className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400 resize-none"
         />
       </div>
+    </div>
+  );
+}
+
+// 이미지 블록 편집 컴포넌트
+function ImageEditor({
+  config,
+  onChange,
+}: {
+  config: BlockConfig;
+  onChange: (config: BlockConfig) => void;
+}) {
+  const images = config.images || [];
+  const maxImages = 2;
+
+  const handleImageChange = (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const newImages = [...images];
+        if (newImages[index]) {
+          newImages[index] = { ...newImages[index], imageUrl: reader.result as string };
+        } else {
+          newImages[index] = { imageUrl: reader.result as string, title: "", linkUrl: "" };
+        }
+        onChange({ ...config, images: newImages });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleImageDelete = (index: number) => {
+    const newImages = images.filter((_, i) => i !== index);
+    onChange({ ...config, images: newImages });
+  };
+
+  const handleImageUpdate = (index: number, field: "title" | "linkUrl", value: string) => {
+    const newImages = [...images];
+    if (newImages[index]) {
+      newImages[index] = { ...newImages[index], [field]: value };
+    }
+    onChange({ ...config, images: newImages });
+  };
+
+  const handleAddImage = () => {
+    if (images.length < maxImages) {
+      onChange({ ...config, images: [...images, { imageUrl: "", title: "", linkUrl: "" }] });
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* 이미지 그리드 (최대 2개) */}
+      <div>
+        <div className="mb-2 flex items-center justify-between">
+          <label className="block text-xs font-medium text-slate-600">
+            이미지 (최대 {maxImages}개)
+          </label>
+          {images.length < maxImages && (
+            <button
+              type="button"
+              onClick={handleAddImage}
+              className="text-xs text-slate-600 hover:text-slate-900 underline"
+            >
+              + 이미지 추가
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          {Array.from({ length: maxImages }).map((_, index) => {
+            const image = images[index];
+            return (
+              <div
+                key={index}
+                className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3"
+              >
+                {/* 이미지 업로드 */}
+                <div>
+                  {image?.imageUrl ? (
+                    <div className="relative w-full aspect-square rounded-lg overflow-hidden border border-slate-200 group">
+                      <img
+                        src={image.imageUrl}
+                        alt={`이미지 ${index + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                        <label className="cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity">
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => handleImageChange(index, e)}
+                            className="hidden"
+                          />
+                          <span className="text-xs text-white bg-slate-900/70 px-2 py-1 rounded">
+                            변경
+                          </span>
+                        </label>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleImageDelete(index)}
+                        className="absolute top-1 right-1 p-1 bg-slate-900/70 hover:bg-slate-900 rounded text-white transition-colors"
+                        aria-label="이미지 삭제"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ) : (
+                    <label className="flex cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-white aspect-square hover:border-slate-400 transition-colors">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => handleImageChange(index, e)}
+                        className="hidden"
+                      />
+                      <span className="text-xs text-slate-600">이미지 업로드</span>
+                    </label>
+                  )}
+                </div>
+
+                {/* 제목 */}
+                <div>
+                  <input
+                    type="text"
+                    value={image?.title || ""}
+                    onChange={(e) => handleImageUpdate(index, "title", e.target.value)}
+                    placeholder="제목"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-900 outline-none focus:border-slate-400"
+                  />
+                </div>
+
+                {/* 링크 */}
+                <div>
+                  <input
+                    type="url"
+                    value={image?.linkUrl || ""}
+                    onChange={(e) => handleImageUpdate(index, "linkUrl", e.target.value)}
+                    placeholder="링크 URL"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-900 outline-none focus:border-slate-400"
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// 동영상 블록 편집 컴포넌트
+function VideoEditor({
+  config,
+  onChange,
+}: {
+  config: BlockConfig;
+  onChange: (config: BlockConfig) => void;
+}) {
+  const [urlError, setUrlError] = useState<string>("");
+
+  const validateVideoUrl = (url: string): boolean => {
+    if (!url) {
+      setUrlError("");
+      return true;
+    }
+
+    // 유튜브 URL 체크
+    const youtubePatterns = [
+      /^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\/.+/,
+      /^https?:\/\/youtube\.com\/embed\/.+/,
+    ];
+
+    // 틱톡 URL 체크
+    const tiktokPatterns = [
+      /^https?:\/\/(www\.)?tiktok\.com\/.+/,
+      /^https?:\/\/vm\.tiktok\.com\/.+/,
+    ];
+
+    const isYoutube = youtubePatterns.some((pattern) => pattern.test(url));
+    const isTiktok = tiktokPatterns.some((pattern) => pattern.test(url));
+
+    if (!isYoutube && !isTiktok) {
+      setUrlError("유튜브 또는 틱톡 URL만 입력 가능합니다.");
+      return false;
+    }
+
+    setUrlError("");
+    return true;
+  };
+
+  const handleUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const url = e.target.value;
+    if (validateVideoUrl(url)) {
+      onChange({ ...config, videoUrl: url });
+    } else {
+      onChange({ ...config, videoUrl: url });
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* 동영상 URL 입력 */}
+      <div>
+        <label className="mb-2 block text-xs font-medium text-slate-600">
+          동영상 URL
+        </label>
+        <div className="space-y-2">
+          <input
+            type="url"
+            value={config.videoUrl || ""}
+            onChange={handleUrlChange}
+            placeholder="URL을 입력하세요"
+            className={`w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400 ${
+              urlError ? "border-red-300 focus:border-red-400" : "border-slate-200"
+            }`}
+          />
+          {urlError && (
+            <p className="text-xs text-red-600">{urlError}</p>
+          )}
+          <p className="text-xs text-slate-500">
+            유튜브 또는 틱톡 URL만 입력 가능합니다.
+          </p>
+        </div>
+      </div>
+
+      {/* 미리보기 */}
+      {config.videoUrl && !urlError && (
+        <div>
+          <label className="mb-2 block text-xs font-medium text-slate-600">
+            미리보기
+          </label>
+          <div className="w-full aspect-video rounded-lg overflow-hidden border border-slate-200 bg-slate-100">
+            {config.videoUrl.includes("youtube.com") || config.videoUrl.includes("youtu.be") ? (
+              <div className="w-full h-full flex items-center justify-center">
+                <span className="text-sm text-slate-600">유튜브 동영상</span>
+              </div>
+            ) : config.videoUrl.includes("tiktok.com") || config.videoUrl.includes("vm.tiktok.com") ? (
+              <div className="w-full h-full flex items-center justify-center">
+                <span className="text-sm text-slate-600">틱톡 동영상</span>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

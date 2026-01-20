@@ -227,15 +227,213 @@ function BlockPreview({
           </div>
         );
       case "image":
+        const images = config?.images || [];
+        // 기존 호환성을 위해 imageUrl이 있으면 배열로 변환
+        const legacyImage = config?.imageUrl
+          ? [{ imageUrl: config.imageUrl, title: config.title || "", linkUrl: config.linkUrl || "" }]
+          : [];
+        const allImages = images.length > 0 ? images : legacyImage;
+
+        if (allImages.length === 0) {
+          return (
+            <div className="p-4">
+              <div className="w-full aspect-video bg-gradient-to-br from-purple-100 to-purple-200 flex items-center justify-center rounded-lg">
+                <span className="text-purple-600 text-xs font-medium">이미지</span>
+              </div>
+            </div>
+          );
+        }
+
+        // 링크 URL을 절대 URL로 변환하는 함수
+        const normalizeUrl = (url: string): string => {
+          if (!url) return "";
+          
+          // 이미 절대 URL인 경우 (http:// 또는 https://로 시작)
+          if (url.startsWith("http://") || url.startsWith("https://")) {
+            return url;
+          }
+          
+          // //로 시작하는 경우 (프로토콜 상대 URL)
+          if (url.startsWith("//")) {
+            return `https:${url}`;
+          }
+          
+          // /로 시작하는 경우는 상대 경로이므로 그대로 반환 (현재 도메인에 추가됨)
+          // 그 외의 경우는 https://를 추가하여 절대 URL로 변환
+          if (!url.startsWith("/")) {
+            return `https://${url}`;
+          }
+          
+          return url;
+        };
+
         return (
-          <div className="w-full aspect-video bg-gradient-to-br from-purple-100 to-purple-200 flex items-center justify-center">
-            <span className="text-purple-600 text-xs font-medium">이미지</span>
+          <div className="p-4">
+            <div className="flex gap-3">
+              {allImages.map((image, index) => {
+                const imageContent = (
+                  <div className="flex-1 min-w-0 space-y-2">
+                    {/* 이미지 */}
+                    {image.imageUrl ? (
+                      <div className="relative w-full aspect-square rounded-lg overflow-hidden border border-slate-200">
+                        <img
+                          src={image.imageUrl}
+                          alt={image.title || `이미지 ${index + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    ) : (
+                      <div className="w-full aspect-square bg-gradient-to-br from-purple-100 to-purple-200 flex items-center justify-center rounded-lg border border-slate-200">
+                        <span className="text-purple-600 text-xs font-medium">이미지</span>
+                      </div>
+                    )}
+                    
+                    {/* 제목 (이미지 밑에 표시) */}
+                    {image.title && (
+                      <div className="min-h-[1.5rem]">
+                        <h3 className="text-sm font-semibold text-slate-900 line-clamp-2">
+                          {image.title}
+                        </h3>
+                      </div>
+                    )}
+                    {!image.title && <div className="min-h-[1.5rem]"></div>}
+                  </div>
+                );
+
+                // 링크가 있으면 클릭 가능하도록 감싸기
+                if (image.linkUrl) {
+                  const normalizedUrl = normalizeUrl(image.linkUrl);
+                  return (
+                    <a
+                      key={index}
+                      href={normalizedUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex-1 min-w-0"
+                      onClick={(e) => {
+                        // 상대 경로인 경우 기본 동작 방지하고 새 창에서 열기
+                        if (image.linkUrl?.startsWith("/")) {
+                          e.preventDefault();
+                          window.open(image.linkUrl, "_blank", "noopener,noreferrer");
+                        }
+                      }}
+                    >
+                      {imageContent}
+                    </a>
+                  );
+                }
+
+                return <div key={index} className="flex-1 min-w-0">{imageContent}</div>;
+              })}
+            </div>
           </div>
         );
       case "video":
+        const videoUrl = config?.videoUrl;
+        
+        // 유튜브 video ID 추출
+        const getYouTubeVideoId = (url: string): string | null => {
+          if (!url) return null;
+          
+          // https://www.youtube.com/watch?v=VIDEO_ID
+          const watchMatch = url.match(/[?&]v=([^&]+)/);
+          if (watchMatch) return watchMatch[1];
+          
+          // https://youtu.be/VIDEO_ID
+          const shortMatch = url.match(/youtu\.be\/([^?]+)/);
+          if (shortMatch) return shortMatch[1];
+          
+          // https://www.youtube.com/embed/VIDEO_ID
+          const embedMatch = url.match(/\/embed\/([^?]+)/);
+          if (embedMatch) return embedMatch[1];
+          
+          return null;
+        };
+
+        // 틱톡 임베드 URL 생성
+        const getTikTokEmbedUrl = (url: string): string | null => {
+          if (!url) return null;
+          
+          // https://www.tiktok.com/@username/video/VIDEO_ID 형식
+          const tiktokMatch = url.match(/tiktok\.com\/@[\w.-]+\/video\/(\d+)/);
+          if (tiktokMatch) {
+            return `https://www.tiktok.com/embed/v2/${tiktokMatch[1]}`;
+          }
+          
+          // vm.tiktok.com 형식은 직접 링크로 처리
+          if (url.includes("vm.tiktok.com") || url.includes("vt.tiktok.com")) {
+            return null; // 직접 링크만 가능
+          }
+          
+          return null;
+        };
+
+        if (!videoUrl) {
+          return (
+            <div className="p-4">
+              <div className="w-full aspect-video bg-gradient-to-br from-red-100 to-red-200 flex items-center justify-center rounded-lg">
+                <span className="text-red-600 text-xs font-medium">동영상 URL을 입력하세요</span>
+              </div>
+            </div>
+          );
+        }
+
+        const youtubeVideoId = getYouTubeVideoId(videoUrl);
+        const tiktokEmbedUrl = getTikTokEmbedUrl(videoUrl);
+
+        if (youtubeVideoId) {
+          return (
+            <div className="p-4">
+              <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-slate-200">
+                <iframe
+                  src={`https://www.youtube.com/embed/${youtubeVideoId}`}
+                  title="YouTube video"
+                  className="absolute inset-0 h-full w-full"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              </div>
+            </div>
+          );
+        }
+
+        if (tiktokEmbedUrl) {
+          return (
+            <div className="p-4">
+              <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-slate-200">
+                <iframe
+                  src={tiktokEmbedUrl}
+                  title="TikTok video"
+                  className="absolute inset-0 h-full w-full"
+                  allow="encrypted-media"
+                  allowFullScreen
+                />
+              </div>
+            </div>
+          );
+        }
+
+        // URL이 있지만 파싱되지 않은 경우 (vm.tiktok.com 등)
+        if (videoUrl.includes("tiktok.com") || videoUrl.includes("youtube.com") || videoUrl.includes("youtu.be")) {
+          return (
+            <div className="p-4">
+              <a
+                href={videoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block w-full aspect-video bg-gradient-to-br from-red-100 to-red-200 flex items-center justify-center rounded-lg border border-slate-200 hover:opacity-80 transition-opacity"
+              >
+                <span className="text-red-600 text-xs font-medium">동영상 보기</span>
+              </a>
+            </div>
+          );
+        }
+
         return (
-          <div className="w-full aspect-video bg-gradient-to-br from-red-100 to-red-200 flex items-center justify-center">
-            <span className="text-red-600 text-xs font-medium">동영상</span>
+          <div className="p-4">
+            <div className="w-full aspect-video bg-gradient-to-br from-red-100 to-red-200 flex items-center justify-center rounded-lg border border-slate-200">
+              <span className="text-red-600 text-xs font-medium">올바른 동영상 URL을 입력하세요</span>
+            </div>
           </div>
         );
       case "search":
