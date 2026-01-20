@@ -48,4 +48,11 @@ export type BlockConfig = {
   linkButtonBgColor?: string; // 버튼 배경색
   linkButtonBorderColor?: string; // border 색상
   linkButtonTextColor?: string; // 글자색
+  // 스케줄 블록 설정
+  scheduleItems?: Array<{
+    openDateTime?: string; // 오픈일시 (ISO 8601 형식)
+    closeDateTime?: string; // 종료일시 (ISO 8601 형식)
+    name?: string; // 일정이름
+    linkUrl?: string; // 링크
+  }>; // 스케줄 아이템 배열 (최대 3개)
 };

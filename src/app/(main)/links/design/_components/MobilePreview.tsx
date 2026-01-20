@@ -789,11 +789,179 @@ function BlockPreview({
           </div>
         );
       case "schedule":
+        const scheduleItems = config?.scheduleItems || [];
+
+        // 날짜 포맷팅 함수
+        const formatDate = (isoString: string | undefined): string => {
+          if (!isoString) return "";
+          try {
+            const date = new Date(isoString);
+            const month = date.getMonth() + 1;
+            const day = date.getDate();
+            const hours = date.getHours();
+            const minutes = date.getMinutes();
+            return `${month}/${day} ${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+          } catch {
+            return "";
+          }
+        };
+
+        // 링크 URL을 절대 URL로 변환하는 함수
+        const normalizeScheduleUrl = (url: string): string => {
+          if (!url) return "";
+          
+          if (url.startsWith("http://") || url.startsWith("https://")) {
+            return url;
+          }
+          
+          if (url.startsWith("//")) {
+            return `https:${url}`;
+          }
+          
+          if (!url.startsWith("/")) {
+            return `https://${url}`;
+          }
+          
+          return url;
+        };
+
+        if (scheduleItems.length === 0) {
+          return (
+            <div className="p-4">
+              <div className="text-center text-slate-400 text-sm">
+                일정을 추가해주세요
+              </div>
+            </div>
+          );
+        }
+
+        // D-DAY 계산 함수
+        const calculateDDay = (targetDate: string | undefined): number | null => {
+          if (!targetDate) return null;
+          try {
+            const target = new Date(targetDate);
+            const today = new Date();
+            // 시간을 00:00:00으로 설정하여 날짜만 비교
+            today.setHours(0, 0, 0, 0);
+            target.setHours(0, 0, 0, 0);
+            
+            const diffTime = target.getTime() - today.getTime();
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            return diffDays;
+          } catch {
+            return null;
+          }
+        };
+
+        // 가장 가까운 미래 일정 찾기
+        const findNearestFutureItem = () => {
+          const today = new Date();
+          today.setHours(0, 0, 0, 0);
+          
+          let nearestItem: { date: Date; index: number } | null = null;
+          
+          scheduleItems.forEach((item, index) => {
+            if (!item.openDateTime) return;
+            try {
+              const itemDate = new Date(item.openDateTime);
+              itemDate.setHours(0, 0, 0, 0);
+              
+              // 미래 일정만 고려
+              if (itemDate >= today) {
+                if (!nearestItem || itemDate < nearestItem.date) {
+                  nearestItem = { date: itemDate, index };
+                }
+              }
+            } catch {
+              // 날짜 파싱 실패 시 무시
+            }
+          });
+          
+          return nearestItem?.index ?? null;
+        };
+
+        const nearestFutureIndex = findNearestFutureItem();
+
         return (
-          <div className="p-4 bg-amber-50 border-y border-amber-200">
-            <div className="space-y-2">
-              <div className="h-3 bg-amber-200 rounded w-1/2" />
-              <div className="h-2 bg-amber-100 rounded w-3/4" />
+          <div className="p-4">
+            <div className="relative">
+              {/* 타임라인 */}
+              {scheduleItems.map((item, index) => {
+                const isLast = index === scheduleItems.length - 1;
+                const dDay = calculateDDay(item.openDateTime);
+                const isNearestFuture = index === nearestFutureIndex;
+                
+                const itemContent = (
+                  <div className="flex gap-3">
+                    {/* 타임라인 라인 */}
+                    <div className="flex flex-col items-center">
+                      <div className="w-3 h-3 rounded-full bg-slate-400 border-2 border-white shadow-sm" />
+                      {!isLast && <div className="w-0.5 h-full bg-slate-200 mt-1" />}
+                    </div>
+
+                    {/* 내용 */}
+                    <div className="flex-1 pb-6">
+                      <div className="flex items-start gap-2 mb-1">
+                        {item.name && (
+                          <h3 className="text-sm font-semibold text-slate-900">
+                            {item.name}
+                          </h3>
+                        )}
+                        {dDay !== null && (
+                          <span
+                            className={`px-2 py-0.5 rounded text-xs font-medium whitespace-nowrap ${
+                              isNearestFuture && dDay >= 0
+                                ? "bg-red-100 text-red-700"
+                                : dDay < 0
+                                ? "bg-slate-100 text-slate-600"
+                                : dDay <= 7
+                                ? "bg-orange-100 text-orange-700"
+                                : "bg-blue-100 text-blue-700"
+                            }`}
+                          >
+                            {dDay < 0
+                              ? `D+${Math.abs(dDay)}`
+                              : dDay === 0
+                              ? "D-DAY"
+                              : `D-${dDay}`}
+                          </span>
+                        )}
+                      </div>
+                      <div className="space-y-0.5 text-xs text-slate-600">
+                        {item.openDateTime && (
+                          <div>오픈: {formatDate(item.openDateTime)}</div>
+                        )}
+                        {item.closeDateTime && (
+                          <div>종료: {formatDate(item.closeDateTime)}</div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+
+                if (item.linkUrl) {
+                  const normalizedUrl = normalizeScheduleUrl(item.linkUrl);
+                  return (
+                    <a
+                      key={index}
+                      href={normalizedUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block"
+                      onClick={(e) => {
+                        if (item.linkUrl?.startsWith("/")) {
+                          e.preventDefault();
+                          window.open(item.linkUrl, "_blank", "noopener,noreferrer");
+                        }
+                      }}
+                    >
+                      {itemContent}
+                    </a>
+                  );
+                }
+
+                return <div key={index}>{itemContent}</div>;
+              })}
             </div>
           </div>
         );
