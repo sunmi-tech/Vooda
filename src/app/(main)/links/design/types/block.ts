@@ -35,4 +35,17 @@ export type BlockConfig = {
   linkUrl?: string; // 링크 URL
   // 동영상 블록 설정
   videoUrl?: string; // 동영상 URL (유튜브, 틱톡)
+  // 구매 링크 블록 설정
+  purchaseItems?: Array<{
+    imageUrl: string;
+    title?: string;
+    price?: string;
+    discountPrice?: string;
+    linkUrl?: string;
+  }>; // 구매 링크 아이템 배열 (최대 2개)
+  // 링크 블록 설정
+  linkName?: string; // 링크 이름
+  linkButtonBgColor?: string; // 버튼 배경색
+  linkButtonBorderColor?: string; // border 색상
+  linkButtonTextColor?: string; // 글자색
 };

@@ -19,6 +19,7 @@ import {
   Tag,
   TrendingUp,
   Zap,
+  Search,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -138,14 +139,14 @@ export default function MobilePreview({
           <div
             className={`overflow-y-auto bg-white ${
               profile ? "h-[calc(100%-7rem)]" : "h-[calc(100%-3rem)]"
-            }`}
+            } [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]`}
           >
             {blocks.length === 0 ? (
               <div className="flex items-center justify-center h-full text-slate-400 text-sm">
                 블록을 추가해주세요
               </div>
             ) : (
-              <div className="space-y-0">
+              <div className="space-y-0 pb-4">
                 {blocks.map((blockId, index) => (
                   <BlockPreview
                     key={`${blockId}-${index}`}
@@ -439,8 +440,14 @@ function BlockPreview({
       case "search":
         return (
           <div className="p-4">
-            <div className="h-10 bg-slate-100 rounded-lg flex items-center justify-center">
-              <span className="text-slate-500 text-xs">검색어를 입력하세요</span>
+            <div className="relative">
+              <input
+                type="text"
+                placeholder="검색어를 입력하세요"
+                className="w-full h-12 rounded-lg border border-slate-200 bg-white px-4 pl-11 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-100"
+                readOnly
+              />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 pointer-events-none" />
             </div>
           </div>
         );
@@ -533,18 +540,206 @@ function BlockPreview({
           </div>
         );
       case "link":
+        const linkName = config?.linkName || "링크 버튼";
+        const linkUrl = config?.linkUrl || "";
+        
+        // 색상을 hex로 변환하는 함수
+        const getLinkColorValue = (color: BlockColor | string | undefined, defaultColor: string): string => {
+          if (!color) return defaultColor;
+          if (typeof color === "string" && color.startsWith("#")) return color;
+          
+          const hexMap: Record<BlockColor, string> = {
+            blue: "#3b82f6",
+            orange: "#f97316",
+            slate: "#64748b",
+            purple: "#a855f7",
+            emerald: "#10b981",
+            red: "#ef4444",
+            gray: "#6b7280",
+            indigo: "#6366f1",
+            amber: "#f59e0b",
+          };
+          return hexMap[color as BlockColor] || defaultColor;
+        };
+
+        const bgColor = getLinkColorValue(config?.linkButtonBgColor as BlockColor | string | undefined, "#3b82f6");
+        const borderColor = getLinkColorValue(config?.linkButtonBorderColor as BlockColor | string | undefined, "#3b82f6");
+        const textColor = getLinkColorValue(config?.linkButtonTextColor as BlockColor | string | undefined, "#ffffff");
+
+        // 링크 URL을 절대 URL로 변환하는 함수
+        const normalizeLinkUrl = (url: string): string => {
+          if (!url) return "";
+          
+          if (url.startsWith("http://") || url.startsWith("https://")) {
+            return url;
+          }
+          
+          if (url.startsWith("//")) {
+            return `https:${url}`;
+          }
+          
+          if (!url.startsWith("/")) {
+            return `https://${url}`;
+          }
+          
+          return url;
+        };
+
+        const buttonContent = (
+          <div
+            className="w-full h-12 rounded-lg flex items-center justify-center font-medium text-sm transition-opacity hover:opacity-90"
+            style={{
+              backgroundColor: bgColor,
+              borderColor: borderColor,
+              borderWidth: "1px",
+              borderStyle: "solid",
+              color: textColor,
+            } as React.CSSProperties}
+          >
+            {linkName}
+          </div>
+        );
+
+        if (linkUrl) {
+          const normalizedUrl = normalizeLinkUrl(linkUrl);
+          return (
+            <div className="p-4">
+              <a
+                href={normalizedUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block w-full"
+                onClick={(e) => {
+                  if (linkUrl.startsWith("/")) {
+                    e.preventDefault();
+                    window.open(linkUrl, "_blank", "noopener,noreferrer");
+                  }
+                }}
+              >
+                {buttonContent}
+              </a>
+            </div>
+          );
+        }
+
         return (
           <div className="p-4">
-            <div className="h-12 bg-blue-50 rounded-lg border border-blue-200 flex items-center justify-center">
-              <span className="text-blue-600 text-xs font-medium">링크 버튼</span>
-            </div>
+            {buttonContent}
           </div>
         );
       case "purchase-link":
+        const purchaseItems = config?.purchaseItems || [];
+        
+        // 링크 URL을 절대 URL로 변환하는 함수
+        const normalizePurchaseUrl = (url: string): string => {
+          if (!url) return "";
+          
+          if (url.startsWith("http://") || url.startsWith("https://")) {
+            return url;
+          }
+          
+          if (url.startsWith("//")) {
+            return `https:${url}`;
+          }
+          
+          if (!url.startsWith("/")) {
+            return `https://${url}`;
+          }
+          
+          return url;
+        };
+
+        if (purchaseItems.length === 0) {
+          return (
+            <div className="p-4">
+              <div className="w-full aspect-video bg-gradient-to-br from-orange-100 to-orange-200 flex items-center justify-center rounded-lg border border-slate-200">
+                <span className="text-orange-600 text-xs font-medium">구매 링크 아이템을 추가하세요</span>
+              </div>
+            </div>
+          );
+        }
+
         return (
           <div className="p-4">
-            <div className="h-16 bg-orange-50 rounded-lg border border-orange-200 flex items-center justify-center">
-              <span className="text-orange-600 text-xs font-medium">구매 링크</span>
+            <div className="flex gap-3">
+              {purchaseItems.map((item, index) => {
+                const itemContent = (
+                  <div className="flex-1 min-w-0 space-y-2">
+                    {/* 이미지 */}
+                    {item.imageUrl ? (
+                      <div className="relative w-full aspect-square rounded-lg overflow-hidden border border-slate-200">
+                        <img
+                          src={item.imageUrl}
+                          alt={item.title || `구매 링크 ${index + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    ) : (
+                      <div className="w-full aspect-square bg-gradient-to-br from-orange-100 to-orange-200 flex items-center justify-center rounded-lg border border-slate-200">
+                        <span className="text-orange-600 text-xs font-medium">이미지</span>
+                      </div>
+                    )}
+                    
+                    {/* 제목 (이미지 밑에 표시) */}
+                    {item.title && (
+                      <div className="min-h-[1.25rem]">
+                        <h3 className="text-sm font-semibold text-slate-900 line-clamp-2">
+                          {item.title}
+                        </h3>
+                      </div>
+                    )}
+                    {!item.title && <div className="min-h-[1.25rem]"></div>}
+                    
+                    {/* 가격 정보 */}
+                    <div className="space-y-1">
+                      {item.discountPrice && (
+                        <div className="flex items-center gap-2">
+                          <span className="text-base font-bold text-slate-900">
+                            {item.discountPrice}
+                          </span>
+                          {item.price && (
+                            <span className="text-xs text-slate-400 line-through">
+                              {item.price}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      {!item.discountPrice && item.price && (
+                        <div>
+                          <span className="text-base font-bold text-slate-900">
+                            {item.price}
+                          </span>
+                        </div>
+                      )}
+                      {!item.discountPrice && !item.price && <div className="min-h-[1.5rem]"></div>}
+                    </div>
+                  </div>
+                );
+
+                // 링크가 있으면 클릭 가능하도록 감싸기
+                if (item.linkUrl) {
+                  const normalizedUrl = normalizePurchaseUrl(item.linkUrl);
+                  return (
+                    <a
+                      key={index}
+                      href={normalizedUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex-1 min-w-0"
+                      onClick={(e) => {
+                        if (item.linkUrl?.startsWith("/")) {
+                          e.preventDefault();
+                          window.open(item.linkUrl, "_blank", "noopener,noreferrer");
+                        }
+                      }}
+                    >
+                      {itemContent}
+                    </a>
+                  );
+                }
+
+                return <div key={index} className="flex-1 min-w-0">{itemContent}</div>;
+              })}
             </div>
           </div>
         );
