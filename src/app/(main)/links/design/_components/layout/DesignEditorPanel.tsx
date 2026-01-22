@@ -1,3 +1,4 @@
+import { useState } from "react";
 import Domain from "../blocks/domain/Domain";
 import Profile from "../blocks/profile/Profile";
 import BlockItem from "../blocks/BlockItem";
@@ -14,6 +15,7 @@ type DesignEditorPanelProps = {
   onProfileChange: (profile: ProfileValue) => void;
   onBlockConfigChange: (index: number, config: BlockConfig) => void;
   onDeleteBlock: (index: number) => void;
+  onReorderBlocks: (fromIndex: number, toIndex: number) => void;
   onAddBlock: () => void;
 };
 
@@ -25,8 +27,34 @@ export default function DesignEditorPanel({
   onProfileChange,
   onBlockConfigChange,
   onDeleteBlock,
+  onReorderBlocks,
   onAddBlock,
 }: DesignEditorPanelProps) {
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+
+  const handleDragStart = (index: number) => {
+    setDraggedIndex(index);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedIndex(null);
+    setDragOverIndex(null);
+  };
+
+  const handleDragOver = (index: number) => {
+    if (draggedIndex !== null && draggedIndex !== index) {
+      setDragOverIndex(index);
+    }
+  };
+
+  const handleDrop = (toIndex: number) => {
+    if (draggedIndex !== null && draggedIndex !== toIndex) {
+      onReorderBlocks(draggedIndex, toIndex);
+    }
+    setDraggedIndex(null);
+    setDragOverIndex(null);
+  };
   return (
     <div className="absolute left-0 top-0 w-1/2 h-full overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
       <div className="relative flex flex-col items-center justify-start px-20 pt-24 gap-4 pb-32">
@@ -45,6 +73,12 @@ export default function DesignEditorPanel({
             config={blockConfigs[index]}
             onConfigChange={(config) => onBlockConfigChange(index, config)}
             onDelete={() => onDeleteBlock(index)}
+            onDragStart={handleDragStart}
+            onDragEnd={handleDragEnd}
+            isDragging={draggedIndex === index}
+            isDragOver={dragOverIndex === index}
+            onDragOver={handleDragOver}
+            onDrop={handleDrop}
           />
         ))}
 

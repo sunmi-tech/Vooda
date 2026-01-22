@@ -1,3 +1,4 @@
+"use client";
 import { BlockCategory } from "@/app/(main)/links/design/_components/blocks/BlockSelectModal";
 import { FileText } from "lucide-react";
 import { ImageIcon } from "lucide-react";
@@ -9,6 +10,23 @@ import { Link } from "lucide-react";
 import { ShoppingBag } from "lucide-react";
 import { Minus } from "lucide-react";
 import { Calendar } from "lucide-react";
+import React from "react";
+
+// SVG 아이콘 사용 방법:
+// 1. JSX로 직접 사용:
+//    icon: (
+//       <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+//         <path d="..." />
+//       </svg>
+//     )
+//
+// 2. 컴포넌트로 만들어서 사용:
+//    const MyIcon = () => (
+//       <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+//         <path d="..." />
+//       </svg>
+//     );
+//    icon: <MyIcon />
 
 export const BLOCK_CATEGORIES: BlockCategory[] = [
   {

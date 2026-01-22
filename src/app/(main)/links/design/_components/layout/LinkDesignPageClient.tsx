@@ -21,6 +21,7 @@ export default function LinkDesignPageClient() {
         onProfileChange={linkDesign.setProfile}
         onBlockConfigChange={linkDesign.handleBlockConfigChange}
         onDeleteBlock={linkDesign.handleDeleteBlock}
+        onReorderBlocks={linkDesign.handleReorderBlocks}
         onAddBlock={linkDesign.openBlockModal}
       />
 

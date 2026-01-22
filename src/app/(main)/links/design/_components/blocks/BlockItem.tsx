@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, X } from "lucide-react";
+import { ChevronDown, X, GripVertical } from "lucide-react";
 import { BlockType, BlockColor, BlockConfig } from "@/app/(main)/links/design/types/block";
 import {
   TextEditor,
@@ -21,6 +21,12 @@ type BlockItemProps = {
   config?: BlockConfig;
   onConfigChange?: (config: BlockConfig) => void;
   onDelete: () => void;
+  onDragStart?: (index: number) => void;
+  onDragEnd?: () => void;
+  isDragging?: boolean;
+  isDragOver?: boolean;
+  onDragOver?: (index: number) => void;
+  onDrop?: (index: number) => void;
 };
 
 export default function BlockItem({
@@ -29,9 +35,15 @@ export default function BlockItem({
   config,
   onConfigChange,
   onDelete,
+  onDragStart,
+  onDragEnd,
+  isDragging = false,
+  isDragOver = false,
+  onDragOver,
+  onDrop,
 }: BlockItemProps) {
   const [open, setOpen] = useState(false);
-  
+
   // 띠배너 설정 상태 (기본값 또는 props에서 받은 값)
   const getRibbonBannerConfig = (): {
     color: BlockColor;
@@ -121,10 +133,53 @@ export default function BlockItem({
     }
   };
 
+  const handleDragStart = (e: React.DragEvent) => {
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", index.toString());
+    onDragStart?.(index);
+  };
+
+  const handleDragEnd = () => {
+    onDragEnd?.();
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    onDragOver?.(index);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    const fromIndex = parseInt(e.dataTransfer.getData("text/plain"), 10);
+    if (fromIndex !== index) {
+      onDrop?.(index);
+    }
+  };
+
   return (
-    <div className="w-full rounded-xl border border-slate-200 bg-white overflow-hidden">
+    <div
+      className={`w-full rounded-xl border transition-all ${isDragging
+          ? "opacity-50 border-slate-300"
+          : isDragOver
+            ? "border-blue-400 bg-blue-50"
+            : "border-slate-200 bg-white"
+        } overflow-hidden`}
+      onDragOver={handleDragOver}
+      onDrop={handleDrop}
+    >
       {/* 상단 바 */}
       <div className="flex items-center justify-between px-5 py-4">
+        {/* 드래그 핸들 */}
+        <div
+          className="cursor-grab active:cursor-grabbing text-slate-400 hover:text-slate-600 transition-colors mr-2 shrink-0"
+          draggable
+          onDragStart={handleDragStart}
+          onDragEnd={handleDragEnd}
+        >
+          <GripVertical className="h-5 w-5" />
+        </div>
+
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
@@ -141,9 +196,8 @@ export default function BlockItem({
             </p>
           </div>
           <ChevronDown
-            className={`h-4 w-4 transition-all group-hover:text-primary group-active:text-primary shrink-0 ${
-              open ? "rotate-180 text-primary" : "text-slate-500"
-            }`}
+            className={`h-4 w-4 transition-all group-hover:text-primary group-active:text-primary shrink-0 ${open ? "rotate-180 text-primary" : "text-slate-500"
+              }`}
           />
         </button>
         <button
@@ -157,9 +211,8 @@ export default function BlockItem({
 
       {/* 아래로 펼쳐지는 편집 UI */}
       <div
-        className={`grid transition-[grid-template-rows] duration-200 ${
-          open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
-        }`}
+        className={`grid transition-[grid-template-rows] duration-200 ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+          }`}
       >
         <div className="overflow-hidden">
           <div className="px-5 pb-5 pt-0">

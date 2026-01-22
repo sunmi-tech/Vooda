@@ -49,6 +49,38 @@ export function useLinkDesign(linkId: string) {
     setBlockConfigs((prev) => ({ ...prev, [index]: config }));
   };
 
+  const handleReorderBlocks = (fromIndex: number, toIndex: number) => {
+    if (fromIndex === toIndex) return;
+
+    setSelectedBlocks((prev) => {
+      const newBlocks = [...prev];
+      const [moved] = newBlocks.splice(fromIndex, 1);
+      newBlocks.splice(toIndex, 0, moved);
+      return newBlocks;
+    });
+
+    setBlockConfigs((prev) => {
+      const newConfigs: Record<number, BlockConfig> = {};
+      const configArray = Object.keys(prev)
+        .map(Number)
+        .sort((a, b) => a - b)
+        .map((idx) => prev[idx]);
+
+      // 순서 변경
+      const [movedConfig] = configArray.splice(fromIndex, 1);
+      configArray.splice(toIndex, 0, movedConfig);
+
+      // 새로운 인덱스로 재할당
+      configArray.forEach((config, idx) => {
+        if (config) {
+          newConfigs[idx] = config;
+        }
+      });
+
+      return newConfigs;
+    });
+  };
+
   const openBlockModal = () => setIsModalOpen(true);
   const closeBlockModal = () => setIsModalOpen(false);
 
@@ -75,6 +107,7 @@ export function useLinkDesign(linkId: string) {
     handleResetAll,
     handleSelectBlock,
     handleBlockConfigChange,
+    handleReorderBlocks,
     handleSave,
     openBlockModal,
     closeBlockModal,
