@@ -61,7 +61,7 @@ export default function Pricing3PlansWhite() {
         "프리미엄 링크",
         "인스타 자동 DM",
         "경쟁 유튜브 생성",
-        "통계 자료",
+        "통계 자료 제공",
       ],
     },
   ];

@@ -53,10 +53,9 @@ function NavMenu({ navItems }: { navItems: NavItem[] }) {
                 className={`
                   absolute left-0 top-full pt-3
                   transition-all duration-150 ease-out
-                  ${
-                    isOpen
-                      ? "opacity-100 translate-y-0 pointer-events-auto"
-                      : "opacity-0 translate-y-2 pointer-events-none"
+                  ${isOpen
+                    ? "opacity-100 translate-y-0 pointer-events-auto"
+                    : "opacity-0 translate-y-2 pointer-events-none"
                   }
                 `}
                 role="menu"
@@ -205,6 +204,13 @@ function MobileMenu({
                 로그인
               </Link>
             )}
+            <Link
+              href="/membership"
+              onClick={onClose}
+              className="block w-full px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-slate-50 rounded-lg transition-colors text-center"
+            >
+              멤버십
+            </Link>
           </div>
         </div>
       </div>
@@ -295,6 +301,12 @@ export default function NavBar() {
                 로그인
               </Link>
             )}
+            <Link
+              href="/membership"
+              className="px-4 py-2 text-sm font-medium text-foreground hover:bg-slate-50 rounded-lg transition-colors"
+            >
+              멤버십
+            </Link>
           </div>
 
           {/* 모바일: 햄버거 메뉴 버튼 */}
