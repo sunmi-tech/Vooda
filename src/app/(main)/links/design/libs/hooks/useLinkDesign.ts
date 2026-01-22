@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { BlockType } from "../../_components/blocks/BlockSelectModal";
 import { ProfileValue } from "../../types/profile";
@@ -17,6 +17,45 @@ export function useLinkDesign(initialLinkId: string) {
     bio: "",
     imageUrl: null,
   });
+  const [isLoading, setIsLoading] = useState(false);
+
+  // linkId가 변경되거나 초기 로드 시 저장된 데이터 불러오기
+  useEffect(() => {
+    const loadLinkData = async () => {
+      // linkId가 없거나 "-"인 경우는 새로 만드는 경우이므로 데이터 불러오기 스킵
+      if (!linkId || linkId === "-") {
+        return;
+      }
+
+      setIsLoading(true);
+      try {
+        // TODO: 실제 API 엔드포인트로 변경
+        // const response = await fetch(`/api/links/${linkId}`);
+        // const data = await response.json();
+        // 
+        // if (response.ok && data) {
+        //   setProfile(data.profile || { name: "", bio: "", imageUrl: null });
+        //   setSelectedBlocks(data.blocks || []);
+        //   setBlockConfigs(data.blockConfigs || {});
+        // }
+        
+        // 임시: 로컬 스토리지에서 불러오기 (개발용)
+        const savedData = localStorage.getItem(`link_${linkId}`);
+        if (savedData) {
+          const parsed = JSON.parse(savedData);
+          setProfile(parsed.profile || { name: "", bio: "", imageUrl: null });
+          setSelectedBlocks(parsed.blocks || []);
+          setBlockConfigs(parsed.blockConfigs || {});
+        }
+      } catch (error) {
+        console.error("링크 데이터 불러오기 실패:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadLinkData();
+  }, [linkId]);
 
   const handleDeleteBlock = (index: number) => {
     setSelectedBlocks((prev) => prev.filter((_, i) => i !== index));
@@ -85,16 +124,49 @@ export function useLinkDesign(initialLinkId: string) {
   const openBlockModal = () => setIsModalOpen(true);
   const closeBlockModal = () => setIsModalOpen(false);
 
-  const handleSave = () => {
-    // TODO: 실제 저장 로직 구현 (API 호출 등)
-    console.log("저장:", {
-      linkId,
-      profile,
-      blocks: selectedBlocks,
-      blockConfigs,
-    });
-    alert("저장되었습니다.");
-    router.push(`/links/${linkId}`);
+  const handleSave = async () => {
+    try {
+      setIsLoading(true);
+      
+      // TODO: 실제 API 엔드포인트로 변경
+      // const response = await fetch(`/api/links/${linkId}`, {
+      //   method: "PUT", // 또는 POST
+      //   headers: {
+      //     "Content-Type": "application/json",
+      //   },
+      //   body: JSON.stringify({
+      //     linkId,
+      //     profile,
+      //     blocks: selectedBlocks,
+      //     blockConfigs,
+      //   }),
+      // });
+      // 
+      // if (!response.ok) {
+      //   throw new Error("저장 실패");
+      // }
+
+      // 임시: 로컬 스토리지에 저장 (개발용)
+      localStorage.setItem(
+        `link_${linkId}`,
+        JSON.stringify({
+          linkId,
+          profile,
+          blocks: selectedBlocks,
+          blockConfigs,
+        })
+      );
+
+      alert("저장되었습니다.");
+      
+      // 저장 후에도 현재 페이지에 머물기 (편집 페이지 유지)
+      // router.push(`/links/${linkId}`); // 이 줄은 제거하거나 주석 처리
+    } catch (error) {
+      console.error("저장 실패:", error);
+      alert("저장 중 오류가 발생했습니다.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleLinkIdChange = (newLinkId: string) => {
@@ -109,6 +181,7 @@ export function useLinkDesign(initialLinkId: string) {
     selectedBlocks,
     blockConfigs,
     isModalOpen,
+    isLoading,
     handleDeleteBlock,
     handleResetAll,
     handleSelectBlock,
