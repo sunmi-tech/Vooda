@@ -10,7 +10,7 @@ export default function ResetButton({ onClick }: ResetButtonProps) {
       <button
         onClick={onClick}
         aria-label="전체 초기화"
-        className="p-2 rounded-lg border border-slate-200 shadow-sm text-slate-500 transition-colors hover:text-red-600 hover:bg-red-50 hover:border-red-200"
+        className="p-2 text-slate-500 transition-colors hover:text-red-600 hover:bg-red-50 hover:border-red-200"
       >
         <RotateCcw className="w-5 h-5" />
       </button>

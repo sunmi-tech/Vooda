@@ -1,5 +1,6 @@
 import MobilePreview from "../blocks/MobilePreview";
 import ResetButton from "../ui/ResetButton";
+import SaveButton from "../ui/SaveButton";
 import { BlockType } from "../blocks/BlockSelectModal";
 import { ProfileValue } from "../../types/profile";
 import { BlockConfig } from "../../types/block";
@@ -9,6 +10,7 @@ type DesignPreviewPanelProps = {
   profile: ProfileValue;
   blockConfigs: Record<number, BlockConfig>;
   onReset: () => void;
+  onSave: () => void;
 };
 
 export default function DesignPreviewPanel({
@@ -16,9 +18,12 @@ export default function DesignPreviewPanel({
   profile,
   blockConfigs,
   onReset,
+  onSave,
 }: DesignPreviewPanelProps) {
   return (
     <div className="absolute right-0 top-0 w-1/2 min-h-full bg-slate-50">
+      {/* 저장 버튼 */}
+      <SaveButton onClick={onSave} />
       {/* 전체 초기화 버튼 */}
       <ResetButton onClick={onReset} />
 

@@ -50,6 +50,18 @@ export function useLinkDesign(linkId: string) {
   const openBlockModal = () => setIsModalOpen(true);
   const closeBlockModal = () => setIsModalOpen(false);
 
+  const handleSave = () => {
+    // TODO: 실제 저장 로직 구현 (API 호출 등)
+    console.log("저장:", {
+      linkId,
+      profile,
+      blocks: selectedBlocks,
+      blockConfigs,
+    });
+    // 예시: alert 또는 toast 메시지
+    alert("저장되었습니다.");
+  };
+
   return {
     linkId,
     profile,
@@ -61,6 +73,7 @@ export function useLinkDesign(linkId: string) {
     handleResetAll,
     handleSelectBlock,
     handleBlockConfigChange,
+    handleSave,
     openBlockModal,
     closeBlockModal,
   };
