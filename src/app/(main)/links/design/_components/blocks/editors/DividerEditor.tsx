@@ -1,4 +1,4 @@
-import { BlockConfig } from "../../../../types/block";
+import { BlockConfig } from "@/app/(main)/links/design/types/block";
 
 type DividerEditorProps = {
   config: BlockConfig;

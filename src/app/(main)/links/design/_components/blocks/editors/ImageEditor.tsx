@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { BlockConfig } from "../../../../types/block";
+import { BlockConfig } from "@/app/(main)/links/design/types/block";
 
 type ImageEditorProps = {
   config: BlockConfig;

@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { BlockColor, BlockConfig } from "../../../../types/block";
+import { BlockColor, BlockConfig } from "@/app/(main)/links/design/types/block";
 import BadgeColorPicker from "./BadgeColorPicker";
 
 type EventBannerEditorProps = {

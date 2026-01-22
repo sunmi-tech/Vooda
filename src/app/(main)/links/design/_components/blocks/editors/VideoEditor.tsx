@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BlockConfig } from "../../../../types/block";
+import { BlockConfig } from "@/app/(main)/links/design/types/block";
 
 type VideoEditorProps = {
   config: BlockConfig;

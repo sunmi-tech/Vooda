@@ -1,4 +1,4 @@
-import { BlockColor } from "../../../../types/block";
+import { BlockColor } from "@/app/(main)/links/design/types/block";
 import ColorPicker from "./ColorPicker";
 
 type BadgeColorPickerProps = {

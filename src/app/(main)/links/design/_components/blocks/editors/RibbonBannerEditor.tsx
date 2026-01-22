@@ -11,7 +11,7 @@ import {
   Zap,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { BlockColor, BlockConfig } from "../../../../types/block";
+import { BlockColor, BlockConfig } from "@/app/(main)/links/design/types/block";
 import ColorPicker from "./ColorPicker";
 
 type RibbonBannerEditorProps = {
