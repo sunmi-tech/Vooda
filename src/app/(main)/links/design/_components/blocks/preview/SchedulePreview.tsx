@@ -24,7 +24,8 @@ export default function SchedulePreview({ config }: SchedulePreviewProps) {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     
-    let nearestItem: { date: Date; index: number } | null = null;
+    type NearestItem = { date: Date; index: number };
+    let nearestItem: NearestItem | null = null;
     
     scheduleItems.forEach((item, index) => {
       if (!item.openDateTime) return;
@@ -43,7 +44,10 @@ export default function SchedulePreview({ config }: SchedulePreviewProps) {
       }
     });
     
-    return nearestItem ? nearestItem.index : null;
+    if (nearestItem === null) {
+      return null;
+    }
+    return nearestItem.index;
   };
 
   const nearestFutureIndex = findNearestFutureItem();
