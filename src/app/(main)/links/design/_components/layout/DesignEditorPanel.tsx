@@ -17,6 +17,7 @@ type DesignEditorPanelProps = {
   onDeleteBlock: (index: number) => void;
   onReorderBlocks: (fromIndex: number, toIndex: number) => void;
   onAddBlock: () => void;
+  onLinkIdChange: (linkId: string) => void;
 };
 
 export default function DesignEditorPanel({
@@ -29,6 +30,7 @@ export default function DesignEditorPanel({
   onDeleteBlock,
   onReorderBlocks,
   onAddBlock,
+  onLinkIdChange,
 }: DesignEditorPanelProps) {
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
@@ -59,7 +61,7 @@ export default function DesignEditorPanel({
     <div className="absolute left-0 top-0 w-1/2 h-full overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
       <div className="relative flex flex-col items-center justify-start px-20 pt-24 gap-4 pb-32">
         {/* 도메인 공유 */}
-        <Domain linkId={linkId} />
+        <Domain linkId={linkId} onLinkIdChange={onLinkIdChange} />
 
         {/* 프로필 설정 */}
         <Profile value={profile} onSave={onProfileChange} />

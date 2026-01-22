@@ -23,6 +23,7 @@ export default function LinkDesignPageClient() {
         onDeleteBlock={linkDesign.handleDeleteBlock}
         onReorderBlocks={linkDesign.handleReorderBlocks}
         onAddBlock={linkDesign.openBlockModal}
+        onLinkIdChange={linkDesign.setLinkId}
       />
 
       <DesignPreviewPanel

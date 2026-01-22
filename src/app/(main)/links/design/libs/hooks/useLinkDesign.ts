@@ -6,8 +6,9 @@ import { BlockConfig } from "../../types/block";
 import { getDefaultBlockConfig } from "../constants/block";
 import { reorderBlockConfigs } from "../utils/blockConfig";
 
-export function useLinkDesign(linkId: string) {
+export function useLinkDesign(initialLinkId: string) {
   const router = useRouter();
+  const [linkId, setLinkId] = useState(initialLinkId);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedBlocks, setSelectedBlocks] = useState<BlockType[]>([]);
   const [blockConfigs, setBlockConfigs] = useState<Record<number, BlockConfig>>({});
@@ -96,8 +97,13 @@ export function useLinkDesign(linkId: string) {
     router.push(`/links/${linkId}`);
   };
 
+  const handleLinkIdChange = (newLinkId: string) => {
+    setLinkId(newLinkId);
+  };
+
   return {
     linkId,
+    setLinkId: handleLinkIdChange,
     profile,
     setProfile,
     selectedBlocks,
