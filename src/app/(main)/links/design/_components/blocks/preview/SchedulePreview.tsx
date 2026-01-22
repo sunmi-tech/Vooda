@@ -27,8 +27,10 @@ export default function SchedulePreview({ config }: SchedulePreviewProps) {
     type NearestItem = { date: Date; index: number };
     let nearestItem: NearestItem | null = null;
     
-    scheduleItems.forEach((item, index) => {
-      if (!item.openDateTime) return;
+    for (let index = 0; index < scheduleItems.length; index++) {
+      const item = scheduleItems[index];
+      if (!item.openDateTime) continue;
+      
       try {
         const itemDate = new Date(item.openDateTime);
         itemDate.setHours(0, 0, 0, 0);
@@ -42,7 +44,7 @@ export default function SchedulePreview({ config }: SchedulePreviewProps) {
       } catch {
         // 날짜 파싱 실패 시 무시
       }
-    });
+    }
     
     if (nearestItem === null) {
       return null;
