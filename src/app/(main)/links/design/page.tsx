@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 export default function LinkDesignPage() {
   return (
     <>
-      {/* <Test /> */}
-      <LinkDesignPageClient />
+      <Test />
+      {/* <LinkDesignPageClient /> */}
     </>
   );
 }
