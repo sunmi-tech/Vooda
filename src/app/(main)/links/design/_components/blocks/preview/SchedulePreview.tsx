@@ -20,7 +20,7 @@ export default function SchedulePreview({ config }: SchedulePreviewProps) {
   }
 
   // 가장 가까운 미래 일정 찾기
-  const findNearestFutureItem = () => {
+  const findNearestFutureItem = (): number | null => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     
@@ -43,7 +43,7 @@ export default function SchedulePreview({ config }: SchedulePreviewProps) {
       }
     });
     
-    return nearestItem?.index ?? null;
+    return nearestItem ? nearestItem.index : null;
   };
 
   const nearestFutureIndex = findNearestFutureItem();
