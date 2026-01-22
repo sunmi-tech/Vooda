@@ -32,10 +32,10 @@ export default function Footer() {
       {/* 하단 사업자 정보 */}
       <div className="px-4 sm:px-6 pb-5 text-[11px] leading-relaxed text-muted-foreground">
         <p className="break-words">
-          VoodaLabs | 사업자등록번호: 516-29-02009
+          VoodaLabs | 사업자등록번호: 516-29-02009 | 대표: 안선미
         </p>
         <p className="mt-1 break-words">
-          개인정보관리책임자: 안선미 | 서울시 금천구 금하로 23가길 11 | 문의: aseonmi220@gmail.com
+          개인정보관리책임자: 안선미 | 서울시 금천구 금하로 23가길 11 302호 | 문의: aseonmi220@gmail.com
         </p>
       </div>
     </footer>

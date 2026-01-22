@@ -8,7 +8,7 @@ import { useLinkDesign } from "../../libs/hooks/useLinkDesign";
 
 export default function LinkDesignPageClient() {
   const searchParams = useSearchParams();
-  const linkId = searchParams.get("id") || "-"; // 쿼리 파라미터에서 id 가져오기, 없으면 기본값
+  const linkId = searchParams.get("id") || ""; // 쿼리 파라미터에서 id 가져오기, 없으면 기본값
   const linkDesign = useLinkDesign(linkId);
 
   return (

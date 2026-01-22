@@ -1,0 +1,72 @@
+import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/libs/auth-options";
+import { supabaseAdmin } from "@/libs/supabase-admin";
+
+const SOCIAL_ALLOWED = new Set([
+  "blog","facebook","instagram","tiktok","x","youtube","phone","email","website"
+]);
+
+function isUuid(v: unknown) {
+  return typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
+}
+
+export async function PUT(req: Request) {
+  const session = await getServerSession(authOptions);
+  const userId = session?.user?.id;
+  if (!isUuid(userId)) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+
+  const body = await req.json().catch(() => ({}));
+
+  const pageId = body.pageId;
+  if (!isUuid(pageId)) return NextResponse.json({ error: "INVALID_PAGE_ID" }, { status: 400 });
+
+  const profile = body.profile ?? {};
+  const page_name = String(profile.page_name ?? "").trim();
+  if (!page_name) return NextResponse.json({ error: "PAGE_NAME_REQUIRED" }, { status: 400 });
+
+  // social 정리
+  const social = Array.isArray(body.social) ? body.social : [];
+  const socialClean = social
+    .filter((x: any) => SOCIAL_ALLOWED.has(String(x.type)))
+    .map((x: any) => ({
+      type: String(x.type),
+      value: String(x.value ?? "").trim(),
+      label: x.label == null ? null : String(x.label),
+      sort_order: Number.isFinite(x.sort_order) ? Number(x.sort_order) : 0,
+      is_active: x.is_active === false ? false : true,
+    }));
+
+  // blocks (텍스트만)
+  const blocks = Array.isArray(body.blocks) ? body.blocks : [];
+  const blocksClean = blocks
+    .filter((b: any) => String(b.type) === "text")
+    .map((b: any) => ({
+      title: b.title == null ? "" : String(b.title),
+      content: String(b.content ?? "").trim(),
+      sort_order: Number.isFinite(b.sort_order) ? Number(b.sort_order) : 0,
+      is_active: b.is_active === false ? false : true,
+    }));
+
+  // RPC 호출(트랜잭션)
+  const { error } = await supabaseAdmin.rpc("save_page_content", {
+    p_user_id: userId,
+    p_page_id: pageId,
+    p_profile: {
+      page_name,
+      bio: profile.bio ?? null,
+      profile_image_url: profile.profile_image_url ?? null,
+    },
+    p_social: socialClean,
+    p_blocks: blocksClean,
+  });
+
+  if (error) {
+    if (String(error.message).includes("FORBIDDEN")) {
+      return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
+    }
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  return NextResponse.json({ ok: true });
+}

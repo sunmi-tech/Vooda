@@ -22,8 +22,8 @@ export function useLinkDesign(initialLinkId: string) {
   // linkId가 변경되거나 초기 로드 시 저장된 데이터 불러오기
   useEffect(() => {
     const loadLinkData = async () => {
-      // linkId가 없거나 "-"인 경우는 새로 만드는 경우이므로 데이터 불러오기 스킵
-      if (!linkId || linkId === "-") {
+      // linkId가 없는 경우는 새로 만드는 경우이므로 데이터 불러오기 스킵
+      if (!linkId || linkId === "") {
         return;
       }
 
