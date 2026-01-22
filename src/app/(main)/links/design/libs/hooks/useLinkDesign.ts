@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { BlockType } from "../../_components/blocks/BlockSelectModal";
 import { ProfileValue } from "../../types/profile";
 import { BlockConfig } from "../../types/block";
@@ -6,6 +7,7 @@ import { getDefaultBlockConfig } from "../constants/block";
 import { reorderBlockConfigs } from "../utils/blockConfig";
 
 export function useLinkDesign(linkId: string) {
+  const router = useRouter();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedBlocks, setSelectedBlocks] = useState<BlockType[]>([]);
   const [blockConfigs, setBlockConfigs] = useState<Record<number, BlockConfig>>({});
@@ -58,8 +60,8 @@ export function useLinkDesign(linkId: string) {
       blocks: selectedBlocks,
       blockConfigs,
     });
-    // 예시: alert 또는 toast 메시지
     alert("저장되었습니다.");
+    router.push(`/links/${linkId}`);
   };
 
   return {
