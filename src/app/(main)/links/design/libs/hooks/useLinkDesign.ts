@@ -19,33 +19,96 @@ export function useLinkDesign(initialLinkId: string) {
   });
   const [isLoading, setIsLoading] = useState(false);
 
-  // linkId가 변경되거나 초기 로드 시 저장된 데이터 불러오기
+  // 초기 로드 시 저장된 데이터 불러오기
   useEffect(() => {
     const loadLinkData = async () => {
-      // linkId가 없는 경우는 새로 만드는 경우이므로 데이터 불러오기 스킵
-      if (!linkId || linkId === "") {
-        return;
-      }
-
       setIsLoading(true);
       try {
-        // TODO: 실제 API 엔드포인트로 변경
-        // const response = await fetch(`/api/links/${linkId}`);
-        // const data = await response.json();
-        // 
-        // if (response.ok && data) {
-        //   setProfile(data.profile || { name: "", bio: "", imageUrl: null });
-        //   setSelectedBlocks(data.blocks || []);
-        //   setBlockConfigs(data.blockConfigs || {});
-        // }
-        
-        // 임시: 로컬 스토리지에서 불러오기 (개발용)
-        const savedData = localStorage.getItem(`link_${linkId}`);
-        if (savedData) {
-          const parsed = JSON.parse(savedData);
-          setProfile(parsed.profile || { name: "", bio: "", imageUrl: null });
-          setSelectedBlocks(parsed.blocks || []);
-          setBlockConfigs(parsed.blockConfigs || {});
+        const response = await fetch("/api/page/me", {
+          credentials: "include",
+        });
+
+        if (!response.ok) {
+          // 인증 오류 등은 무시 (새로 만드는 경우)
+          if (response.status === 401) {
+            return;
+          }
+          throw new Error("데이터 불러오기 실패");
+        }
+
+        const data = await response.json();
+
+        // page가 없으면 새로 만드는 경우
+        if (!data.page) {
+          return;
+        }
+
+        // linkId 설정
+        if (data.page.handle) {
+          setLinkId(data.page.handle);
+        }
+
+        // profile 변환
+        if (data.profile) {
+          const profileValue: ProfileValue = {
+            name: data.profile.page_name || "",
+            bio: data.profile.bio || "",
+            imageUrl: data.profile.profile_image_url || null,
+          };
+
+          // social을 snsUrls로 변환
+          if (data.social && Array.isArray(data.social)) {
+            const snsUrls: ProfileValue["snsUrls"] = {};
+            data.social.forEach((item: any) => {
+              if (item.type && item.value && item.is_active) {
+                // DB의 type을 ProfileValue의 snsUrls 키로 매핑
+                const typeMap: Record<string, keyof NonNullable<ProfileValue["snsUrls"]>> = {
+                  blog: "blog",
+                  facebook: "facebook",
+                  instagram: "insta",
+                  tiktok: "ticktock",
+                  x: "x",
+                  youtube: "yotube",
+                  phone: "phone",
+                  email: "email",
+                  website: "homepage",
+                };
+                const mappedType = typeMap[item.type];
+                if (mappedType) {
+                  snsUrls[mappedType] = item.value;
+                }
+              }
+            });
+            if (Object.keys(snsUrls).length > 0) {
+              profileValue.snsUrls = snsUrls;
+            }
+          }
+
+          setProfile(profileValue);
+        }
+
+        // blocks 변환
+        if (data.blocks && Array.isArray(data.blocks)) {
+          const activeBlocks = data.blocks.filter((b: any) => b.is_active);
+          const blocksArray: BlockType[] = [];
+          const configs: Record<number, BlockConfig> = {};
+
+          activeBlocks.forEach((block: any, index: number) => {
+            blocksArray.push(block.type as BlockType);
+            // data는 JSONB이므로 BlockConfig로 파싱
+            if (block.data) {
+              try {
+                const config = typeof block.data === "string" ? JSON.parse(block.data) : block.data;
+                configs[index] = config as BlockConfig;
+              } catch {
+                // 파싱 실패 시 빈 객체
+                configs[index] = {};
+              }
+            }
+          });
+
+          setSelectedBlocks(blocksArray);
+          setBlockConfigs(configs);
         }
       } catch (error) {
         console.error("링크 데이터 불러오기 실패:", error);
@@ -55,7 +118,7 @@ export function useLinkDesign(initialLinkId: string) {
     };
 
     loadLinkData();
-  }, [linkId]);
+  }, []); // 초기 로드 시 한 번만 실행
 
   const handleDeleteBlock = (index: number) => {
     setSelectedBlocks((prev) => prev.filter((_, i) => i !== index));
@@ -127,7 +190,7 @@ export function useLinkDesign(initialLinkId: string) {
   const handleSave = async () => {
     try {
       setIsLoading(true);
-      
+
       // TODO: 실제 API 엔드포인트로 변경
       // const response = await fetch(`/api/links/${linkId}`, {
       //   method: "PUT", // 또는 POST
@@ -158,7 +221,7 @@ export function useLinkDesign(initialLinkId: string) {
       );
 
       alert("저장되었습니다.");
-      
+
       // 저장 후에도 현재 페이지에 머물기 (편집 페이지 유지)
       // router.push(`/links/${linkId}`); // 이 줄은 제거하거나 주석 처리
     } catch (error) {
