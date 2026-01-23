@@ -1,17 +1,12 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useParams } from "next/navigation";
 import LinkPageContent from "./_components/LinkPageContent";
 import { BlockType } from "../design/types/block";
 import { BlockConfig } from "../design/types/block";
 import { ProfileValue } from "../design/types/profile";
 import LinkPageSkeleton from "./_components/LinkPageSkeleton";
-
-type LinkPageProps = {
-    params: {
-        id: string;
-    };
-};
 
 type PageData = {
     page: {
@@ -49,11 +44,15 @@ async function fetchPageData(handle: string): Promise<PageData> {
     return response.json();
 }
 
-export default function LinkPage({ params }: LinkPageProps) {
+export default function LinkPage() {
+    const params = useParams();
+    const handle = params?.id as string;
+
     const { data, isLoading, error } = useQuery({
-        queryKey: ["page", params.id],
-        queryFn: () => fetchPageData(params.id),
+        queryKey: ["page", handle],
+        queryFn: () => fetchPageData(handle),
         staleTime: 5 * 60 * 1000, // 5분
+        enabled: !!handle, // handle이 있을 때만 쿼리 실행
     });
 
     // 데이터 변환
