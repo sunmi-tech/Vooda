@@ -257,22 +257,35 @@ export function useLinkDesign(initialLinkId: string) {
         });
       }
 
-      // blocks 변환 (type이 "text"인 경우만)
+      // blocks 변환 (모든 블록 타입)
       const blocksArray: Array<{
         type: string;
-        title: string;
-        content: string;
+        data: BlockConfig;
         sort_order: number;
         is_active: boolean;
+        // text 블록의 경우 호환성을 위해 title, content도 포함
+        title?: string;
+        content?: string;
       }> = [];
 
       selectedBlocks.forEach((blockType, index) => {
+        const config = blockConfigs[index] || {};
+        
+        // text 블록은 기존 API 형식 유지 (title, content)
         if (blockType === "text") {
-          const config = blockConfigs[index] || {};
           blocksArray.push({
             type: "text",
             title: config.heading || "",
             content: config.content || "",
+            data: config,
+            sort_order: index,
+            is_active: true,
+          });
+        } else {
+          // 다른 블록 타입은 data (JSONB)로 저장
+          blocksArray.push({
+            type: blockType,
+            data: config,
             sort_order: index,
             is_active: true,
           });

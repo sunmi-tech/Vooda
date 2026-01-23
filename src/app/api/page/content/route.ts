@@ -40,16 +40,32 @@ export async function PUT(req: Request) {
       is_active: x.is_active === false ? false : true,
     }));
 
-  // blocks (텍스트만)
+  // blocks (모든 블록 타입)
   const blocks = Array.isArray(body.blocks) ? body.blocks : [];
-  const blocksClean = blocks
-    .filter((b: any) => String(b.type) === "text")
-    .map((b: any) => ({
-      title: b.title == null ? "" : String(b.title),
-      content: String(b.content ?? "").trim(),
+  const blocksClean = blocks.map((b: any) => {
+    const baseBlock = {
+      type: String(b.type),
       sort_order: Number.isFinite(b.sort_order) ? Number(b.sort_order) : 0,
       is_active: b.is_active === false ? false : true,
-    }));
+    };
+
+    // text 블록은 기존 형식 유지 (title, content)
+    if (String(b.type) === "text") {
+      return {
+        ...baseBlock,
+        title: b.title == null ? "" : String(b.title),
+        content: String(b.content ?? "").trim(),
+        // data도 함께 저장 (호환성)
+        data: b.data || { heading: b.title || "", content: b.content || "" },
+      };
+    }
+
+    // 다른 블록 타입은 data (JSONB)로 저장
+    return {
+      ...baseBlock,
+      data: b.data || {},
+    };
+  });
 
   // RPC 호출(트랜잭션)
   const { error } = await supabaseAdmin.rpc("save_page_content", {
