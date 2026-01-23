@@ -9,6 +9,7 @@ import { reorderBlockConfigs } from "../utils/blockConfig";
 export function useLinkDesign(initialLinkId: string) {
   const router = useRouter();
   const [linkId, setLinkId] = useState(initialLinkId);
+  const [pageId, setPageId] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedBlocks, setSelectedBlocks] = useState<BlockType[]>([]);
   const [blockConfigs, setBlockConfigs] = useState<Record<number, BlockConfig>>({});
@@ -41,6 +42,11 @@ export function useLinkDesign(initialLinkId: string) {
         // page가 없으면 새로 만드는 경우
         if (!data.page) {
           return;
+        }
+
+        // pageId 저장
+        if (data.page.id) {
+          setPageId(data.page.id);
         }
 
         // linkId 설정
@@ -191,42 +197,123 @@ export function useLinkDesign(initialLinkId: string) {
     try {
       setIsLoading(true);
 
-      // TODO: 실제 API 엔드포인트로 변경
-      // const response = await fetch(`/api/links/${linkId}`, {
-      //   method: "PUT", // 또는 POST
-      //   headers: {
-      //     "Content-Type": "application/json",
-      //   },
-      //   body: JSON.stringify({
-      //     linkId,
-      //     profile,
-      //     blocks: selectedBlocks,
-      //     blockConfigs,
-      //   }),
-      // });
-      // 
-      // if (!response.ok) {
-      //   throw new Error("저장 실패");
-      // }
+      // pageId가 없으면 먼저 가져오기
+      let currentPageId = pageId;
+      if (!currentPageId) {
+        const meResponse = await fetch("/api/page/me", {
+          credentials: "include",
+        });
+        if (!meResponse.ok) {
+          throw new Error("페이지 정보를 가져올 수 없습니다.");
+        }
+        const meData = await meResponse.json();
+        if (!meData.page?.id) {
+          throw new Error("페이지가 생성되지 않았습니다. 먼저 URL을 설정해주세요.");
+        }
+        currentPageId = meData.page.id;
+        setPageId(currentPageId);
+      }
 
-      // 임시: 로컬 스토리지에 저장 (개발용)
-      localStorage.setItem(
-        `link_${linkId}`,
-        JSON.stringify({
-          linkId,
-          profile,
-          blocks: selectedBlocks,
-          blockConfigs,
-        })
-      );
+      // profile 변환
+      const profileData = {
+        page_name: profile.name || "",
+        bio: profile.bio || null,
+        profile_image_url: profile.imageUrl || null,
+      };
+
+      // social 변환 (snsUrls -> social 배열)
+      const socialArray: Array<{
+        type: string;
+        value: string;
+        label: string | null;
+        sort_order: number;
+        is_active: boolean;
+      }> = [];
+
+      if (profile.snsUrls) {
+        // 프론트엔드 key -> DB type 매핑
+        const typeMap: Record<string, string> = {
+          blog: "blog",
+          facebook: "facebook",
+          insta: "instagram",
+          ticktock: "tiktok",
+          x: "x",
+          yotube: "youtube",
+          phone: "phone",
+          email: "email",
+          homepage: "website",
+        };
+
+        Object.entries(profile.snsUrls).forEach(([key, url], index) => {
+          if (url && typeMap[key]) {
+            socialArray.push({
+              type: typeMap[key],
+              value: url,
+              label: null,
+              sort_order: index,
+              is_active: true,
+            });
+          }
+        });
+      }
+
+      // blocks 변환 (type이 "text"인 경우만)
+      const blocksArray: Array<{
+        type: string;
+        title: string;
+        content: string;
+        sort_order: number;
+        is_active: boolean;
+      }> = [];
+
+      selectedBlocks.forEach((blockType, index) => {
+        if (blockType === "text") {
+          const config = blockConfigs[index] || {};
+          blocksArray.push({
+            type: "text",
+            title: config.heading || "",
+            content: config.content || "",
+            sort_order: index,
+            is_active: true,
+          });
+        }
+      });
+
+      // API 호출
+      const response = await fetch("/api/page/content", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({
+          pageId: currentPageId,
+          profile: profileData,
+          social: socialArray,
+          blocks: blocksArray,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        const errorMessage = errorData.error || "저장 실패";
+
+        if (response.status === 400 && errorMessage === "PAGE_NAME_REQUIRED") {
+          throw new Error("페이지명을 입력해주세요.");
+        } else if (response.status === 401) {
+          throw new Error("로그인이 필요합니다.");
+        } else if (response.status === 403) {
+          throw new Error("권한이 없습니다.");
+        } else {
+          throw new Error(errorMessage);
+        }
+      }
 
       alert("저장되었습니다.");
-
-      // 저장 후에도 현재 페이지에 머물기 (편집 페이지 유지)
-      // router.push(`/links/${linkId}`); // 이 줄은 제거하거나 주석 처리
     } catch (error) {
       console.error("저장 실패:", error);
-      alert("저장 중 오류가 발생했습니다.");
+      const errorMessage = error instanceof Error ? error.message : "저장 중 오류가 발생했습니다.";
+      alert(errorMessage);
     } finally {
       setIsLoading(false);
     }

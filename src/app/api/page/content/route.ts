@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/libs/auth-options";
+import { getToken } from "next-auth/jwt";
 import { supabaseAdmin } from "@/libs/supabase-admin";
 
 const SOCIAL_ALLOWED = new Set([
@@ -12,8 +11,12 @@ function isUuid(v: unknown) {
 }
 
 export async function PUT(req: Request) {
-  const session = await getServerSession(authOptions);
-  const userId = session?.user?.id;
+  const token = await getToken({
+    req: req as any,
+    secret: process.env.NEXTAUTH_SECRET,
+  });
+
+  const userId = (token as any)?.userId as string | undefined;
   if (!isUuid(userId)) return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
 
   const body = await req.json().catch(() => ({}));

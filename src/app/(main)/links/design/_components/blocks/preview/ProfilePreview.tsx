@@ -31,11 +31,9 @@ export default function ProfilePreview({ profile }: ProfilePreviewProps) {
             <p className="text-sm font-semibold text-slate-900">
               {profile.name || "페이지명"}
             </p>
-            {profile.bio && (
-              <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">
-                {profile.bio}
-              </p>
-            )}
+            <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">
+              {profile.bio || "소개글을 입력하세요"}
+            </p>
           </div>
         </div>
         {/* SNS 아이콘들 */}
@@ -47,7 +45,7 @@ export default function ProfilePreview({ profile }: ProfilePreviewProps) {
                 (p) => p.key === platformKey
               );
               if (!platform) return null;
-              
+
               const handleClick = () => {
                 if (platformKey === "phone") {
                   window.open(`tel:${url}`, "_self");
