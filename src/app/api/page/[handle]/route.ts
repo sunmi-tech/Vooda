@@ -3,9 +3,9 @@ import { supabaseAdmin } from "@/libs/supabase-admin";
 
 export async function GET(
   req: Request,
-  { params }: { params: { handle: string } }
+  { params }: { params: Promise<{ handle: string }> }
 ) {
-  const handle = params.handle;
+  const { handle } = await params;
 
   if (!handle) {
     return NextResponse.json({ error: "HANDLE_REQUIRED" }, { status: 400 });
