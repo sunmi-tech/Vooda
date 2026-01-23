@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import LinkPageContent from "./_components/LinkPageContent";
 import { BlockType } from "../design/types/block";
 import { BlockConfig } from "../design/types/block";
@@ -13,47 +13,131 @@ type LinkPageProps = {
     };
 };
 
+type PageData = {
+    page: {
+        id: string;
+        handle: string;
+        is_published: boolean;
+    };
+    profile: {
+        page_name: string;
+        bio: string | null;
+        profile_image_url: string | null;
+    } | null;
+    social: Array<{
+        type: string;
+        value: string;
+        label: string | null;
+        sort_order: number;
+    }>;
+    blocks: Array<{
+        id: string;
+        type: string;
+        data: BlockConfig | null;
+        sort_order: number;
+    }>;
+};
+
+async function fetchPageData(handle: string): Promise<PageData> {
+    const response = await fetch(`/api/page/${handle}`);
+    if (!response.ok) {
+        if (response.status === 404) {
+            throw new Error("페이지를 찾을 수 없습니다.");
+        }
+        throw new Error("페이지 데이터를 불러오는데 실패했습니다.");
+    }
+    return response.json();
+}
+
 export default function LinkPage({ params }: LinkPageProps) {
-    const [profile, setProfile] = useState<ProfileValue | null>(null);
-    const [blocks, setBlocks] = useState<BlockType[]>([]);
-    const [blockConfigs, setBlockConfigs] = useState<Record<number, BlockConfig>>({});
-    const [isLoading, setIsLoading] = useState(true);
+    const { data, isLoading, error } = useQuery({
+        queryKey: ["page", params.id],
+        queryFn: () => fetchPageData(params.id),
+        staleTime: 5 * 60 * 1000, // 5분
+    });
 
-    useEffect(() => {
-        const loadLinkData = async () => {
-            setIsLoading(true);
-            try {
-                // TODO: 실제 API 엔드포인트로 변경
-                // const response = await fetch(`/api/links/${params.id}`);
-                // const data = await response.json();
-                // 
-                // if (response.ok && data) {
-                //   setProfile(data.profile || null);
-                //   setBlocks(data.blocks || []);
-                //   setBlockConfigs(data.blockConfigs || {});
-                // }
+    // 데이터 변환
+    let profile: ProfileValue | undefined = undefined;
+    let blocks: BlockType[] = [];
+    let blockConfigs: Record<number, BlockConfig> = {};
 
-                // 임시: 로컬 스토리지에서 불러오기 (개발용)
-                const savedData = localStorage.getItem(`link_${params.id}`);
-                if (savedData) {
-                    const parsed = JSON.parse(savedData);
-                    setProfile(parsed.profile || null);
-                    setBlocks(parsed.blocks || []);
-                    setBlockConfigs(parsed.blockConfigs || {});
+    if (data) {
+        // profile 변환
+        if (data.profile) {
+            profile = {
+                name: data.profile.page_name || "",
+                bio: data.profile.bio || "",
+                imageUrl: data.profile.profile_image_url || null,
+            };
+
+            // social을 snsUrls로 변환
+            if (data.social && Array.isArray(data.social)) {
+                const snsUrls: ProfileValue["snsUrls"] = {};
+                data.social.forEach((item) => {
+                    if (item.type && item.value) {
+                        // DB의 type을 ProfileValue의 snsUrls 키로 매핑
+                        const typeMap: Record<string, keyof NonNullable<ProfileValue["snsUrls"]>> = {
+                            blog: "blog",
+                            facebook: "facebook",
+                            instagram: "insta",
+                            tiktok: "ticktock",
+                            x: "x",
+                            youtube: "yotube",
+                            phone: "phone",
+                            email: "email",
+                            website: "homepage",
+                        };
+                        const mappedType = typeMap[item.type];
+                        if (mappedType) {
+                            snsUrls[mappedType] = item.value;
+                        }
+                    }
+                });
+                if (Object.keys(snsUrls).length > 0) {
+                    profile.snsUrls = snsUrls;
                 }
-            } catch (error) {
-                console.error("링크 데이터 불러오기 실패:", error);
-            } finally {
-                setIsLoading(false);
             }
-        };
+        }
 
-        loadLinkData();
-    }, [params.id]);
+        // blocks 변환
+        if (data.blocks && Array.isArray(data.blocks)) {
+            const activeBlocks = data.blocks;
+            const blocksArray: BlockType[] = [];
+            const configs: Record<number, BlockConfig> = {};
+
+            activeBlocks.forEach((block, index) => {
+                blocksArray.push(block.type as BlockType);
+                // data는 JSONB이므로 BlockConfig로 파싱
+                if (block.data) {
+                    try {
+                        const config = typeof block.data === "string" ? JSON.parse(block.data) : block.data;
+                        configs[index] = config as BlockConfig;
+                    } catch {
+                        // 파싱 실패 시 빈 객체
+                        configs[index] = {};
+                    }
+                }
+            });
+
+            blocks = blocksArray;
+            blockConfigs = configs;
+        }
+    }
 
     if (isLoading) {
+        return <LinkPageSkeleton />;
+    }
+
+    if (error) {
         return (
-            <LinkPageSkeleton />
+            <div className="min-h-screen bg-white flex items-center justify-center">
+                <div className="text-center">
+                    <p className="text-slate-600 mb-2">페이지를 불러올 수 없습니다.</p>
+                    <p className="text-sm text-slate-400">
+                        {error instanceof Error ? error.message : "알 수 없는 오류가 발생했습니다."}
+                    </p>
+                </div>
+            </div>
         );
     }
 
@@ -61,7 +145,7 @@ export default function LinkPage({ params }: LinkPageProps) {
         <div className="min-h-screen bg-white flex items-center justify-center py-8">
             <LinkPageContent
                 blocks={blocks}
-                profile={profile || undefined}
+                profile={profile}
                 blockConfigs={blockConfigs}
             />
         </div>
