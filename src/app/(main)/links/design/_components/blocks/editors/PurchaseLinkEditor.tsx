@@ -49,6 +49,9 @@ export default function PurchaseLinkEditor({
     }
   };
 
+  // 표시할 아이템 개수: 최소 1개
+  const displayCount = Math.max(items.length, 1);
+
   return (
     <div className="space-y-4">
       {/* 구매 링크 아이템 그리드 (최대 2개) */}
@@ -67,8 +70,8 @@ export default function PurchaseLinkEditor({
             </button>
           )}
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          {Array.from({ length: maxItems }).map((_, index) => {
+        <div className={`grid gap-3 ${displayCount === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+          {Array.from({ length: displayCount }).map((_, index) => {
             const item = items[index];
             return (
               <div
@@ -78,7 +81,7 @@ export default function PurchaseLinkEditor({
                 {/* 이미지 업로드 */}
                 <div>
                   {item?.imageUrl ? (
-                    <div className="relative w-full aspect-square rounded-lg overflow-hidden border border-slate-200 group">
+                    <div className="relative w-full aspect-square max-h-[120px] rounded-lg overflow-hidden border border-slate-200 group">
                       <img
                         src={item.imageUrl}
                         alt={`구매 링크 ${index + 1}`}
@@ -107,7 +110,7 @@ export default function PurchaseLinkEditor({
                       </button>
                     </div>
                   ) : (
-                    <label className="flex cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-white aspect-square hover:border-slate-400 transition-colors">
+                    <label className="flex cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-white aspect-square max-h-[120px] hover:border-slate-400 transition-colors">
                       <input
                         type="file"
                         accept="image/*"

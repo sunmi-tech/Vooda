@@ -32,7 +32,7 @@ export default function EventBannerPreview({ config }: EventBannerPreviewProps) 
         )}
 
         {/* 콘텐츠 */}
-        <div className="absolute bottom-0 left-0 right-0 p-4 space-y-2">
+        <div className="absolute bottom-0 left-0 right-0 p-4 space-y-1">
           {/* 뱃지들 */}
           {eventBadges.length > 0 && (
             <div className="flex flex-wrap gap-2">
@@ -57,7 +57,7 @@ export default function EventBannerPreview({ config }: EventBannerPreviewProps) 
 
           {/* 설명 */}
           {eventDescription && (
-            <p className="text-white/90 text-sm drop-shadow line-clamp-2">
+            <p className="text-white/90 text-sm drop-shadow line-clamp-2 mt-0.5">
               {eventDescription}
             </p>
           )}
