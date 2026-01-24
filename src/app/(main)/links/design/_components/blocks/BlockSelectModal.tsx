@@ -1,6 +1,7 @@
 "use client";
 
 import { X, LucideIcon } from "lucide-react";
+import Image from "next/image";
 import { BLOCK_CATEGORIES } from "@/app/(main)/links/design/libs/constants/blockCategory";
 import { BlockColor, BlockType } from "@/app/(main)/links/design/types/block";
 
@@ -11,7 +12,7 @@ export interface BlockItem {
   id: BlockType;
   title: string;
   desc: string;
-  icon: LucideIcon;
+  icon: LucideIcon | string; // LucideIcon 또는 이미지 경로
   color: BlockColor;
 }
 
@@ -108,19 +109,8 @@ function BlockItem({
   block: BlockItem;
   onSelect: () => void;
 }) {
-  const colorMap: Record<BlockColor, string> = {
-    blue: "bg-blue-50 text-blue-600",
-    orange: "bg-orange-50 text-orange-600",
-    slate: "bg-slate-50 text-slate-600",
-    purple: "bg-purple-50 text-purple-600",
-    emerald: "bg-emerald-50 text-emerald-600",
-    red: "bg-red-50 text-red-600",
-    gray: "bg-gray-50 text-gray-600",
-    indigo: "bg-indigo-50 text-indigo-600",
-    amber: "bg-amber-50 text-amber-600",
-  };
-
-  const IconComponent = block.icon;
+  const isImageIcon = typeof block.icon === "string";
+  const IconComponent = !isImageIcon ? block.icon : null;
 
   return (
     <button
@@ -131,12 +121,18 @@ function BlockItem({
         hover:border-slate-300 hover:bg-slate-50
       "
     >
-      <div
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
-          colorMap[block.color]
-        }`}
-      >
-        <IconComponent className="h-4 w-4" />
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gray-50 text-gray-600">
+        {isImageIcon ? (
+          <Image
+            src={block.icon as string}
+            alt={block.title}
+            width={16}
+            height={16}
+            className="h-6 w-6"
+          />
+        ) : IconComponent ? (
+          <IconComponent className="h-4 w-4" />
+        ) : null}
       </div>
 
       <div className="min-w-0 flex-1">
