@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import dynamic from "next/dynamic";
 
 // ApexCharts는 클라이언트 사이드에서만 동작하므로 dynamic import 사용
@@ -12,7 +12,7 @@ export default function AnalyticsChart() {
   const [period, setPeriod] = useState<PeriodType>("daily");
 
   // 샘플 데이터 (실제로는 API에서 가져와야 함)
-  const getSampleData = () => {
+  const chartData = useMemo(() => {
     const now = new Date();
     const data: { date: string; visitors: number; clicks: number }[] = [];
 
@@ -41,13 +41,11 @@ export default function AnalyticsChart() {
     }
 
     return data;
-  };
-
-  const chartData = getSampleData();
+  }, [period]);
 
   const chartOptions = {
     chart: {
-      type: "line",
+      type: "line" as const,
       height: 350,
       toolbar: {
         show: false,
