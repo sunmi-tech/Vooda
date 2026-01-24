@@ -13,8 +13,8 @@ export const dynamic = 'force-dynamic';
 export default function LinkDesignPage() {
   return (
     <>
-      {/* <Test /> */}
-      <LinkDesignPageClient />
+      <Test />
+      {/* <LinkDesignPageClient /> */}
     </>
   );
 }
