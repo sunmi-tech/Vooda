@@ -11,7 +11,7 @@ export default function SearchPreview() {
     if (!searchQuery.trim()) return;
 
     // 페이지 내 모든 검색 가능한 요소 찾기
-    const searchableElements = document.querySelectorAll(
+    const searchableElements = document.querySelectorAll<HTMLElement>(
       '[data-searchable="true"]'
     );
 
@@ -22,14 +22,14 @@ export default function SearchPreview() {
     searchableElements.forEach((element) => {
       const text = element.textContent?.toLowerCase() || "";
       if (text.includes(query)) {
-        if (!foundElement && element instanceof HTMLElement) {
+        if (!foundElement) {
           foundElement = element;
         }
       }
     });
 
     // 찾은 요소로 스크롤
-    if (foundElement) {
+    if (foundElement instanceof HTMLElement) {
       foundElement.scrollIntoView({
         behavior: "smooth",
         block: "start",
@@ -37,7 +37,9 @@ export default function SearchPreview() {
       // 하이라이트 효과 (선택사항)
       foundElement.classList.add("ring-2", "ring-blue-400", "ring-offset-2");
       setTimeout(() => {
-        foundElement?.classList.remove("ring-2", "ring-blue-400", "ring-offset-2");
+        if (foundElement instanceof HTMLElement) {
+          foundElement.classList.remove("ring-2", "ring-blue-400", "ring-offset-2");
+        }
       }, 2000);
     }
   };
