@@ -13,7 +13,7 @@ export default function ProfilePreview({ profile }: ProfilePreviewProps) {
       <div className="px-4 py-4">
         <div className="flex items-start gap-3">
           {profile.imageUrl ? (
-            <div className="relative w-12 h-12 overflow-hidden rounded-md border border-slate-200 bg-slate-100 shrink-0">
+            <div className="relative w-16 h-16 overflow-hidden rounded-md border border-slate-200 bg-slate-100 shrink-0">
               <Image
                 src={profile.imageUrl}
                 alt="profile"
@@ -27,11 +27,11 @@ export default function ProfilePreview({ profile }: ProfilePreviewProps) {
               <User className="h-6 w-6 text-slate-600" />
             </div>
           )}
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-slate-900">
+          <div className="min-w-0 flex-1 mt-1">
+            <p className="text-base font-semibold text-slate-900">
               {profile.name || "페이지명"}
             </p>
-            <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">
+            <p className="text-sm text-slate-600 leading-relaxed">
               {profile.bio || "소개글을 입력하세요"}
             </p>
           </div>
@@ -63,13 +63,13 @@ export default function ProfilePreview({ profile }: ProfilePreviewProps) {
                   className="h-6 w-6 hover:opacity-70 transition-opacity flex items-center justify-center shrink-0"
                 >
                   {platform.isPhone ? (
-                    <Phone className="h-3 w-3 text-slate-600" />
+                    <Phone className="h-5 w-5 text-slate-600" />
                   ) : platform.isEmail ? (
-                    <Mail className="h-3 w-3 text-slate-600" />
+                    <Mail className="h-5 w-5 text-slate-600" />
                   ) : platform.isHomepage ? (
-                    <Globe className="h-3 w-3 text-slate-600" />
+                    <Globe className="h-5 w-5 text-slate-600" />
                   ) : platform.icon ? (
-                    <div className="relative h-3 w-3">
+                    <div className="relative h-5 w-5">
                       <Image
                         src={platform.icon}
                         alt={platform.label}

@@ -55,7 +55,7 @@ export default function LinkPageContent({
         return <SchedulePreview config={config} />;
       default:
         return (
-          <div className="p-4">
+          <div className="p-2">
             <div className="h-12 bg-slate-100 rounded-lg flex items-center justify-center">
               <span className="text-slate-500 text-xs">{blockId}</span>
             </div>
