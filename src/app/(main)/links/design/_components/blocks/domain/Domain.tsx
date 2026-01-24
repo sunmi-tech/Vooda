@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { ExternalLink, Copy, Link2, Settings, Check, X, Loader2 } from "lucide-react";
 import ActionButton from "../../ui/ActionButton";
-import { getLinkUrl, BASE_DOMAIN } from "../../../libs/constants/domain";
+import { BASE_DOMAIN } from "../../../libs/constants/domain";
 
 type DomainProps = {
   linkId: string;
@@ -37,12 +37,25 @@ const getErrorMessage = (error: string): string => {
   return errorMap[error] || "링크 ID 변경에 실패했습니다";
 };
 
+// 클라이언트 사이드에서 현재 origin 사용 (개발 환경에서는 localhost)
+const getLinkUrl = (linkId: string): string => {
+  if (typeof window !== "undefined") {
+    return `${window.location.origin}/links/${linkId}`;
+  }
+  return `${BASE_DOMAIN}/links/${linkId}`;
+};
+
 export default function Domain({ linkId, onLinkIdChange }: DomainProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState(linkId);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const hasValidLinkId = linkId && linkId !== "";
   const domain = hasValidLinkId ? getLinkUrl(linkId) : "";
+  
+  // 표시용 base domain (현재 origin 사용)
+  const displayBaseDomain = typeof window !== "undefined" 
+    ? window.location.origin 
+    : BASE_DOMAIN;
 
   // linkId가 변경되면 editValue도 업데이트
   useEffect(() => {
@@ -136,7 +149,7 @@ export default function Domain({ linkId, onLinkIdChange }: DomainProps) {
           <div className="flex flex-col gap-2 min-w-0 flex-1">
             <div className="flex items-center gap-2 min-w-0">
               <span className="text-sm font-medium text-slate-600 shrink-0">
-                {BASE_DOMAIN}/links/
+                {displayBaseDomain}/links/
               </span>
               <input
                 type="text"
