@@ -32,7 +32,7 @@ export default function LinkPreview({ config }: LinkPreviewProps) {
   if (linkUrl) {
     const normalizedUrl = normalizeUrl(linkUrl);
     return (
-      <div className="p-4">
+      <div className="px-4 py-2">
         <a
           href={normalizedUrl}
           target="_blank"
@@ -52,7 +52,7 @@ export default function LinkPreview({ config }: LinkPreviewProps) {
   }
 
   return (
-    <div className="p-4">
+    <div className="px-4 py-2">
       {buttonContent}
     </div>
   );

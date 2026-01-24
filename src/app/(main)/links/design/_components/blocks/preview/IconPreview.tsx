@@ -1,6 +1,6 @@
 export default function IconPreview() {
   return (
-    <div className="p-4">
+    <div className="px-4 py-2">
       <div className="flex gap-3 justify-center">
         {[1, 2, 3, 4].map((i) => (
           <div

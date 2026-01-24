@@ -11,7 +11,7 @@ export default function SchedulePreview({ config }: SchedulePreviewProps) {
 
   if (scheduleItems.length === 0) {
     return (
-      <div className="p-4">
+      <div className="px-4 py-2">
         <div className="text-center text-slate-400 text-sm">
           일정을 추가해주세요
         </div>
@@ -55,7 +55,7 @@ export default function SchedulePreview({ config }: SchedulePreviewProps) {
   const nearestFutureIndex = findNearestFutureItem();
 
   return (
-    <div className="p-4">
+    <div className="px-4 py-2">
       <div className="relative">
         {/* 타임라인 */}
         {scheduleItems.map((item, index) => {

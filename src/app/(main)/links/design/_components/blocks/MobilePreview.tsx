@@ -55,7 +55,7 @@ export default function MobilePreview({
         return <SchedulePreview config={config} />;
       default:
         return (
-          <div className="p-4">
+          <div className="px-4 py-2">
             <div className="h-12 bg-slate-100 rounded-lg flex items-center justify-center">
               <span className="text-slate-500 text-xs">{blockId}</span>
             </div>

@@ -12,7 +12,7 @@ export default function EventBannerPreview({ config }: EventBannerPreviewProps) 
   const eventBadges = config?.badges || [];
 
   return (
-    <div className="p-4">
+    <div className="px-4 py-2">
       <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-slate-200">
         {/* 이미지 */}
         {eventImageUrl ? (

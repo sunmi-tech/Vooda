@@ -10,7 +10,7 @@ export default function PurchaseLinkPreview({ config }: PurchaseLinkPreviewProps
 
   if (purchaseItems.length === 0) {
     return (
-      <div className="p-4">
+      <div className="px-4 py-2">
         <div className="w-full aspect-video bg-gradient-to-br from-orange-100 to-orange-200 flex items-center justify-center rounded-lg border border-slate-200">
           <span className="text-orange-600 text-xs font-medium">구매 링크 아이템을 추가하세요</span>
         </div>
@@ -19,7 +19,7 @@ export default function PurchaseLinkPreview({ config }: PurchaseLinkPreviewProps
   }
 
   return (
-    <div className="p-4">
+    <div className="px-4 py-2">
       <div className="flex gap-3">
         {purchaseItems.map((item, index) => {
           const itemContent = (
