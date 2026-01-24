@@ -16,13 +16,13 @@ export default function SearchPreview() {
     );
 
     // 검색어와 일치하는 요소 찾기
-    let foundElement: Element | null = null;
+    let foundElement: HTMLElement | null = null;
     const query = searchQuery.toLowerCase().trim();
 
     searchableElements.forEach((element) => {
       const text = element.textContent?.toLowerCase() || "";
       if (text.includes(query)) {
-        if (!foundElement) {
+        if (!foundElement && element instanceof HTMLElement) {
           foundElement = element;
         }
       }
