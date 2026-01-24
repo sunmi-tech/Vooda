@@ -1,8 +1,10 @@
+import SummaryCard from "./_components/SummaryCard";
+
 export default function LinksManagePage() {
   return (
     <>
-      <div className="flex flex-col items-center justify-center h-screen">
-        <h1 className="text-2xl font-bold">페이지 준비중입니다.</h1>
+      <div className="max-w-[1000px] mx-auto mt-6">
+        <SummaryCard />
       </div>
     </>
   );
