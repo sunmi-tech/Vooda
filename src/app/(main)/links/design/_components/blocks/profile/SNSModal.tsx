@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { SNSPlatform } from "@/app/(main)/links/design/types/profile";
 import { SNS_PLATFORMS } from "@/app/(main)/links/design/libs/constants/profile";
 import SNSIcon from "./SNSIcon";
+import { normalizeUrl } from "@/utils/normalizeUrl";
 
 type SNSModalProps = {
   existingPlatforms: SNSPlatform[];
@@ -26,15 +27,6 @@ export default function SNSModal({
     (p) => !existingPlatforms.includes(p.key)
   );
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (selectedPlatform && url.trim()) {
-      onAdd(selectedPlatform, url.trim());
-      setSelectedPlatform(null);
-      setUrl("");
-    }
-  };
-
   const getInputLabel = (platform: SNSPlatform): string => {
     if (platform === "phone") return "전화번호";
     if (platform === "email") return "이메일";
@@ -45,13 +37,24 @@ export default function SNSModal({
   const getInputType = (platform: SNSPlatform): string => {
     if (platform === "phone") return "tel";
     if (platform === "email") return "email";
-    return "url";
+    // URL은 text로 설정하여 브라우저 검증 비활성화 (https:// 자동 추가를 위해)
+    return "text";
   };
 
   const getPlaceholder = (platform: SNSPlatform): string => {
-    if (platform === "phone") return "010-1234-5678";
-    if (platform === "email") return "example@email.com";
-    return "https://...";
+    if (platform === "phone") return "전화번호 입력";
+    if (platform === "email") return "이메일 입력";
+    return "URL 입력";
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (selectedPlatform && url.trim()) {
+      const normalizedUrl = normalizeUrl(url, selectedPlatform);
+      onAdd(selectedPlatform, normalizedUrl);
+      setSelectedPlatform(null);
+      setUrl("");
+    }
   };
 
   return (
@@ -73,7 +76,7 @@ export default function SNSModal({
         </div>
 
         {/* body */}
-        <form onSubmit={handleSubmit} className="px-5 pb-5 space-y-4">
+        <form onSubmit={handleSubmit} className="px-5 pb-5 space-y-4" noValidate>
           {/* SNS 플랫폼 선택 */}
           <div>
             <label className="mb-2 block text-xs font-medium text-slate-600">

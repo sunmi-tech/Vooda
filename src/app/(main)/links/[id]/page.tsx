@@ -110,7 +110,17 @@ export default function LinkPage() {
                 if (block.data) {
                     try {
                         const config = typeof block.data === "string" ? JSON.parse(block.data) : block.data;
-                        configs[index] = config as BlockConfig;
+                        
+                        // 텍스트 블록의 경우 title을 heading으로 변환 (호환성)
+                        if (block.type === "text") {
+                            configs[index] = {
+                                ...config,
+                                heading: config.heading || config.title || "",
+                                content: config.content || "",
+                            } as BlockConfig;
+                        } else {
+                            configs[index] = config as BlockConfig;
+                        }
                     } catch {
                         // 파싱 실패 시 빈 객체
                         configs[index] = {};

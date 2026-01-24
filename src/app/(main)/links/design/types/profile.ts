@@ -3,10 +3,10 @@ export type ProfileValue = {
     bio?: string;
     imageUrl?: string | null;
     email?: string;
-    snsUrls?: Partial<Record<"blog" | "facebook" | "insta" | "ticktock" | "x" | "yotube" | "phone" | "email" | "homepage", string>>;
+    snsUrls?: Partial<Record<"blog" | "facebook" | "insta" | "ticktock" | "x" | "yotube" | "thread" | "phone" | "email" | "homepage", string>>;
 };
 
-export type SNSPlatform = "blog" | "facebook" | "insta" | "ticktock" | "x" | "yotube" | "phone" | "email" | "homepage";
+export type SNSPlatform = "blog" | "facebook" | "insta" | "ticktock" | "x" | "yotube" | "thread" | "phone" | "email" | "homepage";
 
 export type ProfileProps = {
     value: ProfileValue;

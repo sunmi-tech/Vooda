@@ -3,7 +3,7 @@ import { getToken } from "next-auth/jwt";
 import { supabaseAdmin } from "@/libs/supabase-admin";
 
 const SOCIAL_ALLOWED = new Set([
-  "blog","facebook","instagram","tiktok","x","youtube","phone","email","website"
+  "blog", "facebook", "instagram", "tiktok", "x", "youtube", "phone", "email", "website"
 ]);
 
 function isUuid(v: unknown) {

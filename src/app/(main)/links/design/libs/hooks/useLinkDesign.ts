@@ -270,7 +270,7 @@ export function useLinkDesign(initialLinkId: string) {
 
       selectedBlocks.forEach((blockType, index) => {
         const config = blockConfigs[index] || {};
-        
+
         // text 블록은 기존 API 형식 유지 (title, content)
         if (blockType === "text") {
           blocksArray.push({

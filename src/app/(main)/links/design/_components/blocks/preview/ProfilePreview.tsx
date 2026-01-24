@@ -63,13 +63,13 @@ export default function ProfilePreview({ profile }: ProfilePreviewProps) {
                   className="h-6 w-6 hover:opacity-70 transition-opacity flex items-center justify-center shrink-0"
                 >
                   {platform.isPhone ? (
-                    <Phone className="h-4 w-4 text-slate-600" />
+                    <Phone className="h-4 w-4 text-black" />
                   ) : platform.isEmail ? (
-                    <Mail className="h-4 w-4 text-slate-600" />
+                    <Mail className="h-4 w-4 text-black" />
                   ) : platform.isHomepage ? (
-                    <Globe className="h-4 w-4 text-slate-600" />
+                    <Globe className="h-4 w-4 text-black" />
                   ) : platform.icon ? (
-                    <div className="relative h-4 w-4">
+                    <div className="relative h-5 w-5">
                       <Image
                         src={platform.icon}
                         alt={platform.label}
