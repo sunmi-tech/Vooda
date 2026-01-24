@@ -85,3 +85,48 @@ export async function GET(req: Request) {
         blocks: blocks ?? [],
     });
 }
+
+export async function DELETE(req: Request) {
+    const token = await getToken({
+        req: req as any,
+        secret: process.env.NEXTAUTH_SECRET,
+    });
+
+    const userId = (token as any)?.userId as string | undefined;
+    if (!isUuid(userId)) {
+        return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+    }
+
+    // 1) 내 page 1개 조회 (현재 1개만 쓰는 전제)
+    const { data: page, error: pageErr } = await supabaseAdmin
+        .from("pages")
+        .select("id")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+
+    if (pageErr) {
+        return NextResponse.json({ error: pageErr.message }, { status: 500 });
+    }
+
+    // page가 없으면 삭제할 것이 없음
+    if (!page) {
+        return NextResponse.json({ error: "PAGE_NOT_FOUND" }, { status: 404 });
+    }
+
+    const pageId = page.id;
+
+    // 2) pages 테이블에서 삭제 (CASCADE로 관련 데이터도 함께 삭제됨)
+    const { error: deleteErr } = await supabaseAdmin
+        .from("pages")
+        .delete()
+        .eq("id", pageId)
+        .eq("user_id", userId); // 본인 것만 삭제 가능하도록 확인
+
+    if (deleteErr) {
+        return NextResponse.json({ error: deleteErr.message }, { status: 500 });
+    }
+
+    return NextResponse.json({ ok: true });
+}

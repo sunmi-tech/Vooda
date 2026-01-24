@@ -336,6 +336,54 @@ export function useLinkDesign(initialLinkId: string) {
     setLinkId(newLinkId);
   };
 
+  const handleDelete = async () => {
+    if (!confirm("정말로 이 링크를 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.")) {
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+
+      const response = await fetch("/api/page/me", {
+        method: "DELETE",
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        const errorMessage = errorData.error || "삭제 실패";
+
+        if (response.status === 401) {
+          throw new Error("로그인이 필요합니다.");
+        } else if (response.status === 404) {
+          throw new Error("삭제할 링크를 찾을 수 없습니다.");
+        } else {
+          throw new Error(errorMessage);
+        }
+      }
+
+      // 삭제 성공 후 초기화 및 리다이렉트
+      setSelectedBlocks([]);
+      setBlockConfigs({});
+      setProfile({
+        name: "",
+        bio: "",
+        imageUrl: null,
+      });
+      setPageId(null);
+      setLinkId("");
+
+      alert("링크가 삭제되었습니다.");
+      router.push("/links/design");
+    } catch (error) {
+      console.error("삭제 실패:", error);
+      const errorMessage = error instanceof Error ? error.message : "삭제 중 오류가 발생했습니다.";
+      alert(errorMessage);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return {
     linkId,
     setLinkId: handleLinkIdChange,
@@ -351,6 +399,7 @@ export function useLinkDesign(initialLinkId: string) {
     handleBlockConfigChange,
     handleReorderBlocks,
     handleSave,
+    handleDelete,
     openBlockModal,
     closeBlockModal,
   };

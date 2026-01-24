@@ -6,7 +6,7 @@ type ResetButtonProps = {
 
 export default function ResetButton({ onClick }: ResetButtonProps) {
   return (
-    <div className="absolute top-6 right-6 z-10">
+    <div className="absolute top-6 right-32 z-10">
       <button
         onClick={onClick}
         aria-label="전체 초기화"

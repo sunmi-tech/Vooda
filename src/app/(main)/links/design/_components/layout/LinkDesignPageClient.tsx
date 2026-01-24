@@ -32,6 +32,7 @@ export default function LinkDesignPageClient() {
         blockConfigs={linkDesign.blockConfigs}
         onReset={linkDesign.handleResetAll}
         onSave={linkDesign.handleSave}
+        onDelete={linkDesign.handleDelete}
       />
 
       <BlockSelectModal
