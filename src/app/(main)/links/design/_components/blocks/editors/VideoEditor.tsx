@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { BlockConfig } from "@/app/(main)/links/design/types/block";
+import { getYouTubeVideoId, getTikTokEmbedUrl } from "@/app/(main)/links/design/libs/utils/url";
 
 type VideoEditorProps = {
   config: BlockConfig;
@@ -48,6 +49,9 @@ export default function VideoEditor({ config, onChange }: VideoEditorProps) {
     }
   };
 
+  const youtubeVideoId = config.videoUrl ? getYouTubeVideoId(config.videoUrl) : null;
+  const tiktokEmbedUrl = config.videoUrl ? getTikTokEmbedUrl(config.videoUrl) : null;
+
   return (
     <div className="space-y-4">
       {/* 동영상 URL 입력 */}
@@ -68,9 +72,6 @@ export default function VideoEditor({ config, onChange }: VideoEditorProps) {
           {urlError && (
             <p className="text-xs text-red-600">{urlError}</p>
           )}
-          <p className="text-xs text-slate-500">
-            유튜브 또는 틱톡 URL만 입력 가능합니다.
-          </p>
         </div>
       </div>
 
@@ -80,14 +81,26 @@ export default function VideoEditor({ config, onChange }: VideoEditorProps) {
           <label className="mb-2 block text-xs font-medium text-slate-600">
             미리보기
           </label>
-          <div className="w-full aspect-video rounded-lg overflow-hidden border border-slate-200 bg-slate-100">
-            {config.videoUrl.includes("youtube.com") || config.videoUrl.includes("youtu.be") ? (
+          <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-slate-200 bg-slate-100 min-h-[200px]">
+            {youtubeVideoId ? (
+              <iframe
+                src={`https://www.youtube.com/embed/${youtubeVideoId}?vq=hd720`}
+                title="YouTube video"
+                className="absolute inset-0 h-full w-full"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            ) : tiktokEmbedUrl ? (
+              <iframe
+                src={tiktokEmbedUrl}
+                title="TikTok video"
+                className="absolute inset-0 h-full w-full"
+                allow="encrypted-media"
+                allowFullScreen
+              />
+            ) : config.videoUrl.includes("tiktok.com") || config.videoUrl.includes("youtube.com") || config.videoUrl.includes("youtu.be") ? (
               <div className="w-full h-full flex items-center justify-center">
-                <span className="text-sm text-slate-600">유튜브 동영상</span>
-              </div>
-            ) : config.videoUrl.includes("tiktok.com") || config.videoUrl.includes("vm.tiktok.com") ? (
-              <div className="w-full h-full flex items-center justify-center">
-                <span className="text-sm text-slate-600">틱톡 동영상</span>
+                <span className="text-sm text-slate-600">동영상 미리보기</span>
               </div>
             ) : null}
           </div>

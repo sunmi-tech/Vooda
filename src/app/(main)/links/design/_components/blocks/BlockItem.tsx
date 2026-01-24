@@ -13,6 +13,7 @@ import {
   PurchaseLinkEditor,
   DividerEditor,
   ScheduleEditor,
+  SearchEditor,
 } from "./editors";
 
 type BlockItemProps = {
@@ -95,6 +96,8 @@ export default function BlockItem({
         return <PurchaseLinkEditor {...editorProps} />;
       case "schedule":
         return <ScheduleEditor {...editorProps} />;
+      case "search":
+        return <SearchEditor {...editorProps} />;
       default:
         return (
           <div className="text-sm text-slate-500">

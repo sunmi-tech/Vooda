@@ -26,7 +26,7 @@ export default function VideoPreview({ config }: VideoPreviewProps) {
       <div className="px-4 py-2">
         <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-slate-200">
           <iframe
-            src={`https://www.youtube.com/embed/${youtubeVideoId}`}
+            src={`https://www.youtube.com/embed/${youtubeVideoId}?vq=hd720`}
             title="YouTube video"
             className="absolute inset-0 h-full w-full"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"

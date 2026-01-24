@@ -70,11 +70,11 @@ export default function MobilePreview({
       <div className="relative w-[375px] h-[812px] bg-slate-900 rounded-[3rem] p-2 shadow-2xl">
         {/* 노치 */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[150px] h-[30px] bg-slate-900 rounded-b-3xl z-10" />
-        
+
         {/* 화면 */}
-        <div className="relative w-full h-full bg-white rounded-[2.5rem] overflow-hidden">
+        <div className="relative w-full h-full bg-white rounded-[2.5rem] overflow-hidden flex flex-col">
           {/* 상태바 */}
-          <div className="h-12 bg-white flex items-center justify-between px-6 pt-2">
+          <div className="h-12 bg-white flex items-center justify-between px-6 pt-2 shrink-0">
             <span className="text-xs font-semibold text-slate-900">9:41</span>
             <div className="flex items-center gap-1">
               <div className="w-4 h-2 border border-slate-900 rounded-sm" />
@@ -83,14 +83,25 @@ export default function MobilePreview({
           </div>
 
           {/* 프로필 영역 */}
-          {profile && <ProfilePreview profile={profile} />}
+          {profile && (
+            <div className="shrink-0">
+              <ProfilePreview profile={profile} />
+            </div>
+          )}
 
           {/* 콘텐츠 영역 */}
           <div
-            className={`overflow-y-auto bg-white ${
-              profile ? "h-[calc(100%-7rem)]" : "h-[calc(100%-3rem)]"
-            } [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]`}
+            className="overflow-y-auto bg-white flex-1 min-h-0"
+            style={{
+              scrollbarWidth: "none",
+              msOverflowStyle: "none",
+            }}
           >
+            <style jsx>{`
+              div::-webkit-scrollbar {
+                display: none;
+              }
+            `}</style>
             {blocks.length === 0 ? (
               <div className="flex items-center justify-center h-full text-slate-400 text-sm">
                 블록을 추가해주세요

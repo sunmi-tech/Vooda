@@ -23,8 +23,10 @@ export default function ImagePreview({ config }: ImagePreviewProps) {
     );
   }
 
+  const hasTitle = allImages.some((img) => img.title);
+  
   return (
-    <div className="px-4 py-2">
+    <div className="px-4 py-2" data-searchable={hasTitle ? "true" : undefined}>
       <div className="flex gap-3">
         {allImages.map((image, index) => {
           const imageContent = (

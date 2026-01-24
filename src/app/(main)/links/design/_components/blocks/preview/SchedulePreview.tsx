@@ -54,8 +54,10 @@ export default function SchedulePreview({ config }: SchedulePreviewProps) {
 
   const nearestFutureIndex = findNearestFutureItem();
 
+  const hasName = scheduleItems.some((item) => item.name);
+  
   return (
-    <div className="px-4 py-2">
+    <div className="px-4 py-2" data-searchable={hasName ? "true" : undefined}>
       <div className="relative">
         {/* 타임라인 */}
         {scheduleItems.map((item, index) => {

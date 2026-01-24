@@ -18,8 +18,10 @@ export default function PurchaseLinkPreview({ config }: PurchaseLinkPreviewProps
     );
   }
 
+  const hasTitle = purchaseItems.some((item) => item.title);
+  
   return (
-    <div className="px-4 py-2">
+    <div className="px-4 py-2" data-searchable={hasTitle ? "true" : undefined}>
       <div className="flex gap-3">
         {purchaseItems.map((item, index) => {
           const itemContent = (

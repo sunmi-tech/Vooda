@@ -22,6 +22,10 @@ export default function EventBannerEditor({
     }
   };
 
+  const handleImageDelete = () => {
+    onChange({ ...config, imageUrl: undefined });
+  };
+
   return (
     <div className="space-y-4">
       {/* 이미지 업로드 */}
@@ -29,25 +33,47 @@ export default function EventBannerEditor({
         <label className="mb-2 block text-xs font-medium text-slate-600">
           이미지
         </label>
-        <div className="space-y-2">
-          {config.imageUrl && (
-            <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-slate-200">
+        <div className="max-w-[300px]">
+          {config.imageUrl ? (
+            <div className="relative w-full aspect-video max-h-[200px] rounded-lg overflow-hidden border border-slate-200 group">
               <img
                 src={config.imageUrl}
                 alt="이벤트 배너"
                 className="w-full h-full object-cover"
               />
+              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                <label className="cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageChange}
+                    className="hidden"
+                  />
+                  <span className="text-xs text-white bg-slate-900/70 px-2 py-1 rounded">
+                    변경
+                  </span>
+                </label>
+              </div>
+              <button
+                type="button"
+                onClick={handleImageDelete}
+                className="absolute top-1 right-1 p-1 bg-slate-900/70 hover:bg-slate-900 rounded text-white transition-colors"
+                aria-label="이미지 삭제"
+              >
+                <X className="h-3 w-3" />
+              </button>
             </div>
+          ) : (
+            <label className="flex cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-white aspect-video max-h-[200px] hover:border-slate-400 transition-colors">
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleImageChange}
+                className="hidden"
+              />
+              <span className="text-xs text-slate-600">이미지 업로드</span>
+            </label>
           )}
-          <label className="flex cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-600 transition-colors hover:border-slate-400 hover:bg-slate-100">
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleImageChange}
-              className="hidden"
-            />
-            <span>{config.imageUrl ? "이미지 변경" : "이미지 업로드"}</span>
-          </label>
         </div>
       </div>
 
