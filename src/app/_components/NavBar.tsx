@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { useSession, signOut } from "next-auth/react";
 import { Menu, X, ChevronDown, ChevronUp } from "lucide-react";
@@ -10,7 +10,7 @@ import HoverSwapText from "./ui/HoverSwapText";
 import { NavItem } from "@/types/nav";
 import { User } from "next-auth";
 
-function NavMenu({ navItems }: { navItems: NavItem[] }) {
+function NavMenu({ navItems, onAnalyticsClick }: { navItems: NavItem[]; onAnalyticsClick?: () => void }) {
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
 
   return (
@@ -62,17 +62,32 @@ function NavMenu({ navItems }: { navItems: NavItem[] }) {
               >
                 <div className="h-px bg-slate-200" />
                 <div className="min-w-[220px] rounded-md shadow-sm bg-white overflow-hidden border border-slate-100">
-                  {item.children!.map((c) => (
-                    <Link
-                      key={c.href}
-                      href={c.href}
-                      onClick={() => setOpenDropdown(null)}
-                      className="block px-4 py-3 text-sm text-foreground hover:bg-slate-50 hover:text-slate-900 transition-colors"
-                      role="menuitem"
-                    >
-                      {c.label}
-                    </Link>
-                  ))}
+                  {item.children!.map((c) => {
+                    const isAnalytics = c.href === "/links/anaylitics";
+                    return isAnalytics ? (
+                      <button
+                        key={c.href}
+                        onClick={() => {
+                          setOpenDropdown(null);
+                          onAnalyticsClick?.();
+                        }}
+                        className="w-full text-left px-4 py-3 text-sm text-foreground hover:bg-slate-50 hover:text-slate-900 transition-colors"
+                        role="menuitem"
+                      >
+                        {c.label}
+                      </button>
+                    ) : (
+                      <Link
+                        key={c.href}
+                        href={c.href}
+                        onClick={() => setOpenDropdown(null)}
+                        className="block px-4 py-3 text-sm text-foreground hover:bg-slate-50 hover:text-slate-900 transition-colors"
+                        role="menuitem"
+                      >
+                        {c.label}
+                      </Link>
+                    );
+                  })}
                 </div>
               </div>
             ) : null}
@@ -90,6 +105,7 @@ function MobileMenu({
   isAuthed,
   userName,
   onLogout,
+  onAnalyticsClick,
 }: {
   navItems: NavItem[];
   isOpen: boolean;
@@ -97,6 +113,7 @@ function MobileMenu({
   isAuthed: boolean;
   userName: string | null | undefined;
   onLogout: () => void;
+  onAnalyticsClick?: () => void;
 }) {
   const [openAccordion, setOpenAccordion] = useState<string | null>(null);
 
@@ -159,16 +176,30 @@ function MobileMenu({
                       </button>
                       {hasChildren && isAccordionOpen && (
                         <div className="bg-slate-50">
-                          {item.children!.map((c) => (
-                            <Link
-                              key={c.href}
-                              href={c.href}
-                              onClick={onClose}
-                              className="block px-8 py-2.5 text-sm text-slate-700 hover:bg-slate-100 transition-colors"
-                            >
-                              {c.label}
-                            </Link>
-                          ))}
+                          {item.children!.map((c) => {
+                            const isAnalytics = c.href === "/links/anaylitics";
+                            return isAnalytics ? (
+                              <button
+                                key={c.href}
+                                onClick={() => {
+                                  onClose();
+                                  onAnalyticsClick?.();
+                                }}
+                                className="w-full text-left px-8 py-2.5 text-sm text-slate-700 hover:bg-slate-100 transition-colors"
+                              >
+                                {c.label}
+                              </button>
+                            ) : (
+                              <Link
+                                key={c.href}
+                                href={c.href}
+                                onClick={onClose}
+                                className="block px-8 py-2.5 text-sm text-slate-700 hover:bg-slate-100 transition-colors"
+                              >
+                                {c.label}
+                              </Link>
+                            );
+                          })}
                         </div>
                       )}
                     </>
@@ -220,6 +251,7 @@ function MobileMenu({
 
 export default function NavBar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { status, data: session } = useSession();
   // provider는 auth-options에서 session에 추가한 커스텀 필드
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -227,6 +259,31 @@ export default function NavBar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const isAuthed = status === "authenticated";
+
+  // 링크 분석 클릭 핸들러
+  const handleAnalyticsClick = async (e?: React.MouseEvent) => {
+    e?.preventDefault();
+    try {
+      const response = await fetch("/api/page/me", {
+        credentials: "include",
+      });
+      if (!response.ok) {
+        // 페이지가 없으면 링크 꾸미기로 이동
+        router.push("/links/design");
+        return;
+      }
+      const data = await response.json();
+      if (data.page?.handle) {
+        router.push(`/links/anaylitics/${data.page.handle}`);
+      } else {
+        // handle이 없으면 링크 꾸미기로 이동
+        router.push("/links/design");
+      }
+    } catch (error) {
+      console.error("Failed to fetch page:", error);
+      router.push("/links/design");
+    }
+  };
 
   const navItems: NavItem[] = [
     {
@@ -242,7 +299,7 @@ export default function NavBar() {
       // href: "/links",
       children: [
         { label: "링크 꾸미기", href: "/links/design" },
-        { label: "링크 분석", href: "/links/analytics" },
+        { label: "링크 분석", href: "/links/anaylitics" },
       ],
     },
     {
@@ -273,7 +330,7 @@ export default function NavBar() {
           </Link>
 
           {/* 데스크톱 메뉴 - pathname이 바뀌면 NavMenu가 리마운트되면서 openDropdown이 자동 초기화됨 */}
-          <NavMenu key={pathname} navItems={navItems} />
+          <NavMenu key={pathname} navItems={navItems} onAnalyticsClick={handleAnalyticsClick} />
         </div>
 
         {/* 오른쪽 영역 */}
@@ -333,6 +390,7 @@ export default function NavBar() {
         isAuthed={isAuthed}
         userName={(session?.user as User)?.name}
         onLogout={handleLogout}
+        onAnalyticsClick={handleAnalyticsClick}
       />
     </nav>
   );

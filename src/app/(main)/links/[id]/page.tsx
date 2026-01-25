@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
 import LinkPageContent from "./_components/LinkPageContent";
@@ -47,6 +48,7 @@ async function fetchPageData(handle: string): Promise<PageData> {
 export default function LinkPage() {
     const params = useParams();
     const handle = params?.id as string;
+    const trackedRef = useRef(false);
 
     const { data, isLoading, error } = useQuery({
         queryKey: ["page", handle],
@@ -55,9 +57,29 @@ export default function LinkPage() {
         enabled: !!handle, // handle이 있을 때만 쿼리 실행
     });
 
+    // 조회수 추적
+    useEffect(() => {
+        if (data?.page?.id && !trackedRef.current) {
+            trackedRef.current = true;
+            
+            fetch("/api/track/view", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    pageId: data.page.id,
+                }),
+            }).catch(() => {
+                // 조용히 실패 처리 (사용자 경험에 영향 없음)
+            });
+        }
+    }, [data?.page?.id]);
+
     // 데이터 변환
     let profile: ProfileValue | undefined = undefined;
     let blocks: BlockType[] = [];
+    let blockIds: string[] = [];
     let blockConfigs: Record<number, BlockConfig> = {};
 
     if (data) {
@@ -102,10 +124,12 @@ export default function LinkPage() {
         if (data.blocks && Array.isArray(data.blocks)) {
             const activeBlocks = data.blocks;
             const blocksArray: BlockType[] = [];
+            const ids: string[] = [];
             const configs: Record<number, BlockConfig> = {};
 
             activeBlocks.forEach((block, index) => {
                 blocksArray.push(block.type as BlockType);
+                ids.push(block.id);
                 // data는 JSONB이므로 BlockConfig로 파싱
                 if (block.data) {
                     try {
@@ -129,6 +153,7 @@ export default function LinkPage() {
             });
 
             blocks = blocksArray;
+            blockIds = ids;
             blockConfigs = configs;
         }
     }
@@ -154,6 +179,7 @@ export default function LinkPage() {
         <div className="min-h-screen bg-white flex items-center justify-center py-2">
             <LinkPageContent
                 blocks={blocks}
+                blockIds={blockIds}
                 profile={profile}
                 blockConfigs={blockConfigs}
             />

@@ -19,22 +19,24 @@ import ProfilePreview from "../../design/_components/blocks/preview/ProfilePrevi
 
 type LinkPageContentProps = {
   blocks: BlockType[];
+  blockIds: string[];
   profile?: ProfileValue;
   blockConfigs?: Record<number, BlockConfig>;
 };
 
 export default function LinkPageContent({
   blocks,
+  blockIds,
   profile,
   blockConfigs = {},
 }: LinkPageContentProps) {
   // 블록 Preview 렌더링
-  const renderBlockPreview = (blockId: BlockType, config?: BlockConfig) => {
+  const renderBlockPreview = (blockId: BlockType, config?: BlockConfig, blockDbId?: string) => {
     switch (blockId) {
       case "text":
         return <TextPreview config={config} />;
       case "image":
-        return <ImagePreview config={config} />;
+        return <ImagePreview config={config} blockId={blockDbId} />;
       case "video":
         return <VideoPreview config={config} />;
       case "search":
@@ -42,17 +44,17 @@ export default function LinkPageContent({
       case "ribbon-banner":
         return <RibbonBannerPreview config={config} />;
       case "event-banner":
-        return <EventBannerPreview config={config} />;
+        return <EventBannerPreview config={config} blockId={blockDbId} />;
       case "link":
-        return <LinkPreview config={config} />;
+        return <LinkPreview config={config} blockId={blockDbId} />;
       case "purchase-link":
-        return <PurchaseLinkPreview config={config} />;
+        return <PurchaseLinkPreview config={config} blockId={blockDbId} />;
       case "icon":
         return <IconPreview />;
       case "divider":
         return <DividerPreview config={config} />;
       case "schedule":
-        return <SchedulePreview config={config} />;
+        return <SchedulePreview config={config} blockId={blockDbId} />;
       default:
         return (
           <div className="px-4 py-2">
@@ -79,7 +81,7 @@ export default function LinkPageContent({
           <div className="space-y-0">
             {blocks.map((blockId, index) => (
               <div key={`${blockId}-${index}`}>
-                {renderBlockPreview(blockId, blockConfigs[index])}
+                {renderBlockPreview(blockId, blockConfigs[index], blockIds[index])}
               </div>
             ))}
           </div>

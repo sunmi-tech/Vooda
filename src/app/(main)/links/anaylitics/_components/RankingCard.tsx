@@ -10,17 +10,33 @@ type Row = {
   href?: string;
 };
 
-export default function RankingCard() {
-  const [showTooltip, setShowTooltip] = useState(false);
-  const updatedAt = "2026.01.24. 19:12 기준";
+type RankingCardProps = {
+  topLinks?: Array<{
+    title: string;
+    clicks: number;
+    href?: string;
+  }>;
+  isLoading?: boolean;
+};
 
-  const rows: Row[] = [
-    { rank: 1, title: "[Goodbye 2020] 마지막특가 밤비세트 공구", clicks: 391 },
-    { rank: 2, title: "밤비세트 구성 자세히 보기", clicks: 250 },
-    { rank: 3, title: "카카오톡 CS 채널", clicks: 88 },
-    { rank: 4, title: "[new] 행복했던 크리스마스 vlog | 프라이빗 다이닝", clicks: 75 },
-    { rank: 5, title: "비지니스 제휴 문의", clicks: 32 },
-  ];
+export default function RankingCard({ topLinks, isLoading }: RankingCardProps) {
+  const [showTooltip, setShowTooltip] = useState(false);
+  const updatedAt = new Date().toLocaleDateString("ko-KR", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }) + " 기준";
+
+  const rows: Row[] = isLoading
+    ? []
+    : (topLinks ?? []).map((link, index) => ({
+        rank: index + 1,
+        title: link.title || "제목 없음",
+        clicks: link.clicks ?? 0,
+        href: link.href,
+      }));
 
   return (
     <div className="w-full rounded-md bg-white">
@@ -53,7 +69,12 @@ export default function RankingCard() {
 
       {/* List */}
       <div className="mt-4">
-        {rows.map((r, idx) => (
+        {isLoading ? (
+          <div className="px-6 py-4 text-center text-sm text-slate-400">로딩 중...</div>
+        ) : rows.length === 0 ? (
+          <div className="px-6 py-4 text-center text-sm text-slate-400">데이터가 없습니다.</div>
+        ) : (
+          rows.map((r, idx) => (
           <div
             key={r.rank}
             className={`flex items-center gap-4 px-6 py-4 ${
@@ -90,7 +111,8 @@ export default function RankingCard() {
               {r.clicks}
             </div>
           </div>
-        ))}
+          ))
+        )}
       </div>
     </div>
   );

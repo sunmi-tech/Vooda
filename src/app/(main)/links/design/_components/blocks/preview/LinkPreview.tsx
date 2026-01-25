@@ -4,9 +4,10 @@ import { normalizeUrl } from "@/app/(main)/links/design/libs/utils/url";
 
 type LinkPreviewProps = {
   config?: BlockConfig;
+  blockId?: string;
 };
 
-export default function LinkPreview({ config }: LinkPreviewProps) {
+export default function LinkPreview({ config, blockId }: LinkPreviewProps) {
   const linkName = config?.linkName || "링크 버튼";
   const linkUrl = config?.linkUrl || "";
 
@@ -29,21 +30,12 @@ export default function LinkPreview({ config }: LinkPreviewProps) {
     </div>
   );
 
-  if (linkUrl) {
-    const normalizedUrl = normalizeUrl(linkUrl);
+  if (linkUrl && blockId) {
     return (
       <div className="px-4 py-2" data-searchable="true">
         <a
-          href={normalizedUrl}
-          target="_blank"
-          rel="noopener noreferrer"
+          href={`/go/${blockId}`}
           className="block w-full"
-          onClick={(e) => {
-            if (linkUrl.startsWith("/")) {
-              e.preventDefault();
-              window.open(linkUrl, "_blank", "noopener,noreferrer");
-            }
-          }}
         >
           {buttonContent}
         </a>

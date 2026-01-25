@@ -8,42 +8,37 @@ const Chart = dynamic(() => import("react-apexcharts"), { ssr: false });
 
 type PeriodType = "daily" | "monthly";
 
-export default function AnalyticsChart() {
+type AnalyticsChartProps = {
+  dailyData?: Array<{
+    date: string;
+    visitors: number;
+    clicks: number;
+  }>;
+  monthlyData?: Array<{
+    date: string;
+    visitors: number;
+    clicks: number;
+  }>;
+  isLoading?: boolean;
+};
+
+export default function AnalyticsChart({ dailyData, monthlyData, isLoading }: AnalyticsChartProps) {
   const [period, setPeriod] = useState<PeriodType>("daily");
 
-  // 샘플 데이터 (실제로는 API에서 가져와야 함)
+  // API 데이터 사용
   const chartData = useMemo(() => {
-    const now = new Date();
-    const data: { date: string; visitors: number; clicks: number }[] = [];
-
-    if (period === "daily") {
-      // 최근 7일 데이터
-      for (let i = 6; i >= 0; i--) {
-        const date = new Date(now);
-        date.setDate(date.getDate() - i);
-        data.push({
-          date: date.toISOString().split("T")[0],
-          visitors: Math.floor(Math.random() * 100) + 10,
-          clicks: Math.floor(Math.random() * 50) + 5,
-        });
-      }
-    } else {
-      // 최근 12개월 데이터
-      for (let i = 11; i >= 0; i--) {
-        const date = new Date(now);
-        date.setMonth(date.getMonth() - i);
-        data.push({
-          date: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`,
-          visitors: Math.floor(Math.random() * 2000) + 500,
-          clicks: Math.floor(Math.random() * 1000) + 200,
-        });
-      }
+    if (isLoading) {
+      return [];
     }
 
-    return data;
-  }, [period]);
+    if (period === "daily") {
+      return dailyData ?? [];
+    } else {
+      return monthlyData ?? [];
+    }
+  }, [period, dailyData, monthlyData, isLoading]);
 
-  const chartOptions = {
+  const chartOptions = useMemo(() => ({
     chart: {
       type: "line" as const,
       height: 350,
@@ -116,20 +111,20 @@ export default function AnalyticsChart() {
       borderColor: "#E5E7EB",
       borderWidth: 1,
     },
-  };
+  }), [chartData]);
 
-  const series = [
+  const series = useMemo(() => [
     {
       name: "방문자",
-      type: "column",
+      type: "column" as const,
       data: chartData.map((d) => d.visitors),
     },
     {
       name: "클릭",
-      type: "line",
+      type: "line" as const,
       data: chartData.map((d) => d.clicks),
     },
-  ];
+  ], [chartData]);
 
   return (
     <div className="w-full rounded-md bg-white">
@@ -166,14 +161,22 @@ export default function AnalyticsChart() {
 
       {/* Chart */}
       <div className="px-6 py-6">
-        {typeof window !== "undefined" && (
+        {isLoading ? (
+          <div className="h-[350px] flex items-center justify-center text-sm text-slate-400">
+            로딩 중...
+          </div>
+        ) : chartData.length === 0 ? (
+          <div className="h-[350px] flex items-center justify-center text-sm text-slate-400">
+            데이터가 없습니다.
+          </div>
+        ) : typeof window !== "undefined" ? (
           <Chart
             options={chartOptions}
             series={series}
             type="line"
             height={350}
           />
-        )}
+        ) : null}
       </div>
     </div>
   );

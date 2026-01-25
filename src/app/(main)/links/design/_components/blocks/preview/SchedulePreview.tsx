@@ -4,9 +4,10 @@ import { normalizeUrl } from "@/app/(main)/links/design/libs/utils/url";
 
 type SchedulePreviewProps = {
   config?: BlockConfig;
+  blockId?: string;
 };
 
-export default function SchedulePreview({ config }: SchedulePreviewProps) {
+export default function SchedulePreview({ config, blockId }: SchedulePreviewProps) {
   const scheduleItems = config?.scheduleItems || [];
 
   if (scheduleItems.length === 0) {
@@ -113,21 +114,12 @@ export default function SchedulePreview({ config }: SchedulePreviewProps) {
             </div>
           );
 
-          if (item.linkUrl) {
-            const normalizedUrl = normalizeUrl(item.linkUrl);
+          if (item.linkUrl && blockId) {
             return (
               <a
                 key={index}
-                href={normalizedUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={`/go/${blockId}?item=${index}`}
                 className="block"
-                onClick={(e) => {
-                  if (item.linkUrl?.startsWith("/")) {
-                    e.preventDefault();
-                    window.open(item.linkUrl, "_blank", "noopener,noreferrer");
-                  }
-                }}
               >
                 {itemContent}
               </a>

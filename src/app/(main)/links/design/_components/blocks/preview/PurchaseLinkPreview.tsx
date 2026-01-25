@@ -3,9 +3,10 @@ import { normalizeUrl } from "@/app/(main)/links/design/libs/utils/url";
 
 type PurchaseLinkPreviewProps = {
   config?: BlockConfig;
+  blockId?: string;
 };
 
-export default function PurchaseLinkPreview({ config }: PurchaseLinkPreviewProps) {
+export default function PurchaseLinkPreview({ config, blockId }: PurchaseLinkPreviewProps) {
   const purchaseItems = config?.purchaseItems || [];
 
   if (purchaseItems.length === 0) {
@@ -78,21 +79,12 @@ export default function PurchaseLinkPreview({ config }: PurchaseLinkPreviewProps
           );
 
           // 링크가 있으면 클릭 가능하도록 감싸기
-          if (item.linkUrl) {
-            const normalizedUrl = normalizeUrl(item.linkUrl);
+          if (item.linkUrl && blockId) {
             return (
               <a
                 key={index}
-                href={normalizedUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={`/go/${blockId}?item=${index}`}
                 className="flex-1 min-w-0"
-                onClick={(e) => {
-                  if (item.linkUrl?.startsWith("/")) {
-                    e.preventDefault();
-                    window.open(item.linkUrl, "_blank", "noopener,noreferrer");
-                  }
-                }}
               >
                 {itemContent}
               </a>

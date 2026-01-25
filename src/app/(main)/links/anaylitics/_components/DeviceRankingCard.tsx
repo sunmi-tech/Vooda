@@ -9,16 +9,31 @@ type Row = {
   clicks: number;
 };
 
-export default function DeviceRankingCard() {
-  const [showTooltip, setShowTooltip] = useState(false);
-  const updatedAt = "2026.01.24. 19:12 기준";
+type DeviceRankingCardProps = {
+  deviceRank?: Array<{
+    device: string;
+    clicks: number;
+  }>;
+  isLoading?: boolean;
+};
 
-  const rows: Row[] = [
-    { rank: 1, device: "모바일", clicks: 391 },
-    { rank: 2, device: "데스크톱", clicks: 250 },
-    { rank: 3, device: "태블릿", clicks: 88 },
-    { rank: 4, device: "기타", clicks: 75 },
-  ];
+export default function DeviceRankingCard({ deviceRank, isLoading }: DeviceRankingCardProps) {
+  const [showTooltip, setShowTooltip] = useState(false);
+  const updatedAt = new Date().toLocaleDateString("ko-KR", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }) + " 기준";
+
+  const rows: Row[] = isLoading
+    ? []
+    : (deviceRank ?? []).map((item, index) => ({
+        rank: index + 1,
+        device: item.device || "기타",
+        clicks: item.clicks ?? 0,
+      }));
 
   return (
     <div className="w-full rounded-md bg-white">
@@ -51,7 +66,12 @@ export default function DeviceRankingCard() {
 
       {/* List */}
       <div className="mt-4">
-        {rows.map((r, idx) => (
+        {isLoading ? (
+          <div className="px-6 py-4 text-center text-sm text-slate-400">로딩 중...</div>
+        ) : rows.length === 0 ? (
+          <div className="px-6 py-4 text-center text-sm text-slate-400">데이터가 없습니다.</div>
+        ) : (
+          rows.map((r, idx) => (
           <div
             key={r.rank}
             className={`flex items-center gap-4 px-6 py-4 ${
@@ -78,7 +98,8 @@ export default function DeviceRankingCard() {
               {r.clicks}
             </div>
           </div>
-        ))}
+          ))
+        )}
       </div>
     </div>
   );

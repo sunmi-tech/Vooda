@@ -8,11 +8,20 @@ type Metric = {
     Icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
 };
 
-export default function SummaryCard() {
+type SummaryCardProps = {
+    kpi?: {
+        views: number;
+        clicks: number;
+        ctr: number;
+    };
+    isLoading?: boolean;
+};
+
+export default function SummaryCard({ kpi, isLoading }: SummaryCardProps) {
     const metrics: Metric[] = [
-        { label: "누적 방문자", value: 5, Icon: Users },
-        { label: "누적 클릭", value: 0, Icon: MousePointer2 },
-        { label: "클릭 전환율", value: "0%", Icon: Percent },
+        { label: "누적 방문자", value: isLoading ? "..." : (kpi?.views ?? 0), Icon: Users },
+        { label: "누적 클릭", value: isLoading ? "..." : (kpi?.clicks ?? 0), Icon: MousePointer2 },
+        { label: "클릭 전환율", value: isLoading ? "..." : `${(kpi?.ctr ?? 0).toFixed(1)}%`, Icon: Percent },
         // { label: "가입 및 구독", value: 0, Icon: BadgeCheck },
     ];
 

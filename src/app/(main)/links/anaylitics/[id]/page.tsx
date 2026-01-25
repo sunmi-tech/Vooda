@@ -1,0 +1,231 @@
+"use client";
+
+import { useParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import SummaryCard from "../_components/SummaryCard";
+import AnalyticsChart from "../_components/AnalyticsChart";
+import RankingCard from "../_components/RankingCard";
+import DeviceRankingCard from "../_components/DeviceRankingCard";
+
+type PageData = {
+  page: {
+    id: string;
+    handle: string;
+    is_published: boolean;
+  };
+};
+
+type RawAnalyticsData = {
+  kpi: {
+    views: number;
+    clicks: number;
+    ctr: number;
+  };
+  topLinks: Array<{
+    block_id: string;
+    item_index: number;
+    clicks: number;
+  }>;
+  deviceRank: Array<{
+    device: string;
+    clicks: number;
+  }>;
+  daily7: Array<{
+    day: string;
+    views: number;
+    clicks: number;
+  }>;
+  monthly: Array<{
+    month: string;
+    views: number;
+    clicks: number;
+  }>;
+};
+
+type AnalyticsData = {
+  kpi: {
+    views: number;
+    clicks: number;
+    ctr: number;
+  };
+  topLinks: Array<{
+    title: string;
+    clicks: number;
+    href?: string;
+  }>;
+  deviceRank: Array<{
+    device: string;
+    clicks: number;
+  }>;
+  daily7: Array<{
+    date: string;
+    visitors: number;
+    clicks: number;
+  }>;
+  monthly: Array<{
+    date: string;
+    visitors: number;
+    clicks: number;
+  }>;
+};
+
+async function fetchPageData(handle: string): Promise<PageData> {
+  const response = await fetch(`/api/page/${handle}`);
+  if (!response.ok) {
+    if (response.status === 404) {
+      throw new Error("페이지를 찾을 수 없습니다.");
+    }
+    throw new Error("페이지 데이터를 불러오는데 실패했습니다.");
+  }
+  return response.json();
+}
+
+async function fetchAnalyticsData(pageId: string, handle: string): Promise<AnalyticsData> {
+  const response = await fetch(`/api/page/anaylitics/${pageId}`);
+  if (!response.ok) {
+    throw new Error("분석 데이터를 불러오는데 실패했습니다.");
+  }
+  const raw: RawAnalyticsData = await response.json();
+  
+  // topLinks의 block_id로 블록 정보 가져오기
+  const blockIds = raw.topLinks.map((link) => link.block_id);
+  let blockMap = new Map<string, { id: string; type: string; data: any }>();
+  
+  if (blockIds.length > 0) {
+    // /api/page/[handle]에서 블록 정보 가져오기
+    const pageResponse = await fetch(`/api/page/${handle}`);
+    if (pageResponse.ok) {
+      const pageData: { blocks?: Array<{ id: string; type: string; data: any }> } = await pageResponse.json();
+      if (pageData.blocks) {
+        const relevantBlocks = pageData.blocks.filter((b) => blockIds.includes(b.id));
+        blockMap = new Map(relevantBlocks.map((b) => [b.id, b]));
+      }
+    }
+  }
+  
+  // 데이터 변환
+  return {
+    kpi: raw.kpi,
+    topLinks: raw.topLinks.map((link) => {
+      const block = blockMap.get(link.block_id);
+      let title = `블록 ${link.block_id.slice(0, 8)}...`;
+      let href: string | undefined = undefined;
+      
+      if (block) {
+        const data = typeof block.data === "string" ? JSON.parse(block.data) : block.data;
+        
+        if (block.type === "link") {
+          title = data.title || data.heading || title;
+          href = data.linkUrl || data.url || data.href;
+        } else if (block.type === "purchase-link") {
+          const items = data.purchaseItems || [];
+          const item = items[link.item_index];
+          if (item) {
+            title = item.title || item.name || title;
+            href = item.linkUrl || item.url || item.href;
+          }
+        } else if (block.type === "image") {
+          const images = data.images || [];
+          const item = images[link.item_index];
+          if (item) {
+            title = item.title || item.alt || title;
+            href = item.linkUrl || item.url || item.href;
+          }
+        } else if (block.type === "schedule") {
+          const items = data.scheduleItems || [];
+          const item = items[link.item_index];
+          if (item) {
+            title = item.title || item.name || title;
+            href = item.linkUrl || item.url || item.href;
+          }
+        }
+      }
+      
+      return {
+        title,
+        clicks: link.clicks,
+        href,
+      };
+    }),
+    deviceRank: raw.deviceRank,
+    daily7: raw.daily7.map((item) => ({
+      date: item.day,
+      visitors: item.views,
+      clicks: item.clicks,
+    })),
+    monthly: raw.monthly.map((item) => ({
+      date: item.month,
+      visitors: item.views,
+      clicks: item.clicks,
+    })),
+  };
+}
+
+export default function LinksAnalyticsPage() {
+  const params = useParams();
+  const handle = params?.id as string;
+
+  // 1) handle로 page 데이터 조회
+  const {
+    data: pageData,
+    isLoading: isPageLoading,
+    error: pageError,
+  } = useQuery({
+    queryKey: ["page", handle],
+    queryFn: () => fetchPageData(handle),
+    staleTime: 5 * 60 * 1000,
+    enabled: !!handle,
+  });
+
+  // 2) pageId로 analytics 데이터 조회
+  const {
+    data: analyticsData,
+    isLoading: isAnalyticsLoading,
+    error: analyticsError,
+  } = useQuery({
+    queryKey: ["analytics", pageData?.page?.id],
+    queryFn: () => fetchAnalyticsData(pageData!.page.id, handle),
+    staleTime: 1 * 60 * 1000, // 1분
+    enabled: !!pageData?.page?.id && !!handle,
+  });
+
+  if (isPageLoading) {
+    return (
+      <div className="max-w-[1000px] mx-auto mt-6 mb-10">
+        <div className="text-center text-slate-400">로딩 중...</div>
+      </div>
+    );
+  }
+
+  if (pageError) {
+    return (
+      <div className="max-w-[1000px] mx-auto mt-6 mb-10">
+        <div className="text-center text-slate-600">
+          {pageError instanceof Error ? pageError.message : "페이지를 불러올 수 없습니다."}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-[1000px] mx-auto mt-6 mb-10 space-y-6">
+      <SummaryCard
+        kpi={analyticsData?.kpi}
+        isLoading={isAnalyticsLoading}
+      />
+      <AnalyticsChart
+        dailyData={analyticsData?.daily7}
+        monthlyData={analyticsData?.monthly}
+        isLoading={isAnalyticsLoading}
+      />
+      <RankingCard
+        topLinks={analyticsData?.topLinks}
+        isLoading={isAnalyticsLoading}
+      />
+      <DeviceRankingCard
+        deviceRank={analyticsData?.deviceRank}
+        isLoading={isAnalyticsLoading}
+      />
+    </div>
+  );
+}

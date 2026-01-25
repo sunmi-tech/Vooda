@@ -3,9 +3,10 @@ import { normalizeUrl } from "@/app/(main)/links/design/libs/utils/url";
 
 type ImagePreviewProps = {
   config?: BlockConfig;
+  blockId?: string;
 };
 
-export default function ImagePreview({ config }: ImagePreviewProps) {
+export default function ImagePreview({ config, blockId }: ImagePreviewProps) {
   const images = config?.images || [];
   // 기존 호환성을 위해 imageUrl이 있으면 배열로 변환
   const legacyImage = config?.imageUrl
@@ -59,22 +60,12 @@ export default function ImagePreview({ config }: ImagePreviewProps) {
           );
 
           // 링크가 있으면 클릭 가능하도록 감싸기
-          if (image.linkUrl) {
-            const normalizedUrl = normalizeUrl(image.linkUrl);
+          if (image.linkUrl && blockId) {
             return (
               <a
                 key={index}
-                href={normalizedUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={`/go/${blockId}?item=${index}`}
                 className="flex-1 min-w-0"
-                onClick={(e) => {
-                  // 상대 경로인 경우 기본 동작 방지하고 새 창에서 열기
-                  if (image.linkUrl?.startsWith("/")) {
-                    e.preventDefault();
-                    window.open(image.linkUrl, "_blank", "noopener,noreferrer");
-                  }
-                }}
               >
                 {imageContent}
               </a>
