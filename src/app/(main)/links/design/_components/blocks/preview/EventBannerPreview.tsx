@@ -3,9 +3,10 @@ import { getColorValue } from "@/app/(main)/links/design/libs/utils/color";
 
 type EventBannerPreviewProps = {
   config?: BlockConfig;
+  blockId?: string;
 };
 
-export default function EventBannerPreview({ config }: EventBannerPreviewProps) {
+export default function EventBannerPreview({ config, blockId }: EventBannerPreviewProps) {
   const eventImageUrl = config?.imageUrl;
   const eventTitle = config?.title || "";
   const eventDescription = config?.description || "";
