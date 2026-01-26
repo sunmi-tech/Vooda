@@ -42,7 +42,7 @@ export default function Pricing3PlansWhite() {
       cta: { label: "BASIC 구독하기", variant: "solid" },
       creditsTitle: "프리미엄 기능",
       creditsMeta: "링크/통계 중심으로 제대로 운영",
-      perks: ["유튜브 조회", "영상 조회", "프리미엄 링크 만들기", "링크 방문자 통계 분석", "통계 자료 csv 다운로드"],
+      perks: ["유튜브 조회", "영상 조회", "기본 링크 및 예약 링크 만들기", "링크 방문자 통계 분석"],
       featured: true,
     },
     {
@@ -56,7 +56,7 @@ export default function Pricing3PlansWhite() {
       cta: { label: "준비중", variant: "accent", disabled: true },
       creditsTitle: "출시 예정 기능",
       creditsMeta: "출시 전까지는 결제가 진행되지 않아요",
-      perks: ["유튜브 조회", "영상 조회", "프리미엄 링크 만들기", "링크 방문자 통계 분석" , "통계 자료 csv 다운로드",
+      perks: ["유튜브 조회", "영상 조회", "기본 링크 및 예약 링크 만들기", "링크 방문자 통계 분석" , "통계 자료 csv 다운로드",
         "링크 자동 정렬","인스타 자동 DM", "댓글 이벤트 자동 추첨"
       ],
     },

@@ -94,8 +94,8 @@ export default function AnalyticsChart({ dailyData, monthlyData, isLoading }: An
     },
     colors: ["rgba(123,123,124,0.8)", "#0035AA"],
     legend: {
-      position: "top",
-      horizontalAlign: "right",
+      position: "top" as const,
+      horizontalAlign: "right" as const,
     },
     grid: {
       borderColor: "#E5E7EB",
