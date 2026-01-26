@@ -270,6 +270,8 @@ export function useLinkDesign(initialLinkId: string) {
 
       selectedBlocks.forEach((blockType, index) => {
         const config = blockConfigs[index] || {};
+        // visible이 false가 아니면 true (기본값: true)
+        const isActive = config.visible !== false;
 
         // text 블록은 기존 API 형식 유지 (title, content)
         if (blockType === "text") {
@@ -279,7 +281,7 @@ export function useLinkDesign(initialLinkId: string) {
             content: config.content || "",
             data: config,
             sort_order: index,
-            is_active: true,
+            is_active: isActive,
           });
         } else {
           // 다른 블록 타입은 data (JSONB)로 저장
@@ -287,7 +289,7 @@ export function useLinkDesign(initialLinkId: string) {
             type: blockType,
             data: config,
             sort_order: index,
-            is_active: true,
+            is_active: isActive,
           });
         }
       });
