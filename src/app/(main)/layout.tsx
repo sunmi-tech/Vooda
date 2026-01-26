@@ -10,11 +10,12 @@ import Provider from "../provider";
 export default function MainLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
-  // /links/[id] 경로에서는 header/footer 숨기기 (analytics 제외)
+  // /links/[id] 경로에서는 header/footer 숨기기 (analytics, instagram 제외)
   const isLinkPage = 
     pathname?.startsWith("/links/") && 
     pathname !== "/links/design" && 
     pathname !== "/links/manage" &&
+    pathname !== "/links/instagram" &&
     !pathname?.startsWith("/links/anaylitics");
 
   if (isLinkPage) {

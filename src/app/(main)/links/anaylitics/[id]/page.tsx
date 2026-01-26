@@ -6,6 +6,7 @@ import SummaryCard from "../_components/SummaryCard";
 import AnalyticsChart from "../_components/AnalyticsChart";
 import RankingCard from "../_components/RankingCard";
 import DeviceRankingCard from "../_components/DeviceRankingCard";
+import LinksSidebar from "../../_components/LinksSidebar";
 
 type PageData = {
   page: {
@@ -191,41 +192,50 @@ export default function LinksAnalyticsPage() {
 
   if (isPageLoading) {
     return (
-      <div className="max-w-[1000px] mx-auto mt-6 mb-10">
-        <div className="text-center text-slate-400">로딩 중...</div>
+      <div className="relative flex min-h-screen">
+        <LinksSidebar />
+        <div className="flex-1 max-w-[1000px] mx-auto mt-6 mb-10">
+          <div className="text-center text-slate-400">로딩 중...</div>
+        </div>
       </div>
     );
   }
 
   if (pageError) {
     return (
-      <div className="max-w-[1000px] mx-auto mt-6 mb-10">
-        <div className="text-center text-slate-600">
-          {pageError instanceof Error ? pageError.message : "페이지를 불러올 수 없습니다."}
+      <div className="relative flex min-h-screen">
+        <LinksSidebar />
+        <div className="flex-1 max-w-[1000px] mx-auto mt-6 mb-10">
+          <div className="text-center text-slate-600">
+            {pageError instanceof Error ? pageError.message : "페이지를 불러올 수 없습니다."}
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-[1000px] mx-auto mt-6 mb-10 space-y-6">
-      <SummaryCard
-        kpi={analyticsData?.kpi}
-        isLoading={isAnalyticsLoading}
-      />
-      <AnalyticsChart
-        dailyData={analyticsData?.daily7}
-        monthlyData={analyticsData?.monthly}
-        isLoading={isAnalyticsLoading}
-      />
-      <RankingCard
-        topLinks={analyticsData?.topLinks}
-        isLoading={isAnalyticsLoading}
-      />
-      <DeviceRankingCard
-        deviceRank={analyticsData?.deviceRank}
-        isLoading={isAnalyticsLoading}
-      />
+    <div className="relative flex min-h-screen">
+      <LinksSidebar />
+      <div className="flex-1 max-w-[1000px] mx-auto mt-6 mb-10 space-y-6">
+        <SummaryCard
+          kpi={analyticsData?.kpi}
+          isLoading={isAnalyticsLoading}
+        />
+        <AnalyticsChart
+          dailyData={analyticsData?.daily7}
+          monthlyData={analyticsData?.monthly}
+          isLoading={isAnalyticsLoading}
+        />
+        <RankingCard
+          topLinks={analyticsData?.topLinks}
+          isLoading={isAnalyticsLoading}
+        />
+        <DeviceRankingCard
+          deviceRank={analyticsData?.deviceRank}
+          isLoading={isAnalyticsLoading}
+        />
+      </div>
     </div>
   );
 }
