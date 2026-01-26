@@ -16,6 +16,8 @@ export default function MainLayout({ children }: { children: ReactNode }) {
     pathname !== "/links/design" && 
     pathname !== "/links/manage" &&
     pathname !== "/links/instagram" &&
+    pathname !== "/links/instagram/dm" &&
+    pathname !== "/links/instagram/raffle" &&
     !pathname?.startsWith("/links/anaylitics");
 
   if (isLinkPage) {
