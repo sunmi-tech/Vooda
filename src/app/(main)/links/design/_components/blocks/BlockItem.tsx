@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, X, GripVertical } from "lucide-react";
+import { ChevronDown, X, GripVertical, Clock } from "lucide-react";
 import { BlockType, BlockColor, BlockConfig } from "@/app/(main)/links/design/types/block";
 import {
   TextEditor,
@@ -44,6 +44,7 @@ export default function BlockItem({
   onDrop,
 }: BlockItemProps) {
   const [open, setOpen] = useState(false);
+  const [showTooltip, setShowTooltip] = useState(false);
 
   // 띠배너 설정 상태 (기본값 또는 props에서 받은 값)
   const getRibbonBannerConfig = (): {
@@ -163,16 +164,16 @@ export default function BlockItem({
   return (
     <div
       className={`w-full rounded-xl border transition-all ${isDragging
-          ? "opacity-50 border-slate-300"
-          : isDragOver
-            ? "border-blue-400 bg-blue-50"
-            : "border-slate-200 bg-white"
-        } overflow-hidden`}
+        ? "opacity-50 border-slate-300"
+        : isDragOver
+          ? "border-blue-400 bg-blue-50"
+          : "border-slate-200 bg-white"
+        }`}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
     >
       {/* 상단 바 */}
-      <div className="flex items-center justify-between px-5 py-4">
+      <div className="flex items-center justify-between px-5 py-4 relative overflow-visible">
         {/* 드래그 핸들 */}
         <div
           className="cursor-grab active:cursor-grabbing text-slate-400 hover:text-slate-600 transition-colors mr-2 shrink-0"
@@ -203,18 +204,36 @@ export default function BlockItem({
               }`}
           />
         </button>
-        <button
-          onClick={onDelete}
-          className="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors ml-2"
-          aria-label="블록 삭제"
-        >
-          <X className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-1 ml-2">
+          <div className="relative">
+            <button
+              onMouseEnter={() => setShowTooltip(true)}
+              onMouseLeave={() => setShowTooltip(false)}
+              className="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+              aria-label="블록 스케줄"
+            >
+              <Clock className="h-4 w-4" />
+            </button>
+            {showTooltip && (
+              <div className="absolute right-0 bottom-full mb-2 px-3 py-2 bg-slate-900 text-white text-xs rounded-md whitespace-nowrap z-[9999] shadow-lg">
+                링크 예약 시간을 등록가능합니다.
+                <div className="absolute right-4 top-full w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-slate-900"></div>
+              </div>
+            )}
+          </div>
+          <button
+            onClick={onDelete}
+            className="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+            aria-label="블록 삭제"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
       </div>
 
       {/* 아래로 펼쳐지는 편집 UI */}
       <div
-        className={`grid transition-[grid-template-rows] duration-200 ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+        className={`grid transition-[grid-template-rows] duration-200 overflow-hidden rounded-b-xl ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
           }`}
       >
         <div className="overflow-hidden">
