@@ -54,10 +54,9 @@ export async function GET(
 
   // 4) blocks 조회 (is_active가 true인 것만)
   const { data: blocks, error: blocksErr } = await supabaseAdmin
-    .from("page_blocks")
+    .from("visible_page_blocks")
     .select("id, type, data, sort_order")
     .eq("page_id", pageId)
-    .eq("is_active", true)
     .order("sort_order", { ascending: true });
 
   if (blocksErr) {

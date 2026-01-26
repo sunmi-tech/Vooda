@@ -47,7 +47,7 @@ export default function BlockItem({
   const [open, setOpen] = useState(false);
   const [showTooltip, setShowTooltip] = useState(false);
   const [showTimeModal, setShowTimeModal] = useState(false);
-  
+
   // 노출 상태 (기본값: true)
   const isVisible = config?.visible !== false;
 
@@ -60,7 +60,7 @@ export default function BlockItem({
     }
 
     const now = new Date();
-    
+
     // publish_start_at 계산
     let publishStartAt: Date | null = null;
     if (schedule.showDate && schedule.showHour && schedule.showMin) {
@@ -85,12 +85,53 @@ export default function BlockItem({
     if (publishStartAt && now >= publishStartAt) {
       return "노출";
     }
-    
+
     // 기본값
     return isVisible ? "노출" : "숨김";
   };
 
   const blockStatus = getBlockStatus();
+
+  // 예약 시간에 따른 토글 버튼 상태 계산
+  const getToggleState = (): boolean => {
+    const schedule = config?.schedule;
+    if (!schedule) {
+      // 예약 시간이 없으면 visible 상태에 따라
+      return isVisible;
+    }
+
+    const now = new Date();
+
+    // publish_start_at 계산
+    let publishStartAt: Date | null = null;
+    if (schedule.showDate && schedule.showHour && schedule.showMin) {
+      const startStr = `${schedule.showDate}T${schedule.showHour}:${schedule.showMin}:00+09:00`;
+      publishStartAt = new Date(startStr);
+    }
+
+    // publish_end_at 계산
+    let publishEndAt: Date | null = null;
+    if (schedule.hideDate && schedule.hideHour && schedule.hideMin) {
+      const endStr = `${schedule.hideDate}T${schedule.hideHour}:${schedule.hideMin}:00+09:00`;
+      publishEndAt = new Date(endStr);
+    }
+
+    // 상태 판단
+    if (publishStartAt && now < publishStartAt) {
+      return true; // 노출예정 -> ON
+    }
+    if (publishEndAt && now >= publishEndAt) {
+      return false; // 노출종료 -> OFF
+    }
+    if (publishStartAt && now >= publishStartAt) {
+      return true; // 노출 중 -> ON
+    }
+
+    // 기본값
+    return isVisible;
+  };
+
+  const toggleState = getToggleState();
 
   // 띠배너 설정 상태 (기본값 또는 props에서 받은 값)
   const getRibbonBannerConfig = (): {
@@ -260,18 +301,18 @@ export default function BlockItem({
               onClick={() => {
                 const updatedConfig = {
                   ...config,
-                  visible: !isVisible,
+                  visible: !toggleState,
                 };
                 onConfigChange?.(updatedConfig);
               }}
               className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
-                isVisible ? "bg-blue-600" : "bg-slate-300"
+                toggleState ? "bg-blue-600" : "bg-slate-300"
               }`}
-              aria-label={isVisible ? "노출" : "숨김"}
+              aria-label={toggleState ? "노출" : "숨김"}
             >
               <span
                 className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                  isVisible ? "translate-x-6" : "translate-x-1"
+                  toggleState ? "translate-x-6" : "translate-x-1"
                 }`}
               />
             </button>
