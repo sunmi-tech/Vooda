@@ -51,6 +51,47 @@ export default function BlockItem({
   // 노출 상태 (기본값: true)
   const isVisible = config?.visible !== false;
 
+  // 예약 시간에 따른 상태 계산
+  const getBlockStatus = (): string => {
+    const schedule = config?.schedule;
+    if (!schedule) {
+      // 예약 시간이 없으면 visible 상태에 따라
+      return isVisible ? "노출" : "숨김";
+    }
+
+    const now = new Date();
+    
+    // publish_start_at 계산
+    let publishStartAt: Date | null = null;
+    if (schedule.showDate && schedule.showHour && schedule.showMin) {
+      const startStr = `${schedule.showDate}T${schedule.showHour}:${schedule.showMin}:00+09:00`;
+      publishStartAt = new Date(startStr);
+    }
+
+    // publish_end_at 계산
+    let publishEndAt: Date | null = null;
+    if (schedule.hideDate && schedule.hideHour && schedule.hideMin) {
+      const endStr = `${schedule.hideDate}T${schedule.hideHour}:${schedule.hideMin}:00+09:00`;
+      publishEndAt = new Date(endStr);
+    }
+
+    // 상태 판단
+    if (publishStartAt && now < publishStartAt) {
+      return "노출예정";
+    }
+    if (publishEndAt && now >= publishEndAt) {
+      return "노출종료";
+    }
+    if (publishStartAt && now >= publishStartAt) {
+      return "노출";
+    }
+    
+    // 기본값
+    return isVisible ? "노출" : "숨김";
+  };
+
+  const blockStatus = getBlockStatus();
+
   // 띠배너 설정 상태 (기본값 또는 props에서 받은 값)
   const getRibbonBannerConfig = (): {
     color: BlockColor;
@@ -213,7 +254,7 @@ export default function BlockItem({
           {/* 토글 버튼 */}
           <div className="flex items-center gap-2">
             <span className="text-xs text-slate-500 whitespace-nowrap">
-              {isVisible ? "노출" : "숨김"}
+              {blockStatus}
             </span>
             <button
               onClick={() => {

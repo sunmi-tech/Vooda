@@ -47,6 +47,9 @@ export async function PUT(req: Request) {
       type: String(b.type),
       sort_order: Number.isFinite(b.sort_order) ? Number(b.sort_order) : 0,
       is_active: b.is_active === false ? false : true,
+      // 예약 노출 설정
+      publish_start_at: b.publish_start_at ? String(b.publish_start_at) : null,
+      publish_end_at: b.publish_end_at ? String(b.publish_end_at) : null,
     };
 
     // text 블록은 기존 형식 유지 (title, content)

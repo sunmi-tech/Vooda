@@ -273,6 +273,24 @@ export function useLinkDesign(initialLinkId: string) {
         // visible이 false가 아니면 true (기본값: true)
         const isActive = config.visible !== false;
 
+        // schedule 값이 있으면 publish_start_at과 publish_end_at 계산
+        let publishStartAt: string | undefined;
+        let publishEndAt: string | undefined;
+
+        if (config.schedule) {
+          const { showDate, showHour, showMin, hideDate, hideHour, hideMin } = config.schedule;
+          
+          // publish_start_at 계산 (showDate, showHour, showMin 조합) - KST 오프셋 포함
+          if (showDate && showHour && showMin) {
+            publishStartAt = `${showDate}T${showHour}:${showMin}:00+09:00`;
+          }
+
+          // publish_end_at 계산 (hideDate, hideHour, hideMin 조합) - KST 오프셋 포함
+          if (hideDate && hideHour && hideMin) {
+            publishEndAt = `${hideDate}T${hideHour}:${hideMin}:00+09:00`;
+          }
+        }
+
         // text 블록은 기존 API 형식 유지 (title, content)
         if (blockType === "text") {
           blocksArray.push({
@@ -282,6 +300,8 @@ export function useLinkDesign(initialLinkId: string) {
             data: config,
             sort_order: index,
             is_active: isActive,
+            ...(publishStartAt && { publish_start_at: publishStartAt }),
+            ...(publishEndAt && { publish_end_at: publishEndAt }),
           });
         } else {
           // 다른 블록 타입은 data (JSONB)로 저장
@@ -290,6 +310,8 @@ export function useLinkDesign(initialLinkId: string) {
             data: config,
             sort_order: index,
             is_active: isActive,
+            ...(publishStartAt && { publish_start_at: publishStartAt }),
+            ...(publishEndAt && { publish_end_at: publishEndAt }),
           });
         }
       });
