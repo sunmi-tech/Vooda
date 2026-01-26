@@ -7,6 +7,7 @@ type Plan = {
   name: string;
   badge?: string;
   price: string;
+  originalPrice?: string;
   periodLabel: string;
   subPrice?: string;
   promo?: string;
@@ -35,13 +36,13 @@ export default function Pricing3PlansWhite() {
       name: "BASIC",
       badge: "추천",
       price: "₩3,900",
+      originalPrice: "₩5,900",
       periodLabel: "/월",
-      subPrice: "정가 ₩5,900 · 공유 이벤트 참여 시",
-      promo: "공유 이벤트 참여하면 3,900원",
+      subPrice: "공유 이벤트 참여 시",
       cta: { label: "BASIC 구독하기", variant: "solid" },
       creditsTitle: "프리미엄 기능",
       creditsMeta: "링크/통계 중심으로 제대로 운영",
-      perks: ["유튜브 조회", "영상 조회", "프리미엄 링크 만들기", "통계 자료 제공"],
+      perks: ["유튜브 조회", "영상 조회", "프리미엄 링크 만들기", "링크 방문자 통계 분석", "통계 자료 csv 다운로드"],
       featured: true,
     },
     {
@@ -54,14 +55,9 @@ export default function Pricing3PlansWhite() {
       promo: "곧 공개됩니다",
       cta: { label: "준비중", variant: "accent", disabled: true },
       creditsTitle: "출시 예정 기능",
-      creditsMeta: "자동화/리서치 기능까지 확장",
-      perks: [
-        "유튜브 조회",
-        "영상 조회",
-        "프리미엄 링크",
-        "인스타 자동 DM",
-        "경쟁 유튜브 생성",
-        "통계 자료 제공",
+      creditsMeta: "출시 전까지는 결제가 진행되지 않아요",
+      perks: ["유튜브 조회", "영상 조회", "프리미엄 링크 만들기", "링크 방문자 통계 분석" , "통계 자료 csv 다운로드",
+        "링크 자동 정렬","인스타 자동 DM", "댓글 이벤트 자동 추첨"
       ],
     },
   ];
@@ -116,14 +112,35 @@ function PlanCard({ plan }: { plan: Plan }) {
       </div>
 
       {/* price */}
-      <div className="mt-5 flex items-end gap-2">
-        <span className="text-4xl font-extrabold text-slate-900">{plan.price}</span>
-        {plan.periodLabel && (
-          <span className="pb-1 text-sm text-slate-500">{plan.periodLabel}</span>
+      <div className="mt-5">
+        {plan.originalPrice ? (
+          <div className="flex flex-col gap-1">
+            <div className="flex items-end gap-3">
+              <span className="text-lg text-slate-400 line-through">{plan.originalPrice}</span>
+              <div className="flex items-end gap-2">
+                <span className="text-4xl font-extrabold text-slate-900">{plan.price}</span>
+                {plan.periodLabel && (
+                  <span className="pb-1 text-sm text-slate-500">{plan.periodLabel}</span>
+                )}
+              </div>
+            </div>
+            {plan.subPrice && (
+              <p className="mt-1 text-xs text-blue-600 font-medium">{plan.subPrice}</p>
+            )}
+          </div>
+        ) : (
+          <div className="flex items-end gap-2">
+            <span className="text-4xl font-extrabold text-slate-900">{plan.price}</span>
+            {plan.periodLabel && (
+              <span className="pb-1 text-sm text-slate-500">{plan.periodLabel}</span>
+            )}
+          </div>
         )}
       </div>
 
-      {plan.subPrice && <p className="mt-1 text-xs text-slate-500">{plan.subPrice}</p>}
+      {!plan.originalPrice && plan.subPrice && (
+        <p className="mt-1 text-xs text-slate-500">{plan.subPrice}</p>
+      )}
 
       {plan.promo && (
         <div className="mt-3 inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
