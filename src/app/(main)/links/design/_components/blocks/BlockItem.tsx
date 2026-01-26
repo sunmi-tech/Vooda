@@ -15,6 +15,7 @@ import {
   ScheduleEditor,
   SearchEditor,
 } from "./editors";
+import TimeBlockModal from "./TimeBlockModal";
 
 type BlockItemProps = {
   blockId: BlockType;
@@ -45,6 +46,7 @@ export default function BlockItem({
 }: BlockItemProps) {
   const [open, setOpen] = useState(false);
   const [showTooltip, setShowTooltip] = useState(false);
+  const [showTimeModal, setShowTimeModal] = useState(false);
 
   // 띠배너 설정 상태 (기본값 또는 props에서 받은 값)
   const getRibbonBannerConfig = (): {
@@ -209,13 +211,14 @@ export default function BlockItem({
             <button
               onMouseEnter={() => setShowTooltip(true)}
               onMouseLeave={() => setShowTooltip(false)}
+              onClick={() => setShowTimeModal(true)}
               className="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
               aria-label="블록 스케줄"
             >
               <Clock className="h-4 w-4" />
             </button>
             {showTooltip && (
-              <div className="absolute right-0 bottom-full mb-2 px-3 py-2 bg-slate-900 text-white text-xs rounded-md whitespace-nowrap z-[9999] shadow-lg">
+              <div className="absolute right-0 bottom-full mb-2 px-3 py-2 bg-slate-900 text-white text-xs rounded-md whitespace-nowrap z-[30] shadow-lg">
                 링크 예약 시간을 등록가능합니다.
                 <div className="absolute right-4 top-full w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-slate-900"></div>
               </div>
@@ -242,6 +245,22 @@ export default function BlockItem({
           </div>
         </div>
       </div>
+
+      {/* Time Block Modal */}
+      <TimeBlockModal
+        open={showTimeModal}
+        onClose={() => setShowTimeModal(false)}
+        onConfirm={(value) => {
+          // TODO: 예약 시간 설정 저장
+          console.log("예약 시간 설정:", value);
+          const updatedConfig = {
+            ...config,
+            // @ts-expect-error - schedule 필드는 추후 BlockConfig 타입에 추가 예정
+            schedule: value,
+          };
+          onConfigChange?.(updatedConfig as BlockConfig);
+        }}
+      />
     </div>
   );
 }
