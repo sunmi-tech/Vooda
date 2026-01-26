@@ -47,6 +47,9 @@ export default function BlockItem({
   const [open, setOpen] = useState(false);
   const [showTooltip, setShowTooltip] = useState(false);
   const [showTimeModal, setShowTimeModal] = useState(false);
+  
+  // 노출 상태 (기본값: true)
+  const isVisible = config?.visible !== false;
 
   // 띠배너 설정 상태 (기본값 또는 props에서 받은 값)
   const getRibbonBannerConfig = (): {
@@ -206,8 +209,33 @@ export default function BlockItem({
               }`}
           />
         </button>
-        <div className="flex items-center gap-1 ml-2">
-          <div className="relative">
+        <div className="flex items-center gap-2 ml-2">
+          {/* 토글 버튼 */}
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-slate-500 whitespace-nowrap">
+              {isVisible ? "노출" : "숨김"}
+            </span>
+            <button
+              onClick={() => {
+                const updatedConfig = {
+                  ...config,
+                  visible: !isVisible,
+                };
+                onConfigChange?.(updatedConfig);
+              }}
+              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
+                isVisible ? "bg-blue-600" : "bg-slate-300"
+              }`}
+              aria-label={isVisible ? "노출" : "숨김"}
+            >
+              <span
+                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                  isVisible ? "translate-x-6" : "translate-x-1"
+                }`}
+              />
+            </button>
+          </div>
+          <div className="relative ml-2">
             <button
               onMouseEnter={() => setShowTooltip(true)}
               onMouseLeave={() => setShowTooltip(false)}
@@ -255,10 +283,9 @@ export default function BlockItem({
           console.log("예약 시간 설정:", value);
           const updatedConfig = {
             ...config,
-            // @ts-expect-error - schedule 필드는 추후 BlockConfig 타입에 추가 예정
             schedule: value,
           };
-          onConfigChange?.(updatedConfig as BlockConfig);
+          onConfigChange?.(updatedConfig);
         }}
       />
     </div>

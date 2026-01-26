@@ -55,4 +55,15 @@ export type BlockConfig = {
     name?: string; // 일정이름
     linkUrl?: string; // 링크
   }>; // 스케줄 아이템 배열 (최대 3개)
+  // 블록 노출 설정
+  visible?: boolean; // 블록 노출 여부 (기본값: true)
+  // 예약 노출 설정
+  schedule?: {
+    showDate: string; // yyyy-mm-dd
+    showHour: string; // "00" ~ "23"
+    showMin: string; // "00" ~ "59"
+    hideDate: string;
+    hideHour: string;
+    hideMin: string;
+  };
 };
