@@ -63,7 +63,7 @@ export default function Pricing3PlansWhite() {
   ];
 
   return (
-    <section className="w-full py-28">
+    <section className="w-full py-12 md:py-28">
       <div className="mx-auto max-w-[1200px] px-4">
         <div className="grid gap-6 md:grid-cols-3">
           {plans.map((p) => (

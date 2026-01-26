@@ -53,7 +53,7 @@ export default function AnalyticsChart({ dailyData, monthlyData, isLoading }: An
       enabled: false,
     },
     stroke: {
-      curve: "smooth",
+      curve: "smooth" as const,
       width: 2,
     },
     markers: {
