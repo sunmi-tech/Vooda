@@ -2,70 +2,96 @@
 
 import { Check } from "lucide-react";
 
+type PlanTheme = "slate" | "red" | "blue" | "purple";
+
 type Plan = {
   key: string;
   name: string;
   badge?: string;
   price: string;
-  originalPrice?: string;
   periodLabel: string;
-  subPrice?: string;
   promo?: string;
   cta: { label: string; variant: "outline" | "solid" | "accent"; disabled?: boolean };
   creditsTitle: string;
   creditsMeta: string;
   perks: string[];
-  featured?: boolean;
+  theme: PlanTheme;
 };
 
 export default function Pricing3PlansWhite() {
   const plans: Plan[] = [
     {
       key: "free",
-      name: "FREE",
-      badge: "시작",
+      name: "START",
+      badge: "체험",
       price: "무료",
       periodLabel: "/월",
       cta: { label: "무료로 시작하기", variant: "outline" },
-      creditsTitle: "필수 기능 제공",
-      creditsMeta: "가볍게 써보고 필요할 때 업그레이드",
-      perks: ["유튜브 조회", "영상 조회", "기본 링크 만들기"],
-    },
-    {
-      key: "basic",
-      name: "BASIC",
-      badge: "추천",
-      price: "₩3,900",
-      originalPrice: "₩5,900",
-      periodLabel: "/월",
-      subPrice: "공유 이벤트 참여 시",
-      cta: { label: "BASIC 구독하기", variant: "solid" },
-      creditsTitle: "프리미엄 기능",
-      creditsMeta: "링크/통계 중심으로 제대로 운영",
-      perks: ["유튜브 조회", "영상 조회", "기본 링크 및 예약 링크 만들기", "링크 방문자 통계 분석"],
-      featured: true,
-    },
-    {
-      key: "pro",
-      name: "PRO",
-      badge: "준비중",
-      price: "준비중",
-      periodLabel: "",
-      subPrice: "출시 알림을 받을 수 있어요",
-      promo: "곧 공개됩니다",
-      cta: { label: "준비중", variant: "accent", disabled: true },
-      creditsTitle: "출시 예정 기능",
-      creditsMeta: "출시 전까지는 결제가 진행되지 않아요",
-      perks: ["유튜브 조회", "영상 조회", "기본 링크 및 예약 링크 만들기", "링크 방문자 통계 분석" , "통계 자료 csv 다운로드",
-        "링크 자동 정렬", "댓글 이벤트 자동 추첨"
+      creditsTitle: "기본 체험 플랜",
+      creditsMeta: "검색과 링크를 가볍게 사용",
+      perks: [
+        "유튜브 영상 검색 (일 2회)",
+        "유튜브 채널 검색 (일 2회)",
+        "기본 멀티링크 페이지 1개 생성",
       ],
+      theme: "slate",
+    },
+    {
+      key: "youtube",
+      name: "YOUTUBE",
+      badge: "콘텐츠 분석",
+      price: "₩19,900",
+      periodLabel: "/월",
+      cta: { label: "YOUTUBE 구독하기", variant: "solid" },
+      creditsTitle: "유튜브 전용 플랜",
+      creditsMeta: "영상·채널 분석에 집중",
+      perks: [
+        "유튜브 영상 검색",
+        "유튜브 채널 검색",
+        "영상 조회수·구독자·업로드 정보 확인",
+      ],
+      theme: "red",
+    },
+    {
+      key: "link",
+      name: "LINK",
+      badge: "링크 운영",
+      price: "₩7,900",
+      periodLabel: "/월",
+      cta: { label: "LINK 구독하기", variant: "solid" },
+      creditsTitle: "링크 전용 플랜",
+      creditsMeta: "멀티링크와 트래픽 관리",
+      perks: [
+        "기본 멀티링크 페이지 무제한 생성",
+        "링크 예약 공개 기능",
+        "링크 방문자 통계 분석",
+      ],
+      theme: "blue",
+    },
+    {
+      key: "premium",
+      name: "ALL-IN-ONE",
+      badge: "통합",
+      price: "₩25,000",
+      periodLabel: "/월",
+      cta: { label: "ALL-IN-ONE 시작하기", variant: "solid" },
+      creditsTitle: "통합 프리미엄 플랜",
+      creditsMeta: "유튜브 + 링크 기능을 한 번에",
+      perks: [
+        "유튜브 영상 검색",
+        "유튜브 채널 검색",
+        "기본 멀티링크 페이지 무제한 생성",
+        "링크 예약 공개 기능",
+        "링크 방문자 통계 분석",
+      ],
+      theme: "purple",
     },
   ];
-
+  
   return (
     <section className="w-full py-8 md:py-28">
-      <div className="mx-auto max-w-[1200px] px-4">
-        <div className="grid gap-6 md:grid-cols-3">
+      <div className="mx-auto max-w-[1600px] px-4">
+        <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
           {plans.map((p) => (
             <PlanCard key={p.key} plan={p} />
           ))}
@@ -75,72 +101,69 @@ export default function Pricing3PlansWhite() {
   );
 }
 
-function PlanCard({ plan }: { plan: Plan }) {
-  const border = plan.featured
-    ? "border-blue-500 ring-1 ring-blue-500"
-    : "border-slate-200";
+const THEME_STYLES: Record<
+  PlanTheme,
+  { border: string; badge: string; cta: string; check: string }
+> = {
+  slate: {
+    border: "border-slate-200",
+    badge: "bg-slate-100 text-slate-600",
+    cta: "border border-slate-300 text-slate-700 hover:bg-slate-50",
+    check: "text-slate-500",
+  },
+  red: {
+    border: "border-red-500 ring-1 ring-red-500",
+    badge: "bg-red-100 text-red-600",
+    cta: "bg-red-600 text-white hover:bg-red-500",
+    check: "text-red-600",
+  },
+  blue: {
+    border: "border-blue-500 ring-1 ring-blue-500",
+    badge: "bg-blue-100 text-blue-600",
+    cta: "bg-blue-600 text-white hover:bg-blue-500",
+    check: "text-blue-600",
+  },
+  purple: {
+    border: "border-purple-500 ring-1 ring-purple-500",
+    badge: "bg-purple-100 text-purple-600",
+    cta: "bg-purple-600 text-white hover:bg-purple-500",
+    check: "text-purple-600",
+  },
+};
 
+function PlanCard({ plan }: { plan: Plan }) {
+  const theme = THEME_STYLES[plan.theme];
   const isDisabled = !!plan.cta.disabled;
 
   const ctaBase = "mt-5 w-full rounded-xl py-3 text-sm font-semibold transition";
   const cta =
     plan.cta.variant === "accent"
-      ? `bg-amber-400 text-black hover:bg-amber-300`
-      : plan.cta.variant === "solid"
-      ? `bg-blue-600 text-white hover:bg-blue-500`
-      : `border border-slate-300 text-slate-700 hover:bg-slate-50`;
+      ? "bg-amber-400 text-black hover:bg-amber-300"
+      : plan.cta.variant === "outline"
+      ? "border border-slate-300 text-slate-700 hover:bg-slate-50"
+      : theme.cta;
 
   const ctaDisabled = "opacity-60 cursor-not-allowed hover:bg-inherit";
 
-  const badge =
-    plan.cta.variant === "accent"
-      ? "bg-amber-100 text-amber-700"
-      : plan.featured
-      ? "bg-blue-100 text-blue-600"
-      : "bg-slate-100 text-slate-600";
-
   return (
-    <div className={`relative rounded-2xl bg-white p-6 shadow-sm ${border}`}>
+    <div className={`relative rounded-2xl bg-white p-6 shadow-sm ${theme.border}`}>
       {/* header */}
       <div className="flex items-center gap-2">
         <h3 className="text-base font-semibold text-slate-900">{plan.name}</h3>
         {plan.badge && (
-          <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${badge}`}>
+          <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${theme.badge}`}>
             {plan.badge}
           </span>
         )}
       </div>
 
       {/* price */}
-      <div className="mt-5">
-        {plan.originalPrice ? (
-          <div className="flex flex-col gap-1">
-            <div className="flex items-end gap-3">
-              <span className="text-lg text-slate-400 line-through">{plan.originalPrice}</span>
-              <div className="flex items-end gap-2">
-                <span className="text-4xl font-extrabold text-slate-900">{plan.price}</span>
-                {plan.periodLabel && (
-                  <span className="pb-1 text-sm text-slate-500">{plan.periodLabel}</span>
-                )}
-              </div>
-            </div>
-            {plan.subPrice && (
-              <p className="mt-1 text-xs text-blue-600 font-medium">{plan.subPrice}</p>
-            )}
-          </div>
-        ) : (
-          <div className="flex items-end gap-2">
-            <span className="text-4xl font-extrabold text-slate-900">{plan.price}</span>
-            {plan.periodLabel && (
-              <span className="pb-1 text-sm text-slate-500">{plan.periodLabel}</span>
-            )}
-          </div>
+      <div className="mt-5 flex items-end gap-2">
+        <span className="text-4xl font-extrabold text-slate-900">{plan.price}</span>
+        {plan.periodLabel && (
+          <span className="pb-1 text-sm text-slate-500">{plan.periodLabel}</span>
         )}
       </div>
-
-      {!plan.originalPrice && plan.subPrice && (
-        <p className="mt-1 text-xs text-slate-500">{plan.subPrice}</p>
-      )}
 
       {plan.promo && (
         <div className="mt-3 inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
@@ -171,7 +194,7 @@ function PlanCard({ plan }: { plan: Plan }) {
       <ul className="mt-5 space-y-3">
         {plan.perks.map((perk, i) => (
           <li key={i} className="flex items-start gap-3 text-sm text-slate-600">
-            <Check className="mt-0.5 h-4 w-4 text-blue-600" />
+            <Check className={`mt-0.5 h-4 w-4 shrink-0 ${theme.check}`} />
             <span>{perk}</span>
           </li>
         ))}
