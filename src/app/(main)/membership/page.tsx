@@ -57,7 +57,7 @@ export default function Pricing3PlansWhite() {
       creditsTitle: "출시 예정 기능",
       creditsMeta: "출시 전까지는 결제가 진행되지 않아요",
       perks: ["유튜브 조회", "영상 조회", "기본 링크 및 예약 링크 만들기", "링크 방문자 통계 분석" , "통계 자료 csv 다운로드",
-        "링크 자동 정렬","인스타 자동 DM", "댓글 이벤트 자동 추첨"
+        "링크 자동 정렬", "댓글 이벤트 자동 추첨"
       ],
     },
   ];

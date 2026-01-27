@@ -6,7 +6,6 @@ import SummaryCard from "../_components/SummaryCard";
 import AnalyticsChart from "../_components/AnalyticsChart";
 import RankingCard from "../_components/RankingCard";
 import DeviceRankingCard from "../_components/DeviceRankingCard";
-import LinksSidebar from "../../_components/LinksSidebar";
 
 type PageData = {
   page: {
@@ -193,7 +192,6 @@ export default function LinksAnalyticsPage() {
   if (isPageLoading) {
     return (
       <div className="relative flex min-h-screen">
-        <LinksSidebar />
         <div className="flex-1 max-w-[1000px] mx-auto mt-6 mb-10">
           <div className="text-center text-slate-400">로딩 중...</div>
         </div>
@@ -204,7 +202,6 @@ export default function LinksAnalyticsPage() {
   if (pageError) {
     return (
       <div className="relative flex min-h-screen">
-        <LinksSidebar />
         <div className="flex-1 max-w-[1000px] mx-auto mt-6 mb-10">
           <div className="text-center text-slate-600">
             {pageError instanceof Error ? pageError.message : "페이지를 불러올 수 없습니다."}
@@ -216,7 +213,6 @@ export default function LinksAnalyticsPage() {
 
   return (
     <div className="relative flex min-h-screen">
-      <LinksSidebar />
       <div className="flex-1 max-w-[1000px] mx-auto mt-6 mb-10 space-y-6">
         <SummaryCard
           kpi={analyticsData?.kpi}
