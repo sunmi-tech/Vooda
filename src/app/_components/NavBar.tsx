@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { useSession, signOut } from "next-auth/react";
-import { Menu, X, ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import HoverSwapText from "./ui/HoverSwapText";
 import { NavItem } from "@/types/nav";
 import { User } from "next-auth";
@@ -121,23 +121,20 @@ function MobileMenu({
 
   return (
     <>
-      {/* 오버레이 */}
-      <div
-        className="fixed inset-0 bg-black/50 z-40 md:hidden"
-        onClick={onClose}
-      />
       {/* 모바일 메뉴 */}
-      <div className="fixed inset-y-0 right-0 w-[280px] bg-white z-50 md:hidden shadow-xl overflow-y-auto">
+      <div className="fixed inset-0 bg-white z-50 md:hidden overflow-y-auto">
         <div className="flex flex-col h-full">
           {/* 헤더 */}
-          <div className="flex items-center justify-between p-4 border-b border-slate-200">
-            <span className="text-sm font-semibold text-slate-900">메뉴</span>
+          <div className="flex items-center justify-between p-4">
+            <Link href="/" onClick={onClose} className="shrink-0 cursor-pointer">
+              <Image src="/logo.png" alt="logo" width={80} height={80} />
+            </Link>
             <button
               onClick={onClose}
               className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
               aria-label="메뉴 닫기"
             >
-              <X className="w-5 h-5" />
+              <Image src="/icon/close.svg" alt="닫기" width={20} height={20} />
             </button>
           </div>
 
@@ -374,9 +371,9 @@ export default function NavBar() {
             aria-label="메뉴 열기"
           >
             {isMobileMenuOpen ? (
-              <X className="w-6 h-6" />
+              <Image src="/icon/close.svg" alt="닫기" width={24} height={24} />
             ) : (
-              <Menu className="w-6 h-6" />
+              <Image src="/icon/menu.svg" alt="메뉴" width={18} height={18} />
             )}
           </button>
         </div>
