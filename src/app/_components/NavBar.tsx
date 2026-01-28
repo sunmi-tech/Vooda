@@ -61,7 +61,7 @@ function NavMenu({ navItems, onAnalyticsClick }: { navItems: NavItem[]; onAnalyt
                 role="menu"
               >
                 <div className="h-px bg-slate-200" />
-                <div className="min-w-[220px] rounded-md shadow-sm bg-white overflow-hidden border border-slate-100">
+                <div className="min-w-[120px] rounded-2xl shadow-sm bg-white overflow-hidden">
                   {item.children!.map((c) => {
                     const isAnalytics = c.href === "/links/anaylitics";
                     return isAnalytics ? (
@@ -295,7 +295,7 @@ export default function NavBar() {
       ],
     },
     {
-      label: "링크",
+      label: "멀티링크",
       // href: "/links",
       children: [
         { label: "링크 꾸미기", href: "/links/design" },
