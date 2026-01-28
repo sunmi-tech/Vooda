@@ -115,8 +115,6 @@ function MobileMenu({
   onLogout: () => void;
   onAnalyticsClick?: () => void;
 }) {
-  const [openAccordion, setOpenAccordion] = useState<string | null>(null);
-
   if (!isOpen) return null;
 
   return (
@@ -139,40 +137,24 @@ function MobileMenu({
           </div>
 
           {/* 네비게이션 항목 */}
-          <nav className="flex-1 py-4 cursor-pointer">
+          <nav className="flex-1 py-4">
             {navItems.map((item) => {
               const hasChildren = !!item.children?.length;
-              const isAccordionOpen = openAccordion === item.label;
 
               return (
-                <div key={item.label}>
+                <div key={item.label} className="mb-3">
                   {item.href ? (
                     <Link
                       href={item.href}
                       onClick={onClose}
-                      className="block px-4 py-3 text-base font-medium text-slate-900 hover:bg-slate-50 transition-colors"
+                      className="block px-6 py-3 text-2xl font-bold text-slate-900 hover:bg-slate-50 transition-colors"
                     >
                       {item.label}
                     </Link>
                   ) : (
                     <>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setOpenAccordion(isAccordionOpen ? null : item.label)
-                        }
-                        className="w-full flex items-center justify-between px-4 py-3 text-base font-medium text-slate-900 hover:bg-slate-50 transition-colors"
-                      >
-                        <span>{item.label}</span>
-                        {hasChildren &&
-                          (isAccordionOpen ? (
-                            <ChevronUp className="w-5 h-5" />
-                          ) : (
-                            <ChevronDown className="w-5 h-5" />
-                          ))}
-                      </button>
-                      {hasChildren && isAccordionOpen && (
-                        <div className="bg-slate-50">
+                      {hasChildren && (
+                        <div>
                           {item.children!.map((c) => {
                             const isAnalytics = c.href === "/links/anaylitics";
                             return isAnalytics ? (
@@ -182,7 +164,7 @@ function MobileMenu({
                                   onClose();
                                   onAnalyticsClick?.();
                                 }}
-                                className="w-full text-left px-8 py-2.5 text-sm text-slate-700 hover:bg-slate-100 transition-colors"
+                                className="w-full text-left px-6 py-3 text-2xl font-bold text-slate-900 hover:bg-slate-50 transition-colors"
                               >
                                 {c.label}
                               </button>
@@ -191,7 +173,7 @@ function MobileMenu({
                                 key={c.href}
                                 href={c.href}
                                 onClick={onClose}
-                                className="block px-8 py-2.5 text-sm text-slate-700 hover:bg-slate-100 transition-colors"
+                                className="block px-6 py-3 text-2xl font-bold text-slate-900 hover:bg-slate-50 transition-colors"
                               >
                                 {c.label}
                               </Link>
@@ -207,18 +189,15 @@ function MobileMenu({
           </nav>
 
           {/* 하단 인증 섹션 */}
-          <div className="border-t border-slate-200 p-4 space-y-3">
+          <div className="p-4 space-y-2">
             {isAuthed ? (
               <>
-                <div className="px-2 py-2 text-sm text-slate-600">
-                  {userName ?? "사용자"}
-                </div>
                 <button
                   onClick={() => {
                     onLogout();
                     onClose();
                   }}
-                  className="w-full px-4 py-2.5 text-sm font-semibold text-primary hover:bg-slate-50 rounded-lg transition-colors"
+                  className="w-full px-4 py-2 text-sm font-medium text-primary hover:text-primary-hover transition-colors"
                 >
                   로그아웃
                 </button>
@@ -227,7 +206,7 @@ function MobileMenu({
               <Link
                 href="/login"
                 onClick={onClose}
-                className="block w-full px-4 py-2.5 text-sm font-semibold text-primary hover:bg-slate-50 rounded-lg transition-colors text-center"
+                className="block w-full px-4 py-2 text-sm font-medium text-primary hover:text-primary-hover transition-colors text-center"
               >
                 로그인
               </Link>
@@ -235,7 +214,7 @@ function MobileMenu({
             <Link
               href="/membership"
               onClick={onClose}
-              className="block w-full px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-slate-50 rounded-lg transition-colors text-center"
+              className="block w-full px-4 py-2 text-sm font-medium text-foreground hover:bg-slate-50 transition-colors text-center"
             >
               멤버십
             </Link>
