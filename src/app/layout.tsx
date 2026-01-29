@@ -1,16 +1,10 @@
 import type { Metadata } from "next";
-import { Noto_Sans_KR } from "next/font/google";
+import "@fontsource/pretendard";
+import "@fontsource/pretendard/700.css";
+import "@fontsource/pretendard/800.css";
 import "./globals.css";
 import Script from "next/script";
 import Providers from "./provider";
-
-// next/font는 font를 가져오고 preload 및 최적화 해줌
-const notoSansKr = Noto_Sans_KR({
-  subsets: ["latin"],
-  weight: ["100", "300", "400", "500", "700", "900"],
-  variable: "--font-noto-kr", // css 변수에 등록
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://vooda.co.kr"),
@@ -29,7 +23,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ko" className={notoSansKr.className}>
+    <html lang="ko">
       <body className={`antialiased flex flex-col min-h-screen`}>
         {/* GA4 gtag */}
         <Script
