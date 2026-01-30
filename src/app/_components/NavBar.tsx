@@ -225,7 +225,9 @@ function MobileMenu({
   );
 }
 
-export default function NavBar() {
+type NavBarProps = { bannerVisible?: boolean };
+
+export default function NavBar({ bannerVisible = true }: NavBarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { status, data: session } = useSession();
@@ -298,7 +300,10 @@ export default function NavBar() {
   }, [pathname]);
 
   return (
-    <nav className="fixed top-0 left-0 right-0 bg-white border-b border-slate-100 z-30">
+    <nav
+      className={`fixed left-0 right-0 bg-white border-b border-slate-100 z-30 transition-[top] duration-300 ${bannerVisible ? "top-[72px]" : "top-0"
+        }`}
+    >
       <div className="flex items-center justify-between px-4 sm:px-6 py-3">
         <div className="flex items-center gap-4 sm:gap-16">
           <Link href="/" className="shrink-0 cursor-pointer">

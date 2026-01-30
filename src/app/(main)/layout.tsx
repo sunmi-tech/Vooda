@@ -1,19 +1,31 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import NavBar from "../_components/NavBar";
 import Footer from "../_components/Footer";
 import TopButton from "../_components/ui/TopButton";
-import Provider from "../provider";
+import StripeBanner from "./_components/StripeBanner";
+
+const SCROLL_THRESHOLD = 60;
 
 export default function MainLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const [bannerVisible, setBannerVisible] = useState(true);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setBannerVisible(window.scrollY <= SCROLL_THRESHOLD);
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   // /links/[id] 경로에서는 header/footer 숨기기 (analytics, instagram 제외)
-  const isLinkPage = 
-    pathname?.startsWith("/links/") && 
-    pathname !== "/links/design" && 
+  const isLinkPage =
+    pathname?.startsWith("/links/") &&
+    pathname !== "/links/design" &&
     pathname !== "/links/manage" &&
     pathname !== "/links/instagram" &&
     pathname !== "/links/instagram/dm" &&
@@ -30,10 +42,20 @@ export default function MainLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex flex-col flex-1">
-      {/* <Provider> */}
-      <NavBar />
-      {/* </Provider> */}
-      <main className="flex-1 bg-muted-background pt-14">{children}</main>
+      <div
+        className={`fixed top-0 left-0 right-0 z-10 transition-transform duration-300 ${bannerVisible ? "translate-y-0" : "-translate-y-full"
+          }`}
+      >
+        <StripeBanner />
+      </div>
+      <NavBar bannerVisible={bannerVisible} />
+      {/* fixed 배너(72px) + 네비(~80px) 높이만큼 여백 / 스크롤 시 네비만큼만 */}
+      <div
+        className={`shrink-0 transition-[height] duration-300 ${bannerVisible ? "h-[152px]" : "h-20"
+          }`}
+        aria-hidden
+      />
+      <main className="flex-1 bg-muted-background">{children}</main>
       <TopButton />
       <Footer />
     </div>
