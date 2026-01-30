@@ -7,6 +7,7 @@ import present from "../../../public/present.png";
 import Hero from "./_components/Hero";
 import FeatureCard from "./_components/FeatureCard";
 import MockPanel from "./_components/MockPanel";
+import BottomCta from "./_components/BottomCta";
 
 export default function Home() {
   return (
@@ -257,6 +258,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+      <BottomCta />
     </main>
   );
 }
