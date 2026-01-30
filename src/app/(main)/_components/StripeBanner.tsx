@@ -47,23 +47,24 @@ export default function StripBanner({
       )}
       role="banner"
     >
-      <div className="mx-auto flex h-[72px] max-w-6xl items-center justify-center px-4">
-        <div className="flex items-center gap-3">
+      <div className="mx-auto flex h-12 max-w-6xl items-center justify-center px-3 sm:h-[72px] sm:px-4">
+        <div className="flex items-center gap-2 sm:gap-3">
           <span
             className="
-              inline-flex items-center justify-center
+              hidden items-center justify-center
               rounded-full
               bg-[var(--primary)]/15
               px-3 py-1
               text-[14px] font-semibold
               text-[var(--primary)]
               ring-1 ring-[var(--primary)]/20
+              sm:inline-flex
             "
           >
             {pillText}
           </span>
 
-          <p className="text-[18px] font-normal tracking-tight text-[var(--primary)]">
+          <p className="text-[14px] font-normal tracking-tight text-[var(--primary)] sm:text-[18px]">
             {renderTextWithBold(text, boldFragment)}
           </p>
         </div>

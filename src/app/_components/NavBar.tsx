@@ -301,7 +301,7 @@ export default function NavBar({ bannerVisible = true }: NavBarProps) {
 
   return (
     <nav
-      className={`fixed left-0 right-0 bg-white border-b border-slate-100 z-30 transition-[top] duration-300 ${bannerVisible ? "top-[72px]" : "top-0"
+      className={`fixed left-0 right-0 bg-white border-b border-slate-100 z-30 transition-[top] duration-300 ${bannerVisible ? "top-12 sm:top-[72px]" : "top-0"
         }`}
     >
       <div className="flex items-center justify-between px-4 sm:px-6 py-3">
