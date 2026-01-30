@@ -7,6 +7,7 @@ import NavBar from "../_components/NavBar";
 import Footer from "../_components/Footer";
 import TopButton from "../_components/ui/TopButton";
 import StripeBanner from "./_components/StripeBanner";
+import Share from "./_components/Share";
 
 const SCROLL_THRESHOLD = 60;
 
@@ -56,6 +57,10 @@ export default function MainLayout({ children }: { children: ReactNode }) {
         aria-hidden
       />
       <main className="flex-1 bg-muted-background">{children}</main>
+      {/* 왼쪽에 둥둥 떠서 스크롤해도 유지 */}
+      <div className="fixed right-20 top-[300px] z-20 -translate-y-1/2 hidden lg:block">
+        <Share />
+      </div>
       <TopButton />
       <Footer />
     </div>

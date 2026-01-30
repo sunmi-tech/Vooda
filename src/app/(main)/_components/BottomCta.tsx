@@ -15,7 +15,7 @@ export default function CtaSection({
     title = "작은 상상을, 커다란 파장으로.",
     subtitle = "당신의 꿈을 응원합니다!",
     buttonLabel = "지금 바로 함께하기",
-    href = "/signup",
+    href = "/membership",
 }: CtaSectionProps) {
     return (
         <section

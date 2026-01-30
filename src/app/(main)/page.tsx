@@ -1,9 +1,7 @@
 "use client";
 import Image from "next/image";
-import Link from "next/link";
 import Lottie from "lottie-react";
 import youtube from "@/assets/lottie/youtube.json";
-import present from "../../../public/present.png";
 import Hero from "./_components/Hero";
 import FeatureCard from "./_components/FeatureCard";
 import MockPanel from "./_components/MockPanel";
@@ -14,53 +12,11 @@ export default function Home() {
     <main className="bg-white">
       {/* Hero Section */}
       <Hero />
-      {/* beta기간 배너 */}
-      <section className="w-full bg-gradient-to-r from-[#061a3a] to-[#081f4d] mb-12 sm:mb-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16 flex flex-col md:flex-row items-center justify-between gap-8 md:gap-12">
-          {/* 왼쪽 텍스트 영역 */}
-          <div className="max-w-xl text-center md:text-left">
-            {/* 뱃지 */}
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-emerald-500/10 px-4 py-1 text-sm font-semibold text-emerald-400">
-              🚀 베타 오픈
-            </div>
-
-            {/* 메인 카피 */}
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold leading-tight text-white">
-              베타 기간 동안 <br />
-              모든 기능을 무료로 이용하세요
-            </h2>
-
-            {/* 서브 카피 */}
-            <p className="mt-4 text-base sm:text-lg text-slate-300">
-              지금 가입하면 유료 전환 전까지 <br />
-              모든 기능을 제한 없이 사용할 수 있습니다.
-            </p>
-
-            {/* CTA 버튼 */}
-            <Link href="/channels">
-              <button className="cursor-pointer mt-6 sm:mt-8 inline-flex items-center justify-center rounded-full bg-yellow-400 px-6 py-3 sm:px-8 sm:py-4 text-sm sm:text-base font-bold text-slate-900 hover:bg-yellow-300 transition">
-                무료로 시작하기
-              </button>
-            </Link>
-          </div>
-
-          {/* 오른쪽 일러스트 영역 */}
-          <div className="relative hidden md:block shrink-0">
-            <Image
-              src={present}
-              alt="present"
-              width={500}
-              height={500}
-              className="w-full h-auto"
-            />
-          </div>
-        </div>
-      </section>
 
       {/* Features Section */}
       {/* FEATURES (요청한 UI 스타일 섹션) */}
-      <section className="mx-auto max-w-6xl px-6 pb-24">
-        <div className="grid gap-8 lg:grid-cols-[1fr,1.5fr]">
+      <section className="w-full bg-gray-50 py-24">
+        <div className="mx-auto max-w-6xl px-6 grid gap-8 lg:grid-cols-[1fr,1.5fr]">
           {/* Left intro */}
           <div className="pt-2">
             <p className="text-sm font-semibold text-slate-500">유튜브</p>
@@ -150,7 +106,7 @@ export default function Home() {
       </section>
 
       {/* Links Features Section */}
-      <section className="mx-auto max-w-6xl px-6 pb-24">
+      <section className="mx-auto max-w-6xl px-6 py-24">
         <div className="grid gap-8 lg:grid-cols-[1fr,1.5fr]">
           {/* Left intro */}
           <div className="pt-2">
