@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
+import PortOne from "@portone/browser-sdk/v2";
 
 type PlanTheme = "slate" | "red" | "blue" | "purple";
 
@@ -143,9 +145,79 @@ function apiPlanToPlan(api: ApiPlan): Plan {
 }
 
 export default function Pricing3PlansWhite() {
+  const router = useRouter();
   const [plans, setPlans] = useState<Plan[]>([FREE_PLAN]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [payingPlanKey, setPayingPlanKey] = useState<string | null>(null);
+
+  const handleSubscribe = useCallback(
+    async (plan: Plan) => {
+      // 무료 플랜: 링크 꾸미기로 이동
+      if (plan.key === "free") {
+        router.push("/links/design");
+        return;
+      }
+      if (!plan.id) return;
+
+      setPayingPlanKey(plan.key);
+      try {
+        const res = await fetch("/api/membership/checkout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ planId: plan.id }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error ?? "결제 준비에 실패했습니다");
+        }
+        const payload = await res.json();
+
+        const payment = await PortOne.requestPayment({
+          storeId: payload.storeId,
+          channelKey: payload.channelKey,
+          paymentId: payload.paymentId,
+          orderName: payload.orderName,
+          totalAmount: payload.totalAmount,
+          currency: payload.currency,
+          payMethod: "CARD",
+          customData: payload.customData
+            ? (typeof payload.customData === "string"
+                ? JSON.parse(payload.customData)
+                : payload.customData)
+            : undefined,
+        });
+
+        if (!payment) return; // 사용자가 결제창을 닫은 경우
+        if (payment.code) {
+          if (payment.code !== "PAYMENT_CANCEL") {
+            alert(payment.message ?? "결제에 실패했습니다");
+          }
+          return;
+        }
+
+        if (payment?.paymentId) {
+          const completeRes = await fetch("/api/payment/complete", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ paymentId: payment.paymentId }),
+          });
+          if (completeRes.ok) {
+            alert("결제가 완료되었습니다.");
+            router.refresh();
+          } else {
+            const err = await completeRes.json().catch(() => ({}));
+            alert(err.error ?? "결제 확정 처리에 실패했습니다. 고객센터로 문의해 주세요.");
+          }
+        }
+      } catch (e) {
+        if (e instanceof Error) alert(e.message);
+      } finally {
+        setPayingPlanKey(null);
+      }
+    },
+    [router],
+  );
 
   useEffect(() => {
     async function fetchPlans() {
@@ -195,7 +267,12 @@ export default function Pricing3PlansWhite() {
         )}
         <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
           {plans.map((p) => (
-            <PlanCard key={p.key} plan={p} />
+            <PlanCard
+              key={p.key}
+              plan={p}
+              onSubscribe={handleSubscribe}
+              isPaying={payingPlanKey === p.key}
+            />
           ))}
         </div>
       </div>
@@ -233,9 +310,17 @@ const THEME_STYLES: Record<
   },
 };
 
-function PlanCard({ plan }: { plan: Plan }) {
+function PlanCard({
+  plan,
+  onSubscribe,
+  isPaying,
+}: {
+  plan: Plan;
+  onSubscribe: (plan: Plan) => void;
+  isPaying: boolean;
+}) {
   const theme = THEME_STYLES[plan.theme];
-  const isDisabled = !!plan.cta.disabled;
+  const isDisabled = !!plan.cta.disabled || isPaying;
 
   const ctaBase = "mt-5 w-full rounded-xl py-3 text-sm font-semibold transition";
   const cta =
@@ -275,11 +360,13 @@ function PlanCard({ plan }: { plan: Plan }) {
 
       {/* cta */}
       <button
+        type="button"
         disabled={isDisabled}
         aria-disabled={isDisabled}
+        onClick={() => onSubscribe(plan)}
         className={`${ctaBase} ${cta} ${isDisabled ? ctaDisabled : ""}`}
       >
-        {plan.cta.label}
+        {isPaying ? "결제 중..." : plan.cta.label}
       </button>
 
       <p className="mt-2 text-center text-[11px] text-slate-400">
