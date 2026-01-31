@@ -7,15 +7,16 @@ import FeatureCard from "./_components/FeatureCard";
 import MockPanel from "./_components/MockPanel";
 import BottomCta from "./_components/BottomCta";
 
+
 export default function Home() {
   return (
-    <main className="bg-white">
+    <main>
       {/* Hero Section */}
       <Hero />
 
       {/* Features Section */}
       {/* FEATURES (요청한 UI 스타일 섹션) */}
-      <section className="w-full bg-gray-50 py-24">
+      <section className="w-full bg-white py-24">
         <div className="mx-auto max-w-6xl px-6 grid gap-8 lg:grid-cols-[1fr,1.5fr]">
           {/* Left intro */}
           <div className="pt-2">

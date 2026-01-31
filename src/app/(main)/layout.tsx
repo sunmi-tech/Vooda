@@ -56,7 +56,7 @@ export default function MainLayout({ children }: { children: ReactNode }) {
           }`}
         aria-hidden
       />
-      <main className="flex-1 bg-muted-background">{children}</main>
+      <main className="flex-1 bg-white">{children}</main>
       {/* 메인 페이지(/)에서만 Share 표시 */}
       {pathname === "/" && (
         <div className="fixed right-20 top-[300px] z-20 -translate-y-1/2 hidden lg:block">
