@@ -31,9 +31,10 @@
 }
 
 body {
-  background: var(--background);
+  /* background: var(--background); */
   color: var(--foreground);
   font-family: var(--font-base);
+  background: transparent;
 }
 
 /* 선물 이미지 호버 시 살랑이는 흔들림 */

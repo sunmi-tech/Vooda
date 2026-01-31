@@ -10,7 +10,7 @@ export default function FeatureCard({
   className = "",
   isFirst = false,
 }: {
-  tone: "indigo" | "blue" | "slate" | "purple" | "emerald" | "amber";
+  tone: "indigo" | "blue" | "slate" | "purple" | "emerald" | "amber" | "lightGray";
   title: string;
   desc: string;
   cta: string;
@@ -26,6 +26,7 @@ export default function FeatureCard({
     purple: "bg-purple-100",
     emerald: "bg-emerald-100",
     amber: "bg-amber-100",
+    lightGray: "bg-[#F5F6F8]",
   };
 
   return (

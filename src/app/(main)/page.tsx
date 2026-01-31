@@ -7,7 +7,6 @@ import FeatureCard from "./_components/FeatureCard";
 import MockPanel from "./_components/MockPanel";
 import BottomCta from "./_components/BottomCta";
 
-
 export default function Home() {
   return (
     <main>
@@ -16,27 +15,24 @@ export default function Home() {
 
       {/* Features Section */}
       {/* FEATURES (요청한 UI 스타일 섹션) */}
-      <section className="w-full bg-white py-24">
+      <section className="w-full py-24">
         <div className="mx-auto max-w-6xl px-6 grid gap-8 lg:grid-cols-[1fr,1.5fr]">
           {/* Left intro */}
           <div className="pt-2">
-            <p className="text-sm font-semibold text-slate-500">유튜브</p>
-            <h3 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-              유튜브를 더 빠르게,
-              <br />더 정확하게 찾는 방법
+            <p className="text-lg text-primary">영상 탐색의 새로운 기준</p>
+            <h3 className="mt-3 text-3xl font-semibold text-slate-900 sm:text-4xl">
+              조회와 흐름을 기준으로
             </h3>
-            <p className="mt-4 max-w-md text-base font-medium leading-relaxed text-slate-500">
-              영상 조회수 검색, 채널 검색, API 키 발급 가이드까지.
-              <br />
-              필요한 것만 빠르게.
-            </p>
+            <h3 className="mt-3 text-3xl font-semibold text-slate-900 sm:text-4xl">
+              필요한 콘텐츠를 더 빠르게 찾으세요.
+            </h3>
           </div>
 
           {/* Cards area (2열 느낌) */}
           <div className="grid gap-6 sm:grid-cols-2">
             {/* Card 1: Video search (왼쪽 큰 카드 느낌) */}
             <FeatureCard
-              tone="indigo"
+              tone="lightGray"
               title="영상 조회수 검색"
               desc="키워드/기간 기준으로 ‘이미 뜨는’ 영상을 바로 찾기"
               cta="영상찾기"
@@ -58,7 +54,7 @@ export default function Home() {
 
             {/* Card 2: Channel search */}
             <FeatureCard
-              tone="blue"
+              tone="lightGray"
               title="채널 검색"
               desc="채널 규모/성장/업로드 패턴을 빠르게 확인"
               cta="채널찾기"
@@ -72,7 +68,7 @@ export default function Home() {
 
             {/* Card 3: API key guide */}
             <FeatureCard
-              tone="slate"
+              tone="lightGray"
               title="YouTube API 키 발급 가이드"
               desc="딱 필요한 단계만 정리해서 5분 컷으로 발급"
               cta="발급방법"
@@ -112,14 +108,15 @@ export default function Home() {
           {/* Left intro */}
           <div className="pt-2">
             <p className="text-sm font-semibold text-slate-500">링크</p>
-            <h3 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+            <h3 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl leading-normal">
               하나의 링크로
               <br />
               모든 것을 연결하세요
             </h3>
             <p className="mt-4 max-w-md text-base font-medium leading-relaxed text-slate-500">
               원하는 링크를 추가하고, 통계를 확인하며
-              <br />
+            </p>
+            <p className="pt-6 max-w-md text-base font-medium leading-relaxed text-slate-500">
               나만의 링크 페이지를 만들어보세요.
             </p>
           </div>
