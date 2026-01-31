@@ -48,7 +48,7 @@ export default function Home() {
       <section
         ref={youtubeSectionRef}
         className={`w-full py-24 transition-colors duration-700 ${
-          isDarkSection ? "bg-[#000000] text-white" : "bg-transparent text-inherit"
+          isDarkSection ? "bg-section-dark text-white" : "bg-transparent text-inherit"
         }`}
       >
         <div className="mx-auto max-w-6xl px-6 grid gap-8 lg:grid-cols-[1fr,1.5fr]">
@@ -155,7 +155,7 @@ export default function Home() {
       <section
         ref={linksSectionRef}
         className={`mx-auto w-full px-6 py-24 transition-colors duration-700 ${
-          isDarkSection ? "bg-[#000000] text-white" : "bg-transparent text-inherit"
+          isDarkSection ? "bg-section-dark text-white" : "bg-transparent text-inherit"
         }`}
       >
         <div className="grid gap-8 lg:grid-cols-[1fr,1.5fr] max-w-6xl mx-auto">

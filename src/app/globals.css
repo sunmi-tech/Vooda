@@ -13,6 +13,8 @@
   --primary-hover: #1d4ed8;
   --primary-active: #2563eb;
   --secondary: #000c5e;
+  /* primary와 어울리는 다크 섹션 배경 (딥 네이비) */
+  --section-dark: #0c1929;
   --gray-background: #4e4e4e;
   --font-base: "Pretendard", sans-serif;
 }
@@ -24,6 +26,7 @@
   --color-border: var(--border);
   --color-primary: var(--primary);
   --color-secondary: var(--secondary);
+  --color-section-dark: var(--section-dark);
   --color-muted-background: var(--muted-background);
   --color-muted: var(--muted);
   --color-gray-background: var(--gray-background);
