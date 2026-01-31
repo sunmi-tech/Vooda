@@ -57,10 +57,12 @@ export default function MainLayout({ children }: { children: ReactNode }) {
         aria-hidden
       />
       <main className="flex-1 bg-muted-background">{children}</main>
-      {/* 왼쪽에 둥둥 떠서 스크롤해도 유지 */}
-      <div className="fixed right-20 top-[300px] z-20 -translate-y-1/2 hidden lg:block">
-        <Share />
-      </div>
+      {/* 메인 페이지(/)에서만 Share 표시 */}
+      {pathname === "/" && (
+        <div className="fixed right-20 top-[300px] z-20 -translate-y-1/2 hidden lg:block">
+          <Share />
+        </div>
+      )}
       <TopButton />
       <Footer />
     </div>

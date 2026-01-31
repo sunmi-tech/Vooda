@@ -1,10 +1,12 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 
 type PlanTheme = "slate" | "red" | "blue" | "purple";
 
 type Plan = {
+  id?: string;
   key: string;
   name: string;
   badge?: string;
@@ -18,79 +20,179 @@ type Plan = {
   theme: PlanTheme;
 };
 
+type ApiPlan = { id: string; name: string; price: number; currency: string };
+
+const DISPLAY_CONFIG: Record<
+  string,
+  {
+    key: string;
+    badge?: string;
+    cta: Plan["cta"];
+    creditsTitle: string;
+    creditsMeta: string;
+    perks: string[];
+    theme: PlanTheme;
+  }
+> = {
+  START: {
+    key: "free",
+    badge: "체험",
+    cta: { label: "무료로 시작하기", variant: "outline" },
+    creditsTitle: "기본 체험 플랜",
+    creditsMeta: "검색과 링크를 가볍게 사용",
+    perks: [
+      "유튜브 영상 검색 (일 2회)",
+      "유튜브 채널 검색 (일 2회)",
+      "기본 멀티링크 페이지 1개 생성",
+    ],
+    theme: "slate",
+  },
+  "유튜브 콘텐츠분석": {
+    key: "youtube",
+    badge: "콘텐츠 분석",
+    cta: { label: "유튜브 콘텐츠분석 구독하기", variant: "solid" },
+    creditsTitle: "유튜브 전용 플랜",
+    creditsMeta: "영상·채널 분석에 집중",
+    perks: [
+      "유튜브 영상 검색",
+      "유튜브 채널 검색",
+      "영상 조회수·구독자·업로드 정보 확인",
+    ],
+    theme: "red",
+  },
+  "멀티링크 운영": {
+    key: "link",
+    badge: "링크 운영",
+    cta: { label: "멀티링크 운영 구독하기", variant: "solid" },
+    creditsTitle: "링크 전용 플랜",
+    creditsMeta: "멀티링크와 트래픽 관리",
+    perks: [
+      "기본 멀티링크 페이지 무제한 생성",
+      "링크 예약 공개 기능",
+      "링크 방문자 통계 분석",
+    ],
+    theme: "blue",
+  },
+  "ALL-IN-ONE": {
+    key: "premium",
+    badge: "통합",
+    cta: { label: "ALL-IN-ONE 시작하기", variant: "solid" },
+    creditsTitle: "통합 프리미엄 플랜",
+    creditsMeta: "유튜브 + 링크 기능을 한 번에",
+    perks: [
+      "유튜브 영상 검색",
+      "유튜브 채널 검색",
+      "기본 멀티링크 페이지 무제한 생성",
+      "링크 예약 공개 기능",
+      "링크 방문자 통계 분석",
+    ],
+    theme: "purple",
+  },
+};
+
+const FREE_PLAN: Plan = {
+  key: "free",
+  name: "START",
+  badge: "체험",
+  price: "무료",
+  periodLabel: "/월",
+  cta: { label: "무료로 시작하기", variant: "outline" },
+  creditsTitle: "기본 체험 플랜",
+  creditsMeta: "검색과 링크를 가볍게 사용",
+  perks: [
+    "유튜브 영상 검색 (일 2회)",
+    "유튜브 채널 검색 (일 2회)",
+    "기본 멀티링크 페이지 1개 생성",
+  ],
+  theme: "slate",
+};
+
+function formatPrice(price: number, currency: string): string {
+  if (price === 0) return "무료";
+  if (currency === "KRW" || currency === "krw") {
+    return `₩${price.toLocaleString("ko-KR")}`;
+  }
+  return `${currency} ${price.toLocaleString()}`;
+}
+
+function apiPlanToPlan(api: ApiPlan): Plan {
+  const nameKey = api.name.toUpperCase().replace(/\s+/g, "-");
+  const config =
+    DISPLAY_CONFIG[api.name.toUpperCase()] ??
+    DISPLAY_CONFIG[nameKey] ?? {
+      key: api.id,
+      cta: { label: `${api.name} 구독하기`, variant: "solid" as const },
+      creditsTitle: api.name,
+      creditsMeta: "",
+      perks: [],
+      theme: "slate" as PlanTheme,
+    };
+  return {
+    id: api.id,
+    key: config.key,
+    name: api.name,
+    badge: config.badge,
+    price: formatPrice(api.price, api.currency),
+    periodLabel: "/월",
+    cta: config.cta,
+    creditsTitle: config.creditsTitle,
+    creditsMeta: config.creditsMeta,
+    perks: config.perks,
+    theme: config.theme,
+  };
+}
+
 export default function Pricing3PlansWhite() {
-  const plans: Plan[] = [
-    {
-      key: "free",
-      name: "START",
-      badge: "체험",
-      price: "무료",
-      periodLabel: "/월",
-      cta: { label: "무료로 시작하기", variant: "outline" },
-      creditsTitle: "기본 체험 플랜",
-      creditsMeta: "검색과 링크를 가볍게 사용",
-      perks: [
-        "유튜브 영상 검색 (일 2회)",
-        "유튜브 채널 검색 (일 2회)",
-        "기본 멀티링크 페이지 1개 생성",
-      ],
-      theme: "slate",
-    },
-    {
-      key: "youtube",
-      name: "YOUTUBE",
-      badge: "콘텐츠 분석",
-      price: "₩19,900",
-      periodLabel: "/월",
-      cta: { label: "YOUTUBE 구독하기", variant: "solid" },
-      creditsTitle: "유튜브 전용 플랜",
-      creditsMeta: "영상·채널 분석에 집중",
-      perks: [
-        "유튜브 영상 검색",
-        "유튜브 채널 검색",
-        "영상 조회수·구독자·업로드 정보 확인",
-      ],
-      theme: "red",
-    },
-    {
-      key: "link",
-      name: "LINK",
-      badge: "링크 운영",
-      price: "₩7,900",
-      periodLabel: "/월",
-      cta: { label: "LINK 구독하기", variant: "solid" },
-      creditsTitle: "링크 전용 플랜",
-      creditsMeta: "멀티링크와 트래픽 관리",
-      perks: [
-        "기본 멀티링크 페이지 무제한 생성",
-        "링크 예약 공개 기능",
-        "링크 방문자 통계 분석",
-      ],
-      theme: "blue",
-    },
-    {
-      key: "premium",
-      name: "ALL-IN-ONE",
-      badge: "통합",
-      price: "₩25,000",
-      periodLabel: "/월",
-      cta: { label: "ALL-IN-ONE 시작하기", variant: "solid" },
-      creditsTitle: "통합 프리미엄 플랜",
-      creditsMeta: "유튜브 + 링크 기능을 한 번에",
-      perks: [
-        "유튜브 영상 검색",
-        "유튜브 채널 검색",
-        "기본 멀티링크 페이지 무제한 생성",
-        "링크 예약 공개 기능",
-        "링크 방문자 통계 분석",
-      ],
-      theme: "purple",
-    },
-  ];
-  
+  const [plans, setPlans] = useState<Plan[]>([FREE_PLAN]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function fetchPlans() {
+      try {
+        setLoading(true);
+        setError(null);
+        const res = await fetch("/api/membership/plans");
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error ?? "플랜을 불러오지 못했습니다");
+        const apiPlans: ApiPlan[] = json.plans ?? [];
+        const paidPlans = apiPlans
+          .filter((p) => p.price > 0)
+          .map(apiPlanToPlan);
+        setPlans([FREE_PLAN, ...paidPlans]);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "플랜을 불러오지 못했습니다");
+        setPlans([FREE_PLAN]);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchPlans();
+  }, []);
+
+  if (loading) {
+    return (
+      <section className="w-full py-8 md:py-28">
+        <div className="mx-auto max-w-[1600px] px-4">
+          <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
+            {[1, 2, 3, 4].map((i) => (
+              <div
+                key={i}
+                className="h-[340px] animate-pulse rounded-2xl bg-slate-100"
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="w-full py-8 md:py-28">
       <div className="mx-auto max-w-[1600px] px-4">
+        {error && (
+          <p className="mb-4 text-center text-sm text-amber-600">{error}</p>
+        )}
         <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
           {plans.map((p) => (
             <PlanCard key={p.key} plan={p} />
