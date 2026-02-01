@@ -7,6 +7,7 @@ import SearchPillBar from "@/app/_components/SearchPillBar";
 import DataTable from "@/app/_components/DataTable";
 import { Filters } from "@/types/videosType";
 import { VideoRow } from "@/types/videosType";
+import FloatingQuickActions from "./_components/FloatingQuickActions";
 import {
   DEFAULT_FILTERS,
   FILTER_OPTIONS,
@@ -356,6 +357,7 @@ export default function VideosPage() {
           </>
         )}
       </div>
+      <FloatingQuickActions />
     </>
   );
 }

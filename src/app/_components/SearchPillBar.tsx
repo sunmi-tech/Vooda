@@ -140,7 +140,7 @@ function SearchPillBar<Filters extends Record<string, unknown>>({
   };
 
   return (
-    <div className="z-20 bg-muted-background pb-6">
+    <div className="z-20 pb-6">
       <div className="mx-auto w-full max-w-6xl px-3 pt-8">
         <div ref={wrapRef} className="w-full">
           <form
