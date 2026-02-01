@@ -7,8 +7,8 @@ export default function FeatureCard({
   cta,
   href,
   mock,
+  hoverContent,
   className = "",
-  isFirst = false,
 }: {
   tone: "indigo" | "blue" | "slate" | "purple" | "emerald" | "amber" | "lightGray";
   title: string;
@@ -16,8 +16,8 @@ export default function FeatureCard({
   cta: string;
   href: string;
   mock: React.ReactNode;
+  hoverContent?: React.ReactNode;
   className?: string;
-  isFirst?: boolean;
 }) {
   const toneMap: Record<typeof tone, string> = {
     indigo: "bg-indigo-100",
@@ -34,16 +34,16 @@ export default function FeatureCard({
       href={href}
       aria-label={`${cta} 이동`}
       className={[
-        "relative overflow-hidden rounded-[28px] p-6 sm:p-7 transition hover:scale-[1.02] cursor-pointer",
-        isFirst ? "flex flex-col" : "block",
+        "group relative overflow-hidden rounded-[28px] p-6 sm:p-7 transition hover:scale-[1.02] cursor-pointer flex flex-col border-2 border-transparent",
+        hoverContent && "hover:border-slate-900",
         toneMap[tone],
         className,
       ].join(" ")}
     >
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h4 className="text-lg font-extrabold text-slate-900">{title}</h4>
-          <p className="mt-2 text-sm font-medium leading-relaxed text-slate-600">
+          <h4 className="text-xl font-semibold text-slate-900">{title}</h4>
+          <p className="mt-2 text-base font-normal text-slate-600">
             {desc}
           </p>
         </div>
@@ -54,7 +54,14 @@ export default function FeatureCard({
         </div>
       </div>
 
-      <div className={isFirst ? "mt-auto" : "mt-6"}>{mock}</div>
+      <div className="mt-auto">{mock}</div>
+
+      {/* Hover overlay */}
+      {hoverContent && (
+        <div className="absolute inset-0 bg-slate-900 text-white p-6 sm:p-7 flex flex-col opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+          {hoverContent}
+        </div>
+      )}
     </Link>
   );
 }
