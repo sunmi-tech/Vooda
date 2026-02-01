@@ -8,9 +8,9 @@ import Providers from "./provider";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://vooda.co.kr"),
-  title: "Vooda",
+  title: "Vooda | 트렌드 콘텐츠 탐색과 멀티링크 관리 서비스",
   description:
-    "유튜브 영상과 채널을 키워드로 빠르게 검색하고 비교할 수 있는 도구입니다.",
+    "Vooda는 YouTube 공개 데이터를 기반으로 트렌드 콘텐츠와 채널을 빠르게 탐색·비교하고, 여러 개의 콘텐츠와 외부 링크를 하나의 페이지로 정리해주는 서비스 입니다.",
   other: {
     "naver-site-verification": "80a014c9866e2706a32188bb755bfb10de76e1ec",
     "google-adsense-account": "ca-pub-3584287320683567",
