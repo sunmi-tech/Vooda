@@ -138,7 +138,9 @@ export default function FloatingQuickActions() {
 
         <div className="mt-5">
           <Link
-            href="/pricing"
+            href="https://console.cloud.google.com/marketplace/product/google/youtube.googleapis.com"
+            target="_blank"
+            rel="noopener noreferrer"
             className="
               block w-full rounded-xl bg-[#4B4D86]
               px-3 py-3 text-center
