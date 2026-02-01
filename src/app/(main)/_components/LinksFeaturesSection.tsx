@@ -15,7 +15,7 @@ export default function LinksFeaturesSection() {
           <h3 className="mt-3 text-3xl font-medium tracking-tight sm:text-4xl leading-normal text-slate-900">
             하나의 링크로
             <br />
-            모든 것을 연결하세요
+            모든 것을 연결하세요.
           </h3>
         </div>
 

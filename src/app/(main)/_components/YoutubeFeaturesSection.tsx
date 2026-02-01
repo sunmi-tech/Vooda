@@ -19,7 +19,7 @@ export default function YoutubeFeaturesSection() {
             초기 반응이 강한 콘텐츠를 분석해
           </h3>
           <h3 className="mt-3 text-3xl font-medium sm:text-4xl text-slate-900">
-            제작은 더 쉬워지고, 채널 기획은 더 명확해집니다.
+            제작을 더쉽게, 채널 기획을 더명확하게 해 보세요.
           </h3>
         </div>
 
