@@ -12,6 +12,7 @@ type ActionItem = {
   href: string;
   icon: React.ReactNode;
   iconBg: string; // circle bg
+  external?: boolean; // 새 탭에서 열기
 };
 
 export default function FloatingQuickActions() {
@@ -42,9 +43,10 @@ export default function FloatingQuickActions() {
   const items: ActionItem[] = [
     {
       label: "사용 가이드",
-      href: "/guide",
+      href: "https://vooda.gitbook.io/vooda-docs/",
       icon: <BookOpen className="h-5 w-5 text-blue-600" />,
       iconBg: "bg-blue-50",
+      external: true,
     },
     {
       label: "FAQ",
@@ -109,6 +111,10 @@ export default function FloatingQuickActions() {
               <Link
                 href={it.href}
                 className="group flex flex-col items-center gap-2 outline-none"
+                {...(it.external && {
+                  target: "_blank",
+                  rel: "noopener noreferrer",
+                })}
               >
                 <span
                   className={`
