@@ -9,31 +9,24 @@ export default function LinksFeaturesSection() {
       <div className="grid gap-8 lg:grid-cols-[1fr,1.5fr] max-w-6xl mx-auto">
         {/* Left intro */}
         <div className="pt-2">
-          <p className="text-sm font-semibold text-primary">
-            링크
+          <p className="text-lg text-primary">
+          성장을 연결하는 방법
           </p>
           <h3 className="mt-3 text-3xl font-medium tracking-tight sm:text-4xl leading-normal text-slate-900">
             하나의 링크로
             <br />
             모든 것을 연결하세요
           </h3>
-          <p className="mt-4 max-w-md text-base font-medium leading-relaxed text-slate-500">
-            원하는 링크를 추가하고, 통계를 확인하며
-          </p>
-          <p className="pt-6 max-w-md text-base font-medium leading-relaxed text-slate-500">
-            나만의 링크 페이지를 만들어보세요.
-          </p>
         </div>
 
-        {/* Cards area (2열 느낌) */}
-        <div className="grid gap-6 sm:grid-cols-2">
+        {/* Cards area */}
+        <div className="grid gap-6 grid-cols-1 sm:grid-cols-3">
           <FeatureCard
             tone="lightGray"
             title="링크 꾸미기"
             desc="나만의 스타일로 링크 페이지를 디자인하고 원하는 링크를 추가해보세요"
             cta="꾸미기"
             href="/links/design"
-            className="sm:row-span-2"
             mock={
               <div className="relative w-full">
                 <div className="bg-white/70 rounded-2xl p-6 shadow-sm ring-1 ring-black/5">

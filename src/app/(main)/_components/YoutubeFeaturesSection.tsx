@@ -15,10 +15,10 @@ export default function YoutubeFeaturesSection() {
           <p className="text-lg text-primary">
             다음 성장을 발견하는 방법
           </p>
-          <h3 className="mt-3 text-3xl font-semibold sm:text-4xl text-slate-900">
+          <h3 className="mt-3 text-3xl font-medium sm:text-4xl text-slate-900">
             초기 반응이 강한 콘텐츠를 분석해
           </h3>
-          <h3 className="mt-3 text-3xl font-semibold sm:text-4xl text-slate-900">
+          <h3 className="mt-3 text-3xl font-medium sm:text-4xl text-slate-900">
             제작은 더 쉬워지고, 채널 기획은 더 명확해집니다.
           </h3>
         </div>
