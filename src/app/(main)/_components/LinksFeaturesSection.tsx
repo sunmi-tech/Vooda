@@ -1,7 +1,7 @@
 "use client";
 
+import Image from "next/image";
 import FeatureCard from "./FeatureCard";
-import MockPanel from "./MockPanel";
 
 export default function LinksFeaturesSection() {
   return (
@@ -28,34 +28,33 @@ export default function LinksFeaturesSection() {
             cta="꾸미기"
             href="/links/design"
             mock={
-              <div className="relative w-full">
-                <div className="bg-white/70 rounded-2xl p-6 shadow-sm ring-1 ring-black/5">
-                  <div className="space-y-3">
-                    <div className="h-12 bg-purple-200 rounded-lg"></div>
-                    <div className="h-8 bg-slate-200 rounded-lg w-3/4"></div>
-                    <div className="grid grid-cols-2 gap-3 mt-4">
-                      <div className="h-20 bg-purple-100 rounded-lg"></div>
-                      <div className="h-20 bg-emerald-100 rounded-lg"></div>
-                    </div>
-                  </div>
-                </div>
+              <div className="relative w-full mt-5">
+                <Image
+                  src="/link.png"
+                  alt="링크 페이지 화면"
+                  width={600}
+                  height={400}
+                  className="w-full h-auto rounded-2xl"
+                />
               </div>
             }
           />
 
           <FeatureCard
             tone="lightGray"
-            title="링크 관리"
-            desc="추가한 링크를 수정, 삭제하고 순서를 변경할 수 있습니다"
+            title="링크 예약"
+            desc="추가한 링크를 예약 기능을 통해 원하는 시간에 링크를 공개할 수 있어요."
             cta="관리하기"
             href="/links/manage"
             mock={
-              <div className="relative w-full max-w-[200px] mx-auto">
-                <div className="bg-white/70 rounded-2xl p-4 shadow-sm ring-1 ring-black/5 space-y-2">
-                  <div className="h-4 bg-emerald-200 rounded w-full"></div>
-                  <div className="h-4 bg-emerald-200 rounded w-5/6"></div>
-                  <div className="h-4 bg-emerald-200 rounded w-4/6"></div>
-                </div>
+              <div className="relative w-full mt-5">
+                <Image
+                  src="/link2.png"
+                  alt="링크 관리 화면"
+                  width={600}
+                  height={400}
+                  className="w-full h-auto rounded-2xl"
+                />
               </div>
             }
           />
@@ -67,39 +66,15 @@ export default function LinksFeaturesSection() {
             cta="통계보기"
             href="/links/manage"
             mock={
-              <MockPanel>
-                <div className="space-y-3 text-left">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-600">
-                      오늘
-                    </span>
-                    <span className="text-xs font-bold text-amber-700">
-                      124
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-600">
-                      이번 주
-                    </span>
-                    <span className="text-xs font-bold text-amber-700">
-                      892
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-600">
-                      전체
-                    </span>
-                    <span className="text-xs font-bold text-amber-700">
-                      3.2K
-                    </span>
-                  </div>
-                  <div className="mt-3 pt-3 border-t border-slate-200">
-                    <div className="h-2 bg-amber-200 rounded-full overflow-hidden">
-                      <div className="h-full bg-amber-500 rounded-full w-3/4"></div>
-                    </div>
-                  </div>
-                </div>
-              </MockPanel>
+              <div className="relative w-full">
+                <Image
+                  src="/link5.png"
+                  alt="통계 확인 화면"
+                  width={600}
+                  height={400}
+                  className="w-full h-auto rounded-2xl"
+                />
+              </div>
             }
           />
         </div>
