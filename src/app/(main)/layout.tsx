@@ -8,6 +8,7 @@ import Footer from "../_components/Footer";
 import TopButton from "../_components/ui/TopButton";
 import StripeBanner from "./_components/StripeBanner";
 import Share from "./_components/Share";
+import FloatingQuickActions from "./_components/FloatingQuickActions";
 
 const SCROLL_THRESHOLD = 60;
 
@@ -62,6 +63,10 @@ export default function MainLayout({ children }: { children: ReactNode }) {
         <div className="fixed right-20 top-[300px] z-20 -translate-y-1/2 hidden lg:block">
           <Share />
         </div>
+      )}
+      {/* 영상/채널 검색 페이지에서 Quick actions 표시 */}
+      {(pathname === "/videos" || pathname === "/channels") && (
+        <FloatingQuickActions />
       )}
       <TopButton />
       <Footer />
