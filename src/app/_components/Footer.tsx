@@ -43,6 +43,8 @@ export default function Footer() {
               <span className="hidden sm:inline">
                 사업자등록번호: 516-29-02009
               </span>
+              <Divider />
+              <span>통신판매업 신고 : 2026-서울금천-0310</span>
             </p>
 
             {/* 2행 */}
