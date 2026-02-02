@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import SearchPillBar from "@/app/_components/SearchPillBar";
 import DataTable from "@/app/_components/DataTable";
 import { Filters, VideoRow as ChannelRow } from "@/types/channels";
@@ -14,6 +15,7 @@ import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 
 export default function ChannelsPage() {
+  const router = useRouter();
   const { checkAuth } = useRequireAuth({
     redirectPath: "/channels",
     requireConsent: true,
@@ -258,7 +260,7 @@ export default function ChannelsPage() {
       {/* table */}
       <div className="mx-auto w-full max-w-[1400px] px-4 py-8">
         {/* 경쟁 채널 추가 버튼 */}
-        {/* <div className="mb-5 flex justify-end">
+        <div className="mb-5 flex justify-end">
           <button
             className="
               inline-flex items-center gap-2
@@ -273,7 +275,7 @@ export default function ChannelsPage() {
             <span className="text-sm leading-none">＋</span>
             경쟁 채널 추가
           </button>
-        </div> */}
+        </div>
         {error && (
           <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
             {error}
@@ -290,6 +292,7 @@ export default function ChannelsPage() {
               columns={CHANNEL_TABLE_COLUMNS}
               defaultSortKey="Subscribers"
               defaultSortDir="desc"
+              onRowClick={(row) => router.push(`/channels/${row.id}`)}
               emptyMessage={{
                 title: "검색 결과가 없습니다.",
                 description: "다른 키워드로 시도해보세요.",
