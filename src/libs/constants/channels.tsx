@@ -75,6 +75,23 @@ export const FILTER_FIELDS: Array<{
 // Channels 테이블 컬럼 정의
 export const CHANNEL_TABLE_COLUMNS: TableColumn<ChannelRow>[] = [
   {
+    key: "_select",
+    label: "선택",
+    className: "w-[60px]",
+    align: "center",
+    sortable: false,
+    render: (row) => (
+      <div className="flex justify-center">
+        <input
+          type="checkbox"
+          className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer"
+          aria-label={`${row.channelName} 선택`}
+          onClick={(e) => e.stopPropagation()}
+        />
+      </div>
+    ),
+  },
+  {
     key: "no",
     label: "NO",
     className: "w-[70px]",

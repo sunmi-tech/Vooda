@@ -1,8 +1,6 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
 import SearchPillBar from "@/app/_components/SearchPillBar";
 import DataTable from "@/app/_components/DataTable";
 import { Filters, VideoRow as ChannelRow } from "@/types/channels";
@@ -12,9 +10,14 @@ import {
   FILTER_FIELDS,
   CHANNEL_TABLE_COLUMNS,
 } from "@/libs/constants/channels";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
+
 export default function ChannelsPage() {
-  const { data: session, status } = useSession();
-  const router = useRouter();
+  const { checkAuth } = useRequireAuth({
+    redirectPath: "/channels",
+    requireConsent: true,
+  });
   const [rows, setRows] = useState<ChannelRow[] | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -126,29 +129,15 @@ export default function ChannelsPage() {
     }
   }, [currentSearch, nextPageToken, loadingMore]);
 
-  // 로그인 및 동의 여부 체크
-  const checkAuthAndConsent = async (): Promise<boolean> => {
-    // 세션 로딩 중이면 대기
-    if (status === "loading") {
-      return false;
-    }
-
-    // 로그인하지 않았으면 로그인 페이지로 리다이렉트
-    if (status === "unauthenticated" || !session) {
-      router.push("/login?redirect=/channels");
-      return false;
-    }
-
-    // 동의 여부 체크 (세션에서 직접 확인)
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const consentComplete = (session as any)?.consentComplete === true;
-    if (!consentComplete) {
-      router.push("/signup/consent");
-      return false;
-    }
-
-    return true;
-  };
+  // 무한 스크롤: .env API 키 사용 시 비활성화
+  useInfiniteScroll(observerTarget, {
+    onReach: loadMore,
+    enabled:
+      !!nextPageToken &&
+      !loadingMore &&
+      !!currentSearch &&
+      !currentSearch.useDefaultKey,
+  });
 
   const handleSearch = async ({
     q,
@@ -173,7 +162,7 @@ export default function ChannelsPage() {
 
     // .env API 키를 사용하지 않는 경우 (사용자가 직접 검색 버튼을 눌렀을 때)에만 로그인/동의 체크
     if (!useDefaultKey) {
-      const isAuthorized = await checkAuthAndConsent();
+      const isAuthorized = await checkAuth();
       if (!isAuthorized) {
         return;
       }
@@ -258,48 +247,6 @@ export default function ChannelsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Intersection Observer로 스크롤 감지 (.env API 키 사용 시 비활성화)
-  useEffect(() => {
-    if (
-      !nextPageToken ||
-      loadingMore ||
-      !currentSearch ||
-      currentSearch.useDefaultKey
-    ) {
-      return;
-    }
-
-    const currentTarget = observerTarget.current;
-    if (!currentTarget) {
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (
-          entry.isIntersecting &&
-          nextPageToken &&
-          !loadingMore &&
-          currentSearch &&
-          !currentSearch.useDefaultKey
-        ) {
-          loadMore();
-        }
-      },
-      {
-        threshold: 0.1,
-        rootMargin: "200px",
-      }
-    );
-
-    observer.observe(currentTarget);
-
-    return () => {
-      observer.disconnect();
-    };
-  }, [nextPageToken, loadMore, loadingMore, currentSearch]);
-
   return (
     <>
       <SearchPillBar
@@ -325,12 +272,6 @@ export default function ChannelsPage() {
               columns={CHANNEL_TABLE_COLUMNS}
               defaultSortKey="Subscribers"
               defaultSortDir="desc"
-              onRowClick={(row) => {
-                window.open(
-                  `https://www.youtube.com/channel/${row.id}`,
-                  "_blank"
-                );
-              }}
               emptyMessage={{
                 title: "검색 결과가 없습니다.",
                 description: "다른 키워드로 시도해보세요.",
