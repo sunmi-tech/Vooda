@@ -273,7 +273,7 @@ export default function ChannelsPage() {
               "
           >
             <span className="text-sm leading-none">＋</span>
-            경쟁 채널 추가
+            채널 모으기
           </button>
         </div>
         {error && (

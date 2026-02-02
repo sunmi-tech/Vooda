@@ -1,7 +1,223 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { ArrowLeft, ExternalLink, Youtube } from "lucide-react";
+
 export default function ChannelPage() {
-    return (
-        <>
-        채널 상세
-        </>
-    )
+  const params = useParams();
+  const channelId = params.id as string;
+
+  return (
+    <div className="mx-auto w-full max-w-[980px] px-4 py-8">
+      {/* Top bar */}
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Link
+          href="/channels"
+          className="inline-flex w-fit items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          채널 검색으로
+        </Link>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={`https://www.youtube.com/channel/${channelId}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-500 active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-red-400/40"
+          >
+            <Youtube className="h-4 w-4" />
+            YouTube에서 보기
+            <ExternalLink className="h-4 w-4 opacity-90" />
+          </a>
+
+          <button
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-slate-300"
+          >
+            경쟁 채널 추가
+          </button>
+        </div>
+      </div>
+
+      {/* Header card */}
+      <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+        {/* soft gradient */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-slate-50 to-transparent" />
+
+        <div className="relative p-6 sm:p-8">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
+            {/* Avatar */}
+            <div className="relative h-24 w-24 shrink-0 sm:h-28 sm:w-28">
+              <div className="absolute inset-0 rounded-full bg-slate-200" />
+              <div className="absolute -inset-1 rounded-full bg-gradient-to-b from-white/60 to-transparent" />
+              <div className="absolute inset-0 rounded-full ring-4 ring-white" />
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                <div className="min-w-0">
+                  <h1 className="truncate text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+                    채널명
+                  </h1>
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                    <span className="rounded-full bg-slate-100 px-2 py-1">
+                      채널 ID: {channelId}
+                    </span>
+                    <span className="rounded-full bg-slate-100 px-2 py-1">
+                      카테고리 —
+                    </span>
+                    <span className="rounded-full bg-slate-100 px-2 py-1">
+                      국가 —
+                    </span>
+                  </div>
+                </div>
+
+                {/* compact KPI */}
+                <div className="flex items-center gap-2">
+                  <div className="rounded-2xl border border-slate-200 bg-white px-3 py-2 text-center">
+                    <div className="text-base font-extrabold text-slate-900">—</div>
+                    <div className="text-[11px] font-medium text-slate-500">최근 업로드</div>
+                  </div>
+                  <div className="rounded-2xl border border-slate-200 bg-white px-3 py-2 text-center">
+                    <div className="text-base font-extrabold text-slate-900">—%</div>
+                    <div className="text-[11px] font-medium text-slate-500">조회/구독</div>
+                  </div>
+                </div>
+              </div>
+
+              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-600">
+                채널 소개가 여기에 표시됩니다. 한두 줄에서 요약이 끝나도록 길이를 제한하면
+                카드가 가장 보기 좋습니다.
+              </p>
+
+              {/* Stats grid */}
+              <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+                <StatCard label="구독자" value="—" />
+                <StatCard label="누적 조회수" value="—" />
+                <StatCard label="총 영상 수" value="—" />
+                <StatCard label="채널 개설일" value="—" />
+                <StatCard label="최근 30일 업로드" value="—" />
+                <StatCard label="평균 조회수 (최근 10개)" value="—" />
+              </div>
+
+              {/* Note row */}
+              <div className="mt-5 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
+                <span className="font-semibold text-slate-700">Tip</span>
+                <span className="text-slate-500">·</span>
+                <span>평균 조회수는 최근 N개 영상 기준으로 계산하는 걸 추천</span>
+                <span className="text-slate-500">·</span>
+                <span>Shorts 비율/업로드 빈도 넣으면 발굴용으로 강해짐</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Sections */}
+      <div className="mt-10 grid gap-8">
+        {/* Recent videos */}
+        <section>
+          <div className="flex items-end justify-between">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">최근 영상</h2>
+              <p className="mt-1 text-sm text-slate-500">
+                최신 업로드 순으로 표시됩니다.
+              </p>
+            </div>
+            <button className="text-sm font-semibold text-slate-700 hover:text-slate-900 transition">
+              더보기
+            </button>
+          </div>
+
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }, (_, i) => (
+              <VideoCard key={i} />
+            ))}
+          </div>
+        </section>
+
+        {/* Top 10 */}
+        <section>
+          <div className="flex items-end justify-between">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">인기 영상 Top 10</h2>
+              <p className="mt-1 text-sm text-slate-500">
+                조회수 기준으로 정렬됩니다.
+              </p>
+            </div>
+          </div>
+
+          <ul className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            {Array.from({ length: 10 }, (_, i) => (
+              <li
+                key={i}
+                className="group flex items-center gap-4 px-4 py-3 sm:px-5 sm:py-4 transition hover:bg-slate-50"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-extrabold text-slate-600">
+                  {i + 1}
+                </span>
+
+                <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-xl bg-slate-200 sm:h-16 sm:w-32">
+                  <div className="absolute inset-0 bg-gradient-to-tr from-slate-300/40 to-transparent" />
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <div className="h-4 w-full max-w-[520px] rounded bg-slate-200" />
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                    <span>조회수 —</span>
+                    <span>좋아요 —</span>
+                    <span>게시일 —</span>
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5">
+                      Shorts —
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  className="hidden rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 group-hover:inline-flex"
+                  title="영상 상세"
+                >
+                  상세
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function StatCard({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+      <div className="text-lg font-extrabold text-slate-900 sm:text-xl">{value}</div>
+      <div className="mt-1 text-xs font-medium text-slate-500">{label}</div>
+    </div>
+  );
+}
+
+function VideoCard() {
+  return (
+    <div className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+      <div className="relative aspect-video w-full bg-slate-200">
+        <div className="absolute inset-0 bg-gradient-to-tr from-slate-300/40 to-transparent" />
+        <div className="absolute bottom-2 right-2 rounded-md bg-black/70 px-2 py-1 text-[11px] font-semibold text-white">
+          12:34
+        </div>
+      </div>
+
+      <div className="p-4">
+        <div className="h-4 w-full rounded bg-slate-200" />
+        <div className="mt-2 h-4 w-3/4 rounded bg-slate-200" />
+
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          <span className="rounded-full bg-slate-100 px-2 py-1">조회수 —</span>
+          <span className="rounded-full bg-slate-100 px-2 py-1">좋아요 —</span>
+          <span className="rounded-full bg-slate-100 px-2 py-1">—일 전</span>
+        </div>
+      </div>
+    </div>
+  );
 }
