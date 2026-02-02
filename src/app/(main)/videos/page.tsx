@@ -260,6 +260,7 @@ export default function VideosPage() {
         filterFields={FILTER_FIELDS}
         onSearch={handleSearch}
       />
+      {/* table */}
       <div className="mx-auto w-full max-w-[1400px] px-4 py-8">
         {error && (
           <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
