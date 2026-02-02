@@ -270,6 +270,7 @@ export default function NavBar({ bannerVisible = true }: NavBarProps) {
       children: [
         { label: "채널 찾기", href: "/channels" },
         { label: "영상 찾기", href: "/videos" },
+        { label: "채널 모으기", href: "/channels/collect" },
       ],
     },
     {
