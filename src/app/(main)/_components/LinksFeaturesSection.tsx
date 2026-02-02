@@ -5,14 +5,14 @@ import FeatureCard from "./FeatureCard";
 
 export default function LinksFeaturesSection() {
   return (
-    <section className="mx-auto w-full px-6 py-24 bg-transparent text-inherit">
-      <div className="grid gap-8 lg:grid-cols-[1fr,1.5fr] max-w-6xl mx-auto">
+    <section className="mx-auto w-full px-4 sm:px-6 py-12 sm:py-24 bg-transparent text-inherit">
+      <div className="grid gap-6 sm:gap-8 lg:grid-cols-[1fr,1.5fr] max-w-6xl mx-auto">
         {/* Left intro */}
         <div className="pt-2">
-          <p className="text-lg text-primary">
-          성장을 연결하는 방법
+          <p className="text-base sm:text-lg text-primary">
+            성장을 연결하는 방법
           </p>
-          <h3 className="mt-3 text-3xl font-medium tracking-tight sm:text-4xl leading-normal text-slate-900">
+          <h3 className="mt-2 sm:mt-3 text-2xl sm:text-4xl font-medium tracking-tight leading-normal text-slate-900">
             하나의 링크로
             <br />
             모든 것을 연결하세요.
@@ -20,7 +20,7 @@ export default function LinksFeaturesSection() {
         </div>
 
         {/* Cards area */}
-        <div className="grid gap-6 grid-cols-1 sm:grid-cols-3">
+        <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-3">
           <FeatureCard
             tone="lightGray"
             title="링크 꾸미기"

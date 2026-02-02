@@ -8,23 +8,23 @@ import MockPanel from "./MockPanel";
 
 export default function YoutubeFeaturesSection() {
   return (
-    <section className="w-full py-24 bg-transparent text-inherit">
-      <div className="mx-auto max-w-6xl px-6 grid gap-8 lg:grid-cols-[1fr,1.5fr]">
+    <section className="w-full py-12 sm:py-24 bg-transparent text-inherit">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 grid gap-6 sm:gap-8 lg:grid-cols-[1fr,1.5fr]">
         {/* Left intro */}
         <div className="pt-2">
-          <p className="text-lg text-primary">
+          <p className="text-base sm:text-lg text-primary">
             다음 성장을 발견하는 방법
           </p>
-          <h3 className="mt-3 text-3xl font-medium sm:text-4xl text-slate-900">
+          <h3 className="mt-2 sm:mt-3 text-2xl sm:text-4xl font-medium text-slate-900">
             초기 반응이 강한 콘텐츠를 분석해
           </h3>
-          <h3 className="mt-3 text-3xl font-medium sm:text-4xl text-slate-900">
+          <h3 className="mt-2 sm:mt-3 text-2xl sm:text-4xl font-medium text-slate-900">
             제작을 더쉽게, 채널 기획을 더명확하게 해 보세요.
           </h3>
         </div>
 
         {/* Cards area */}
-        <div className="grid gap-6 grid-cols-1 sm:grid-cols-3 mt-6">
+        <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-3 mt-4 sm:mt-6">
           <FeatureCard
             tone="lightGray"
             title="반응이 터지는 콘텐츠 탐색"

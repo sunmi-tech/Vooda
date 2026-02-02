@@ -60,9 +60,9 @@ export default function FaqSectionPlain() {
 
     return (
         <section className="w-full bg-white">
-            <div className="mx-auto max-w-6xl px-6 py-16">
-                <h2 className="text-3xl font-medium tracking-tight text-slate-900">FAQ</h2>
-                <div className="mt-8 h-px w-full bg-slate-200" />
+            <div className="mx-auto max-w-6xl px-4 sm:px-6 py-10 sm:py-16">
+                <h2 className="text-2xl sm:text-3xl font-medium tracking-tight text-slate-900">FAQ</h2>
+                <div className="mt-6 sm:mt-8 h-px w-full bg-slate-200" />
 
                 <ul className="w-full">
                     {faqs.map((item, idx) => {
@@ -72,9 +72,9 @@ export default function FaqSectionPlain() {
                                 <button
                                     type="button"
                                     onClick={() => setOpenIndex(isOpen ? null : idx)}
-                                    className="flex w-full items-center justify-between gap-6 py-6 text-left cursor-pointer"
+                                    className="flex w-full items-center justify-between gap-3 sm:gap-6 py-4 sm:py-6 text-left cursor-pointer"
                                 >
-                                    <span className="text-lg font-semibold text-slate-900">{item.q}</span>
+                                    <span className="text-base sm:text-lg font-semibold text-slate-900">{item.q}</span>
 
                                     {/* chevron */}
                                     <svg
@@ -96,7 +96,7 @@ export default function FaqSectionPlain() {
                                         }`}
                                 >
                                     <div className="overflow-hidden">
-                                        <div className="pb-6 pt-0 text-[16px] leading-6 text-slate-500">{item.a}</div>
+                                        <div className="pb-4 sm:pb-6 pt-0 text-sm sm:text-base leading-6 text-slate-500">{item.a}</div>
                                     </div>
                                 </div>
                             </li>

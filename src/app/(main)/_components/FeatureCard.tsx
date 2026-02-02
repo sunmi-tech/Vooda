@@ -34,7 +34,7 @@ export default function FeatureCard({
       href={href}
       aria-label={`${cta} 이동`}
       className={[
-        "group relative overflow-hidden rounded-[28px] p-6 sm:p-7 transition hover:scale-[1.02] cursor-pointer flex flex-col border-2 border-transparent",
+        "group relative overflow-hidden rounded-2xl sm:rounded-[28px] p-4 sm:p-6 md:p-7 transition hover:scale-[1.02] cursor-pointer flex flex-col border-2 border-transparent",
         hoverContent && "hover:border-slate-900",
         toneMap[tone],
         className,
@@ -42,8 +42,8 @@ export default function FeatureCard({
     >
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h4 className="text-xl font-semibold text-slate-900">{title}</h4>
-          <p className="mt-2 text-base font-normal text-slate-600">
+          <h4 className="text-lg sm:text-xl font-semibold text-slate-900">{title}</h4>
+          <p className="mt-1.5 sm:mt-2 text-sm sm:text-base font-normal text-slate-600">
             {desc}
           </p>
         </div>
@@ -54,7 +54,7 @@ export default function FeatureCard({
         </div>
       </div>
 
-      <div className="mt-auto">{mock}</div>
+      <div className="mt-auto pt-6 sm:pt-8">{mock}</div>
 
       {/* Hover overlay */}
       {hoverContent && (
