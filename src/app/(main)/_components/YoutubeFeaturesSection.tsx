@@ -34,7 +34,7 @@ export default function YoutubeFeaturesSection() {
             mock={
               <div className="relative w-full">
                 <Image
-                  src="/search.png"
+                  src="/search2.png"
                   alt="영상 검색 화면"
                   width={600}
                   height={400}
