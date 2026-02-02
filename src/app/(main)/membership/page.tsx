@@ -322,7 +322,7 @@ function PlanCard({
   const theme = THEME_STYLES[plan.theme];
   const isDisabled = !!plan.cta.disabled || isPaying;
 
-  const ctaBase = "mt-5 w-full rounded-xl py-3 text-sm font-semibold transition";
+  const ctaBase = "mt-5 w-full rounded-xl py-3 text-sm font-semibold transition cursor-pointer";
   const cta =
     plan.cta.variant === "accent"
       ? "bg-amber-400 text-black hover:bg-amber-300"
