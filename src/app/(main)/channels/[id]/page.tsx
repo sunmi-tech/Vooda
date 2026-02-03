@@ -28,7 +28,16 @@ export default function ChannelPage() {
     queryKey: ["channel", channelId],
     queryFn: () => fetchChannel(channelId),
     enabled: !!channelId,
-    staleTime: 10 * 60 * 1000,
+  
+    // 1시간 동안 fresh 처리 (이 시간 내엔 재요청 거의 안 함)
+    staleTime: 60 * 60 * 1000,
+  
+    // 캐시를 1시간 유지 (페이지 이동/언마운트 후에도 1시간은 메모리에 남김)
+    gcTime: 60 * 60 * 1000,
+  
+    // 캐시가 있으면 불필요한 재요청 방지
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
   });
 
   if (isLoading) {
