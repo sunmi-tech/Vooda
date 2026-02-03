@@ -14,6 +14,9 @@ async function getVideoDetails(
   contentDetails: {
     duration: string;
   };
+  status?: {
+    license?: string; // "youtube" | "creativeCommon"
+  };
   snippet: {
     title: string;
     description?: string;
@@ -34,7 +37,7 @@ async function getVideoDetails(
 
   const ids = videoIds.join(",");
   const response = await fetch(
-    `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=${ids}&key=${apiKey}`
+    `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails,status&id=${ids}&key=${apiKey}`
   );
 
   if (!response.ok) {

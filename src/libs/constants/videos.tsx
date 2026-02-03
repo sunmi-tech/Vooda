@@ -214,6 +214,28 @@ export const VIDEO_TABLE_COLUMNS: TableColumn<VideoRow>[] = [
     ),
   },
   {
+    key: "license",
+    label: "라이선스",
+    className: "w-[120px]",
+    align: "center",
+    sortable: true,
+    render: (row) => (
+      <div className="text-center text-sm text-slate-700">
+        {row.license === "creativeCommon" ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700">
+            Creative Commons
+          </span>
+        ) : row.license === "youtube" ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
+            표준
+          </span>
+        ) : (
+          <span className="text-slate-400">—</span>
+        )}
+      </div>
+    ),
+  },
+  {
     key: "publishedAt",
     label: "게시일",
     className: "w-[140px]",

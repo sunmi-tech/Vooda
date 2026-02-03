@@ -24,6 +24,7 @@ export type VideoRow = {
   durationSec: number; // seconds
   likes: number;
   comments: number;
+  license?: string; // "youtube" | "creativeCommon"
 };
 
 export type Props = {

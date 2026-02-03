@@ -34,6 +34,9 @@ type YouTubeVideoResponse = {
     contentDetails: {
       duration: string; // ISO 8601 (PT4M13S)
     };
+    status?: {
+      license?: string; // "youtube" | "creativeCommon"
+    };
     snippet: {
       title: string;
       publishedAt: string;
@@ -203,7 +206,7 @@ async function getVideoDetails(
 
   const ids = videoIds.join(",");
   const response = await fetch(
-    `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=${ids}&key=${apiKey}`
+    `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails,status&id=${ids}&key=${apiKey}`
   );
 
   if (!response.ok) {
@@ -284,6 +287,7 @@ export async function getMostPopularVideos(
         durationSec,
         likes: parseInt(item.statistics.likeCount || "0", 10),
         comments: parseInt(item.statistics.commentCount || "0", 10),
+        license: item.status?.license,
       };
     });
 
@@ -385,6 +389,7 @@ export async function searchYouTubeVideos(
         durationSec,
         likes: parseInt(video.statistics.likeCount || "0", 10),
         comments: parseInt(video.statistics.commentCount || "0", 10),
+        license: video.status?.license,
       };
     });
 
