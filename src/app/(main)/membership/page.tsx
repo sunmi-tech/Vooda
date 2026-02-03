@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import PortOne from "@portone/browser-sdk/v2";
 
@@ -145,88 +144,72 @@ function apiPlanToPlan(api: ApiPlan): Plan {
   };
 }
 
-async function fetchMembershipPlans(): Promise<Plan[]> {
-  const res = await fetch("/api/membership/plans");
-  const json = await res.json();
-  if (!res.ok) throw new Error(json.error ?? "플랜을 불러오지 못했습니다");
-  const apiPlans: ApiPlan[] = json.plans ?? [];
-  const paidPlans = apiPlans.filter((p) => p.price > 0).map(apiPlanToPlan);
-  return [FREE_PLAN, ...paidPlans];
-}
-
 export default function Pricing3PlansWhite() {
   const router = useRouter();
+  const [plans, setPlans] = useState<Plan[]>([FREE_PLAN]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [payingPlanKey, setPayingPlanKey] = useState<string | null>(null);
-
-  const { data: plansData, isLoading, error: plansError } = useQuery({
-    queryKey: ["membership-plans"],
-    queryFn: fetchMembershipPlans,
-  });
-  const plans = plansData ?? [FREE_PLAN];
-  const error = plansError instanceof Error ? plansError.message : plansError ? String(plansError) : null;
 
   const handleSubscribe = useCallback(
     async (plan: Plan) => {
+      // 무료 플랜: 링크 꾸미기로 이동
       if (plan.key === "free") {
         router.push("/links/design");
         return;
       }
       if (!plan.id) return;
-  
+
       setPayingPlanKey(plan.key);
-  
       try {
-        // 1) 서버에서 빌링 설정만 받기 (storeId/channelKey는 서버 env에만 두고 클라이언트에 노출 안 함)
-        const configRes = await fetch("/api/membership/billing-config", { credentials: "include" });
-        const configJson = await configRes.json().catch(() => ({}));
-        if (!configRes.ok) {
-          if (configRes.status === 401) {
-            alert("로그인이 필요합니다.");
-            return;
-          }
-          alert(configJson.message ?? "결제 설정을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.");
-          return;
+        const res = await fetch("/api/membership/checkout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ planId: plan.id }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error ?? "결제 준비에 실패했습니다");
         }
-        const { storeId, channelKey } = configJson as { storeId?: string; channelKey?: string };
-        if (!storeId || !channelKey) {
-          alert("결제 설정이 되어 있지 않습니다. 관리자에게 문의해주세요.");
+        const payload = await res.json();
+
+        const payment = await PortOne.requestPayment({
+          storeId: payload.storeId,
+          channelKey: payload.channelKey,
+          paymentId: payload.paymentId,
+          orderName: payload.orderName,
+          totalAmount: payload.totalAmount,
+          currency: payload.currency,
+          payMethod: "CARD",
+          customData: payload.customData
+            ? (typeof payload.customData === "string"
+                ? JSON.parse(payload.customData)
+                : payload.customData)
+            : undefined,
+        });
+
+        if (!payment) return; // 사용자가 결제창을 닫은 경우
+        if (payment.code) {
+          if (payment.code !== "PAYMENT_CANCEL") {
+            alert(payment.message ?? "결제에 실패했습니다");
+          }
           return;
         }
 
-        // 2) 빌링키 발급창 열기 (카드 정보는 PortOne 서버로만 전송됨)
-        const issueResponse = await PortOne.requestIssueBillingKey({
-          storeId,
-          channelKey,
-          billingKeyMethod: "CARD",
-        });
-  
-        if (!issueResponse) return; // 사용자가 창을 닫은 경우
-        if (issueResponse.code) {
-          if (issueResponse.code !== "PAYMENT_CANCEL") {
-            alert(issueResponse.message ?? "빌링키 발급에 실패했습니다");
+        if (payment?.paymentId) {
+          const completeRes = await fetch("/api/payment/complete", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ paymentId: payment.paymentId }),
+          });
+          if (completeRes.ok) {
+            alert("결제가 완료되었습니다.");
+            router.refresh();
+          } else {
+            const err = await completeRes.json().catch(() => ({}));
+            alert(err.error ?? "결제 확정 처리에 실패했습니다. 고객센터로 문의해 주세요.");
           }
-          return;
         }
-  
-        // 3) 서버에 billingKey 전달 + 저장 (서버는 userId를 세션으로 식별)
-        const saveRes = await fetch("/api/billings", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            billingKey: issueResponse.billingKey,
-            // (선택) planId를 같이 보내서 서버에서 바로 구독 생성까지 처리할 수도 있음
-            planId: plan.id,
-          }),
-        });
-  
-        const saveJson = await saveRes.json().catch(() => ({}));
-        if (!saveRes.ok) throw new Error(saveJson.error ?? "빌링키 저장에 실패했습니다");
-  
-        // (선택) 구독 생성 API를 분리해두면
-        // await fetch("/api/subscriptions", { ... });
-  
-        alert("결제수단 등록이 완료되었습니다.");
-        router.refresh();
       } catch (e) {
         if (e instanceof Error) alert(e.message);
       } finally {
@@ -235,9 +218,31 @@ export default function Pricing3PlansWhite() {
     },
     [router],
   );
-  
 
-  if (isLoading) {
+  useEffect(() => {
+    async function fetchPlans() {
+      try {
+        setLoading(true);
+        setError(null);
+        const res = await fetch("/api/membership/plans");
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error ?? "플랜을 불러오지 못했습니다");
+        const apiPlans: ApiPlan[] = json.plans ?? [];
+        const paidPlans = apiPlans
+          .filter((p) => p.price > 0)
+          .map(apiPlanToPlan);
+        setPlans([FREE_PLAN, ...paidPlans]);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "플랜을 불러오지 못했습니다");
+        setPlans([FREE_PLAN]);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchPlans();
+  }, []);
+
+  if (loading) {
     return (
       <section className="w-full py-8 md:py-28">
         <div className="mx-auto max-w-[1600px] px-4">

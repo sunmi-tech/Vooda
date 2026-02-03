@@ -13,6 +13,11 @@ import {
 } from "@/libs/constants/videos";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
+import {
+  getSearchCacheKey,
+  getCachedSearchData,
+  setCachedSearchData,
+} from "@/utils/search-cache";
 
 export default function VideosPage() {
   const { checkAuth } = useRequireAuth({
@@ -34,48 +39,6 @@ export default function VideosPage() {
   } | null>(null);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   const observerTarget = useRef<HTMLDivElement>(null);
-
-  // 캐시 키 생성
-  const getCacheKey = (q: string, filters: Filters, useDefaultKey: boolean) => {
-    return `videos_${q}_${JSON.stringify(filters)}_${useDefaultKey}`;
-  };
-
-  // 24시간 캐시에서 데이터 가져오기
-  const getCachedData = (
-    cacheKey: string
-  ): { data: VideoRow[]; timestamp: number } | null => {
-    if (typeof window === "undefined") return null;
-    try {
-      const cached = localStorage.getItem(cacheKey);
-      if (!cached) return null;
-
-      const { data, timestamp } = JSON.parse(cached);
-      const now = Date.now();
-      const CACHE_DURATION = 24 * 60 * 60 * 1000; // 24시간
-
-      if (now - timestamp < CACHE_DURATION) {
-        return { data, timestamp };
-      } else {
-        localStorage.removeItem(cacheKey);
-        return null;
-      }
-    } catch {
-      return null;
-    }
-  };
-
-  // 캐시에 데이터 저장
-  const setCachedData = (cacheKey: string, data: VideoRow[]) => {
-    if (typeof window === "undefined") return;
-    try {
-      localStorage.setItem(
-        cacheKey,
-        JSON.stringify({ data, timestamp: Date.now() })
-      );
-    } catch {
-      // localStorage 용량 초과 등 에러 무시
-    }
-  };
 
   const loadMore = useCallback(async () => {
     if (!currentSearch || !nextPageToken || loadingMore) return;
@@ -179,10 +142,10 @@ export default function VideosPage() {
       setNextPageToken(undefined);
     }
 
-    const cacheKey = getCacheKey(q, filters, useDefaultKey);
+    const cacheKey = getSearchCacheKey("videos", q, filters, useDefaultKey);
 
     // 캐시에서 데이터 확인
-    const cached = getCachedData(cacheKey);
+    const cached = getCachedSearchData<VideoRow>(cacheKey);
     if (cached) {
       setRows(cached.data);
       // .env API 키 사용 시 nextPageToken 없음
@@ -222,7 +185,7 @@ export default function VideosPage() {
 
       // .env API 키 사용 시에만 캐시 저장
       if (useDefaultKey) {
-        setCachedData(cacheKey, results);
+        setCachedSearchData(cacheKey, results);
       }
 
       if (results.length === 0) {

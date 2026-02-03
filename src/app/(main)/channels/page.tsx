@@ -17,8 +17,11 @@ import {
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import { useToast } from "@/app/_components/ui/toast";
-
-const CHANNELS_CACHE_DURATION_MS = 24 * 60 * 60 * 1000;
+import {
+  getSearchCacheKey,
+  getCachedSearchData,
+  setCachedSearchData,
+} from "@/utils/search-cache";
 
 type SearchParams = {
   q: string;
@@ -50,49 +53,6 @@ function getChannelsQueryKey(search: SearchParams) {
   ] as const;
 }
 
-function useChannelsSearchCache() {
-  const getCacheKey = useCallback(
-    (q: string, filters: Filters, useDefaultKey: boolean) =>
-      `channels_${q}_${JSON.stringify(filters)}_${useDefaultKey}`,
-    []
-  );
-
-  const getCachedData = useCallback(
-    (cacheKey: string): { data: ChannelRow[]; timestamp: number } | null => {
-      if (typeof window === "undefined") return null;
-      try {
-        const cached = localStorage.getItem(cacheKey);
-        if (!cached) return null;
-        const { data, timestamp } = JSON.parse(cached);
-        if (Date.now() - timestamp < CHANNELS_CACHE_DURATION_MS)
-          return { data, timestamp };
-        localStorage.removeItem(cacheKey);
-        return null;
-      } catch {
-        return null;
-      }
-    },
-    []
-  );
-
-  const setCachedData = useCallback(
-    (cacheKey: string, data: ChannelRow[]) => {
-      if (typeof window === "undefined") return;
-      try {
-        localStorage.setItem(
-          cacheKey,
-          JSON.stringify({ data, timestamp: Date.now() })
-        );
-      } catch {
-        /* ignore */
-      }
-    },
-    []
-  );
-
-  return { getCacheKey, getCachedData, setCachedData };
-}
-
 export default function ChannelsPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -100,8 +60,6 @@ export default function ChannelsPage() {
     redirectPath: "/channels",
     requireConsent: true,
   });
-  const { getCacheKey, getCachedData, setCachedData } =
-    useChannelsSearchCache();
   const { toast } = useToast();
 
   const [currentSearch, setCurrentSearch] = useState<SearchParams | null>({
@@ -228,10 +186,10 @@ export default function ChannelsPage() {
         if (!isAuthorized) return;
       }
       const apiKeyVal = apiKey ?? "";
-      const cacheKey = getCacheKey(q, filters, useDefaultKey);
+      const cacheKey = getSearchCacheKey("channels", q, filters, useDefaultKey);
 
       if (useDefaultKey) {
-        const cached = getCachedData(cacheKey);
+        const cached = getCachedSearchData<ChannelRow>(cacheKey);
         if (cached?.data.length) {
           queryClient.setQueryData(
             getChannelsQueryKey({ q, apiKey: apiKeyVal, filters, useDefaultKey }),
@@ -249,18 +207,19 @@ export default function ChannelsPage() {
 
       setCurrentSearch({ q, apiKey: apiKeyVal, filters, useDefaultKey });
     },
-    [checkAuth, getCacheKey, getCachedData, queryClient, toast]
+    [checkAuth, queryClient, toast]
   );
 
   useEffect(() => {
     if (!rows?.length || !currentSearch?.useDefaultKey) return;
-    const cacheKey = getCacheKey(
+    const cacheKey = getSearchCacheKey(
+      "channels",
       currentSearch.q,
       currentSearch.filters,
       currentSearch.useDefaultKey
     );
-    setCachedData(cacheKey, rows);
-  }, [rows, currentSearch, getCacheKey, setCachedData]);
+    setCachedSearchData(cacheKey, rows);
+  }, [rows, currentSearch]);
 
   useEffect(() => {
     if (!rows?.length) return;
