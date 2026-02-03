@@ -34,6 +34,7 @@ type YouTubeVideoResponse = {
       title: string;
       publishedAt: string;
       channelTitle: string;
+      channelId?: string;
       categoryId?: string;
     };
   }>;
@@ -201,6 +202,75 @@ async function getVideoDetails(
 
   const data: YouTubeVideoResponse = await response.json();
   return data.items ?? [];
+}
+
+// 한국 인기 영상 가져오기 (mostPopular)
+export async function getMostPopularVideos(
+  apiKey: string,
+  maxResults: number = 50
+): Promise<{ data: VideoRow[] }> {
+  try {
+    const res = await fetch(
+      `https://www.googleapis.com/youtube/v3/videos?` +
+      new URLSearchParams({
+        part: "snippet,statistics,contentDetails",
+        chart: "mostPopular",
+        regionCode: "KR",
+        maxResults: String(maxResults),
+        key: apiKey,
+      })
+    );
+
+    if (!res.ok) {
+      const error = await res.json();
+      throw new Error(error.error?.message || "인기 영상 가져오기 실패");
+    }
+
+    const data: YouTubeVideoResponse = await res.json();
+    const items = data.items ?? [];
+
+    if (items.length === 0) {
+      return { data: [] };
+    }
+
+    // 채널 ID 목록 수집
+    const channelIds = Array.from(
+      new Set(
+        items
+          .map((item) => item.snippet.channelId)
+          .filter((id): id is string => !!id)
+      )
+    );
+
+    // 채널 정보 가져오기 (구독자 수)
+    const channelMap = await getChannelSubscribers(channelIds, apiKey);
+
+    // VideoRow로 변환
+    const rows: VideoRow[] = items.map((item, index) => {
+      const publishedAt = item.snippet.publishedAt.split("T")[0];
+      const durationSec = parseDuration(item.contentDetails.duration);
+      const channelId = item.snippet.channelId || "";
+
+      return {
+        id: item.id,
+        no: index + 1,
+        thumbnailUrl: `https://i.ytimg.com/vi/${item.id}/mqdefault.jpg`,
+        title: item.snippet.title,
+        channelName: item.snippet.channelTitle,
+        views: parseInt(item.statistics.viewCount || "0", 10),
+        subscribers: channelMap.get(channelId) || 0,
+        publishedAt,
+        durationSec,
+        likes: parseInt(item.statistics.likeCount || "0", 10),
+        comments: parseInt(item.statistics.commentCount || "0", 10),
+      };
+    });
+
+    return { data: rows };
+  } catch (error) {
+    console.error("YouTube API 오류:", error);
+    throw error;
+  }
 }
 
 // YouTube API 응답을 VideoRow로 변환

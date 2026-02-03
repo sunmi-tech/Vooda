@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import SearchPillBar from "@/app/_components/SearchPillBar";
 import DataTable from "@/app/_components/DataTable";
 import { Filters } from "@/types/videosType";
@@ -20,208 +21,188 @@ import {
   setCachedSearchData,
 } from "@/utils/search-cache";
 
+type SearchParams = {
+  q: string;
+  apiKey: string;
+  filters: Filters;
+  useDefaultKey: boolean;
+};
+
+type VideosPageResult = {
+  data: VideoRow[];
+  nextPageToken?: string;
+};
+
+function getVideosQueryKey(search: SearchParams) {
+  return [
+    "videos",
+    "search",
+    search.q,
+    search.filters,
+    search.useDefaultKey,
+    search.apiKey,
+  ] as const;
+}
+
 export default function VideosPage() {
+  const queryClient = useQueryClient();
   const { checkAuth } = useRequireAuth({
     redirectPath: "/videos",
     requireConsent: true,
   });
   const { toast } = useToast();
-  const [rows, setRows] = useState<VideoRow[] | undefined>(undefined);
-  const [loading, setLoading] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [nextPageToken, setNextPageToken] = useState<string | undefined>(
-    undefined
-  );
-  const [currentSearch, setCurrentSearch] = useState<{
-    q: string;
-    apiKey: string;
-    filters: Filters;
-    useDefaultKey: boolean;
-  } | null>(null);
-  const [isInitialLoad, setIsInitialLoad] = useState(true);
+
+  const [currentSearch, setCurrentSearch] = useState<SearchParams | null>({
+    q: "__MOST_POPULAR__",
+    apiKey: "",
+    filters: DEFAULT_FILTERS,
+    useDefaultKey: true,
+  });
   const observerTarget = useRef<HTMLDivElement>(null);
 
-  const loadMore = useCallback(async () => {
-    if (!currentSearch || !nextPageToken || loadingMore) return;
+  const videosQuery = useInfiniteQuery({
+    queryKey: currentSearch ? getVideosQueryKey(currentSearch) : ["videos", "search", "disabled"],
+    queryFn: async ({ pageParam }) => {
+      if (!currentSearch) throw new Error("검색 조건이 없습니다.");
+      
+      // mostPopular인 경우
+      if (currentSearch.q === "__MOST_POPULAR__" && currentSearch.useDefaultKey) {
+        const res = await fetch("/api/youtube/most-popular?maxResults=50");
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || "인기 영상 가져오기 중 오류가 발생했습니다.");
+        return {
+          data: json.data as VideoRow[],
+          nextPageToken: undefined,
+        } as VideosPageResult;
+      }
 
-    setLoadingMore(true);
-
-    try {
-      const response = await fetch("/api/youtube/search", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
+      // 일반 검색인 경우
+      const payload = currentSearch.useDefaultKey
+        ? { q: currentSearch.q, filters: currentSearch.filters }
+        : {
           q: currentSearch.q,
           apiKey: currentSearch.apiKey,
           filters: currentSearch.filters,
-          pageToken: nextPageToken,
-        }),
+          pageToken: pageParam as string | undefined,
+        };
+      const res = await fetch("/api/youtube/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
       });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "추가 검색 중 오류가 발생했습니다.");
-      }
-
-      const newResults = data.data as VideoRow[];
-
-      // 새 결과에 번호를 이어서 부여 (함수형 업데이트 사용)
-      setRows((prev) => {
-        const existingIds = new Set(prev?.map((r) => r.id) || []);
-        // 중복 제거: 이미 존재하는 ID는 제외
-        const uniqueNewResults = newResults.filter(
-          (row) => !existingIds.has(row.id)
-        );
-        const currentNo = prev?.length || 0;
-        const numberedResults = uniqueNewResults.map((row, index) => ({
-          ...row,
-          no: currentNo + index + 1,
-        }));
-        return [...(prev || []), ...numberedResults];
-      });
-      setNextPageToken(data.nextPageToken);
-    } catch (err) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : "추가 검색 중 오류가 발생했습니다.";
-      const displayMessage =
-        msg.includes("API key not valid") || msg.includes("keyInvalid")
-          ? "API 키가 올바르지 않습니다.\n유효한 YouTube API 키를 입력해주세요."
-          : msg;
-      toast({ message: displayMessage, variant: "error" });
-    } finally {
-      setLoadingMore(false);
-    }
-  }, [currentSearch, nextPageToken, loadingMore, toast]);
-
-  // 무한 스크롤: .env API 키 사용 시 비활성화
-  useInfiniteScroll(observerTarget, {
-    onReach: loadMore,
-    enabled:
-      !!nextPageToken &&
-      !loadingMore &&
-      !!currentSearch &&
-      !currentSearch.useDefaultKey,
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "검색 중 오류가 발생했습니다.");
+      return {
+        data: json.data as VideoRow[],
+        nextPageToken: json.nextPageToken,
+      } as VideosPageResult;
+    },
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (lastPage) =>
+      currentSearch?.useDefaultKey || currentSearch?.q === "__MOST_POPULAR__" 
+        ? undefined 
+        : lastPage.nextPageToken,
+    enabled: !!currentSearch,
+    staleTime: 5 * 60 * 1000,
   });
 
-  const handleSearch = async ({
-    q,
-    apiKey,
-    filters,
-    useDefaultKey = false,
-  }: {
-    q: string;
-    apiKey?: string;
-    filters: Filters;
-    useDefaultKey?: boolean;
-  }) => {
-    if (!q.trim()) {
-      toast({ message: "검색어를 입력해주세요.", variant: "error" });
-      return;
-    }
+  const rows = videosQuery.data?.pages
+    ? videosQuery.data.pages.flatMap((page, pageIndex) => {
+      const offset = videosQuery.data.pages
+        .slice(0, pageIndex)
+        .reduce((sum, p) => sum + p.data.length, 0);
+      return page.data.map((row, i) => ({ ...row, no: offset + i + 1 }));
+    })
+    : undefined;
 
-    if (!useDefaultKey && !apiKey?.trim()) {
-      toast({ message: "검색어와 API 키를 입력해주세요.", variant: "error" });
-      return;
-    }
+  const nextPageToken = videosQuery.data?.pages?.length
+    ? videosQuery.data.pages[videosQuery.data.pages.length - 1].nextPageToken
+    : undefined;
+  /** 다음 페이지가 있을 수 있는지 (자체 API 키 검색일 때만) */
+  const hasMorePages =
+    !!nextPageToken &&
+    !!currentSearch &&
+    !currentSearch.useDefaultKey;
+  /** 스크롤로 다음 페이지 요청 가능 여부 (로딩 중이면 중복 요청 방지로 false) */
+  const canFetchNextPage =
+    hasMorePages && !videosQuery.isFetchingNextPage;
 
-    // .env API 키를 사용하지 않는 경우 (사용자가 직접 검색 버튼을 눌렀을 때)에만 로그인/동의 체크
-    if (!useDefaultKey) {
-      const isAuthorized = await checkAuth();
-      if (!isAuthorized) {
+  useInfiniteScroll(observerTarget, {
+    onReach: () => videosQuery.fetchNextPage(),
+    enabled: canFetchNextPage,
+  });
+
+  const handleSearch = useCallback(
+    async ({
+      q,
+      apiKey,
+      filters,
+      useDefaultKey = false,
+    }: {
+      q: string;
+      apiKey?: string;
+      filters: Filters;
+      useDefaultKey?: boolean;
+    }) => {
+      if (!q.trim()) {
+        toast({ message: "검색어를 입력해주세요.", variant: "error" });
         return;
       }
-    }
-
-    setLoading(true);
-
-    // .env API 키 사용 시 무한스크롤 비활성화 (nextPageToken을 undefined로 설정)
-    if (useDefaultKey) {
-      setNextPageToken(undefined);
-    } else {
-      setNextPageToken(undefined);
-    }
-
-    const cacheKey = getSearchCacheKey("videos", q, filters, useDefaultKey);
-
-    // 캐시에서 데이터 확인
-    const cached = getCachedSearchData<VideoRow>(cacheKey);
-    if (cached) {
-      setRows(cached.data);
-      // .env API 키 사용 시 nextPageToken 없음
-      setNextPageToken(useDefaultKey ? undefined : undefined);
-      setCurrentSearch({ q, apiKey: apiKey || "", filters, useDefaultKey });
-      setLoading(false);
-      return;
-    }
-
-    // useDefaultKey가 true면 apiKey를 전달하지 않음 (서버에서 .env 키 사용)
-    const searchPayload = useDefaultKey
-      ? { q, filters }
-      : { q, apiKey: apiKey!, filters };
-
-    setCurrentSearch({ q, apiKey: apiKey || "", filters, useDefaultKey });
-
-    try {
-      const response = await fetch("/api/youtube/search", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(searchPayload),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "검색 중 오류가 발생했습니다.");
+      if (!useDefaultKey && !apiKey?.trim()) {
+        toast({ message: "검색어와 API 키를 입력해주세요.", variant: "error" });
+        return;
       }
+      if (!useDefaultKey) {
+        const isAuthorized = await checkAuth();
+        if (!isAuthorized) return;
+      }
+      const apiKeyVal = apiKey ?? "";
+      const cacheKey = getSearchCacheKey("videos", q, filters, useDefaultKey);
 
-      const results = data.data as VideoRow[];
-      setRows(results);
-
-      // .env API 키 사용 시 무한스크롤 비활성화
-      setNextPageToken(useDefaultKey ? undefined : data.nextPageToken);
-
-      // .env API 키 사용 시에만 캐시 저장
       if (useDefaultKey) {
-        setCachedSearchData(cacheKey, results);
+        const cached = getCachedSearchData<VideoRow>(cacheKey);
+        if (cached?.data.length) {
+          queryClient.setQueryData(
+            getVideosQueryKey({ q, apiKey: apiKeyVal, filters, useDefaultKey }),
+            {
+              pages: [
+                { data: cached.data, nextPageToken: undefined },
+              ],
+              pageParams: [undefined],
+            }
+          );
+          setCurrentSearch({ q, apiKey: apiKeyVal, filters, useDefaultKey });
+          return;
+        }
       }
 
-      if (results.length === 0) {
-        toast({ message: "검색 결과가 없습니다.", variant: "error" });
-      }
-    } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : "검색 중 오류가 발생했습니다.";
-      const displayMessage =
-        msg.includes("API key not valid") || msg.includes("keyInvalid")
-          ? "API 키가 올바르지 않습니다.\n유효한 YouTube API 키를 입력해주세요."
-          : msg;
-      toast({ message: displayMessage, variant: "error" });
-      setRows(undefined);
-      setNextPageToken(undefined);
-    } finally {
-      setLoading(false);
-    }
-  };
+      setCurrentSearch({ q, apiKey: apiKeyVal, filters, useDefaultKey });
+    },
+    [checkAuth, queryClient, toast]
+  );
 
-  // 첫 렌더링 시 "고양이" 검색
   useEffect(() => {
-    if (isInitialLoad) {
-      setIsInitialLoad(false);
-      handleSearch({
-        q: "고양이",
-        filters: DEFAULT_FILTERS,
-        useDefaultKey: true,
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (!rows?.length || !currentSearch?.useDefaultKey) return;
+    const cacheKey = getSearchCacheKey(
+      "videos",
+      currentSearch.q,
+      currentSearch.filters,
+      currentSearch.useDefaultKey
+    );
+    setCachedSearchData(cacheKey, rows);
+  }, [rows, currentSearch]);
+
+  useEffect(() => {
+    if (!(videosQuery.error instanceof Error)) return;
+    const msg = videosQuery.error.message;
+    const displayMessage =
+      msg.includes("API key not valid") || msg.includes("keyInvalid")
+        ? "API 키가 올바르지 않습니다.\n유효한 YouTube API 키를 입력해주세요."
+        : msg;
+    toast({ message: displayMessage, variant: "error" });
+  }, [videosQuery.error, toast]);
+
+  const loading = videosQuery.isPending && !videosQuery.isFetchingNextPage;
 
   return (
     <>
@@ -255,15 +236,13 @@ export default function VideosPage() {
                 description: "다른 키워드로 시도해보세요.",
               }}
             />
-            {nextPageToken && !currentSearch?.useDefaultKey && (
+            {hasMorePages && (
               <div
                 ref={observerTarget}
-                className="flex items-center justify-center py-8 min-h-[100px]"
+                className="flex min-h-[100px] items-center justify-center py-8"
               >
-                {loadingMore && (
-                  <div className="text-sm text-slate-600">
-                    더 불러오는 중...
-                  </div>
+                {videosQuery.isFetchingNextPage && (
+                  <div className="text-sm text-slate-600">더 불러오는 중...</div>
                 )}
               </div>
             )}
