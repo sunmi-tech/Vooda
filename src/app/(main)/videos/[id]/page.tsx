@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ExternalLink, Youtube, Eye, ThumbsUp, MessageCircle } from "lucide-react";
 import type { VideoDetailResponse } from "@/app/api/youtube/videos/[id]/route";
+import type { CommentsResponse } from "@/app/api/youtube/videos/[id]/comments/route";
 import {
   formatDate,
   formatDuration,
@@ -16,6 +17,19 @@ async function fetchVideo(id: string): Promise<VideoDetailResponse> {
   const res = await fetch(`/api/youtube/videos/${encodeURIComponent(id)}`);
   const data = await res.json();
   if (!res.ok) throw new Error(data.error ?? "비디오 정보를 불러오지 못했습니다.");
+  return data;
+}
+
+async function fetchComments(id: string): Promise<CommentsResponse> {
+  const res = await fetch(`/api/youtube/videos/${encodeURIComponent(id)}/comments`);
+  const data = await res.json();
+  if (!res.ok) {
+    // 댓글이 없는 경우 빈 배열 반환
+    if (res.status === 404 || res.status === 403) {
+      return { comments: [] };
+    }
+    throw new Error(data.error ?? "댓글 정보를 불러오지 못했습니다.");
+  }
   return data;
 }
 
@@ -31,6 +45,14 @@ export default function VideoPage() {
     gcTime: 60 * 60 * 1000,
     refetchOnMount: false,
     refetchOnWindowFocus: false,
+  });
+
+  const { data: commentsData, isLoading: isLoadingComments } = useQuery({
+    queryKey: ["video", videoId, "comments"],
+    queryFn: () => fetchComments(videoId),
+    enabled: !!videoId && !!video,
+    staleTime: 10 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
   });
 
   if (isLoading) {
@@ -143,13 +165,36 @@ export default function VideoPage() {
 
           {/* Description */}
           {video.description && (
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+            <div className="mb-6 rounded-2xl border border-slate-200 bg-slate-50 p-5">
               <h2 className="mb-3 text-sm font-semibold text-slate-700">설명</h2>
               <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-600">
                 {video.description}
               </p>
             </div>
           )}
+
+          {/* Comments */}
+          <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-5">
+            <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-700">
+              <MessageCircle className="h-4 w-4" />
+              인기 댓글
+            </h2>
+            {isLoadingComments ? (
+              <div className="flex items-center justify-center py-8">
+                <p className="text-sm text-slate-500">댓글을 불러오는 중...</p>
+              </div>
+            ) : commentsData?.comments && commentsData.comments.length > 0 ? (
+              <div className="space-y-4">
+                {commentsData.comments.map((comment) => (
+                  <CommentItem key={comment.id} comment={comment} />
+                ))}
+              </div>
+            ) : (
+              <div className="flex items-center justify-center py-8">
+                <p className="text-sm text-slate-500">댓글이 없습니다.</p>
+              </div>
+            )}
+          </div>
 
           {/* Video Info */}
           <div className="mt-6 flex flex-wrap items-center gap-2 text-xs">
@@ -201,6 +246,41 @@ function StatCard({
         <div>
           <div className="text-lg font-extrabold text-slate-900 sm:text-xl">{value}</div>
           <div className="mt-1 text-xs font-medium text-slate-500">{label}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CommentItem({ comment }: { comment: CommentsResponse["comments"][0] }) {
+  return (
+    <div className="flex gap-3">
+      {comment.authorThumbnail && (
+        <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full">
+          <Image
+            src={comment.authorThumbnail}
+            alt={comment.authorName}
+            width={32}
+            height={32}
+            className="h-full w-full object-cover"
+          />
+        </div>
+      )}
+      <div className="flex-1 min-w-0">
+        <div className="mb-1 flex items-center gap-2">
+          <span className="text-sm font-semibold text-slate-900">
+            {comment.authorName}
+          </span>
+          <span className="text-xs text-slate-500">
+            {formatDate(comment.publishedAt)}
+          </span>
+        </div>
+        <p className="mb-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">
+          {comment.text}
+        </p>
+        <div className="flex items-center gap-1 text-xs text-slate-500">
+          <ThumbsUp className="h-3 w-3" />
+          <span>{formatKoreanCount(comment.likeCount)}</span>
         </div>
       </div>
     </div>
