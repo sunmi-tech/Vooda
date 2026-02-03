@@ -225,12 +225,6 @@ export default function VideosPage() {
               columns={VIDEO_TABLE_COLUMNS}
               defaultSortKey="views"
               defaultSortDir="desc"
-              onRowClick={(row) => {
-                window.open(
-                  `https://www.youtube.com/watch?v=${row.id}`,
-                  "_blank"
-                );
-              }}
               emptyMessage={{
                 title: "검색 결과가 없습니다.",
                 description: "다른 키워드로 시도해보세요.",

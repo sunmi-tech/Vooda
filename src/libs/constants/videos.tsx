@@ -109,9 +109,6 @@ export const VIDEO_TABLE_COLUMNS: TableColumn<VideoRow>[] = [
           <div className="line-clamp-2 text-sm font-semibold text-slate-900">
             {row.title}
           </div>
-          <div className="mt-1 text-xs text-slate-500">
-            게시 {formatDate(row.publishedAt)}
-          </div>
         </div>
       </div>
     ),
