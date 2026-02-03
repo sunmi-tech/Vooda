@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ExternalLink, Youtube, Eye, ThumbsUp } from "lucide-react";
+import { InfoTooltip } from "@/app/_components/ui/InfoTooltip";
 import type { ChannelDetailResponse } from "@/app/api/youtube/channels/[id]/route";
 import type { ChannelVideosResponse, Video } from "@/libs/api/youtube";
 import {
@@ -116,7 +117,7 @@ export default function ChannelPage() {
 
       {/* Header card */}
       <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-white">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-slate-50 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-32" />
 
         <div className="relative p-6 sm:p-8">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
@@ -141,40 +142,61 @@ export default function ChannelPage() {
                   <h1 className="truncate text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
                     {channel.channelName}
                   </h1>
-                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                    <span className="rounded-full bg-slate-100 px-2 py-1">
-                      채널 ID: {channel.id}
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-slate-600">
+                      <span className="text-slate-400">ID</span>
+                      <span className="font-medium text-slate-700 max-w-[165px]">
+                        {channel.id}
+                      </span>
                     </span>
-                    <span className="rounded-full bg-slate-100 px-2 py-1">
-                      카테고리{" "}
-                      {videosData?.topCategoryTitle ??
-                        videosData?.topCategoryId ??
-                        "—"}
+
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-slate-600">
+                      <span className="text-slate-400">카테고리</span>
+                      <span className="font-medium text-slate-700">
+                        {videosData?.topCategoryTitle ??
+                          videosData?.topCategoryId ??
+                          "—"}
+                      </span>
                     </span>
-                    <span className="rounded-full bg-slate-100 px-2 py-1">
-                      국가: {channel.country ?? "—"}
+
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-slate-600">
+                      <span className="text-slate-400">국가</span>
+                      <span className="font-medium text-slate-700">
+                        {channel.country ?? "—"}
+                      </span>
                     </span>
                   </div>
                 </div>
-
                 <div className="flex items-center gap-2">
-                  <div className="rounded-2xl border border-slate-200 bg-white px-3 py-2 text-center">
-                    <div className="text-base font-extrabold text-slate-900">
+                  <div className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-center">
+                    <div className="text-sm font-extrabold text-slate-900">
                       {videosData?.recentUploadDate
                         ? formatDate(videosData.recentUploadDate)
                         : "—"}
                     </div>
-                    <div className="text-[11px] font-medium text-slate-500">최근 업로드</div>
+                    <div className="mt-0.5 text-[11px] font-medium text-slate-500">
+                      최근 업로드
+                    </div>
                   </div>
-                  <div className="rounded-2xl border border-slate-200 bg-white px-3 py-2 text-center">
-                    <div className="text-base font-extrabold text-slate-900">
+
+                  <div className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-center">
+                    <div className="text-sm font-extrabold text-slate-900">
                       {channel.ViewsperSubscriber > 0
-                        ? `${formatNumber(Number((channel.ViewsperSubscriber * 100).toFixed(1)))}%`
+                        ? `${formatNumber(
+                          Number((channel.ViewsperSubscriber * 100).toFixed(1))
+                        )}%`
                         : "—"}
                     </div>
-                    <div className="text-[11px] font-medium text-slate-500">조회/구독 (%)</div>
+                    <div className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
+                      조회/구독 비율
+                      <InfoTooltip
+                        content="값이 높을수록 구독자 수에 비해 영상이 잘 퍼지고 있는 채널입니다."
+                        contentClassName="w-[220px]"
+                      />
+                    </div>
                   </div>
                 </div>
+
               </div>
 
               <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-600 line-clamp-3">
@@ -223,11 +245,11 @@ export default function ChannelPage() {
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {videosData?.recentVideos?.length
               ? videosData.recentVideos.map((video) => (
-                  <VideoCard key={video.id} video={video} />
-                ))
+                <VideoCard key={video.id} video={video} />
+              ))
               : Array.from({ length: 6 }, (_, i) => (
-                  <VideoCard key={`placeholder-${i}`} />
-                ))}
+                <VideoCard key={`placeholder-${i}`} />
+              ))}
           </div>
         </section>
 
@@ -244,33 +266,33 @@ export default function ChannelPage() {
           <ul className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white">
             {videosData?.topVideos?.length
               ? videosData.topVideos.map((video, i) => (
-                  <TopVideoRow
-                    key={video.id}
-                    rank={i + 1}
-                    video={video}
-                  />
-                ))
+                <TopVideoRow
+                  key={video.id}
+                  rank={i + 1}
+                  video={video}
+                />
+              ))
               : Array.from({ length: 10 }, (_, i) => (
-                  <li
-                    key={`placeholder-${i}`}
-                    className="group flex items-center gap-4 px-4 py-3 sm:px-5 sm:py-4 transition hover:bg-slate-50"
-                  >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-extrabold text-slate-600">
-                      {i + 1}
-                    </span>
-                    <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-xl bg-slate-200 sm:h-16 sm:w-32">
-                      <div className="absolute inset-0 bg-gradient-to-tr from-slate-300/40 to-transparent" />
+                <li
+                  key={`placeholder-${i}`}
+                  className="group flex items-center gap-4 px-4 py-3 sm:px-5 sm:py-4 transition hover:bg-slate-50"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-extrabold text-slate-600">
+                    {i + 1}
+                  </span>
+                  <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-xl bg-slate-200 sm:h-16 sm:w-32">
+                    <div className="absolute inset-0 bg-gradient-to-tr from-slate-300/40 to-transparent" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="h-4 w-full max-w-[520px] rounded bg-slate-200" />
+                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                      <span>조회수 —</span>
+                      <span>좋아요 —</span>
+                      <span>게시일 —</span>
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="h-4 w-full max-w-[520px] rounded bg-slate-200" />
-                      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
-                        <span>조회수 —</span>
-                        <span>좋아요 —</span>
-                        <span>게시일 —</span>
-                      </div>
-                    </div>
-                  </li>
-                ))}
+                  </div>
+                </li>
+              ))}
           </ul>
         </section>
       </div>
