@@ -212,7 +212,7 @@ export default function ChannelPage() {
                   label="최근 30일 업로드"
                   value={
                     videosData?.uploadsLast30Days != null
-                      ? formatNumber(videosData.uploadsLast30Days)
+                      ? formatNumber(videosData.uploadsLast30Days) + "개"  
                       : "—"
                   }
                 />
@@ -258,7 +258,7 @@ export default function ChannelPage() {
             <div>
               <h2 className="text-lg font-bold text-slate-900">인기 영상 Top 10</h2>
               <p className="mt-1 text-sm text-slate-500">
-                조회수 기준으로 정렬됩니다.
+                최근 업로드된 영상(최대 50개) 중 조회수 기준으로 정렬됩니다.
               </p>
             </div>
           </div>
