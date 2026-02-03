@@ -6,12 +6,7 @@ import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ExternalLink, Youtube } from "lucide-react";
 import type { ChannelDetailResponse } from "@/app/api/youtube/channels/[id]/route";
-
-function formatNumber(n: number): string {
-  if (n >= 100000000) return `${(n / 100000000).toFixed(1)}억`;
-  if (n >= 10000) return `${(n / 10000).toFixed(1)}만`;
-  return n.toLocaleString("ko-KR");
-}
+import { formatKoreanCount } from "@/utils/format";
 
 async function fetchChannel(id: string): Promise<ChannelDetailResponse> {
   const res = await fetch(`/api/youtube/channels/${encodeURIComponent(id)}`);
@@ -147,7 +142,7 @@ export default function ChannelPage() {
                   <div className="rounded-2xl border border-slate-200 bg-white px-3 py-2 text-center">
                     <div className="text-base font-extrabold text-slate-900">
                       {channel.ViewsperSubscriber > 0
-                        ? formatNumber(channel.ViewsperSubscriber)
+                        ? formatKoreanCount(channel.ViewsperSubscriber)
                         : "—"}
                     </div>
                     <div className="text-[11px] font-medium text-slate-500">조회/구독</div>
@@ -160,9 +155,9 @@ export default function ChannelPage() {
               </p>
 
               <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-                <StatCard label="구독자" value={formatNumber(channel.Subscribers)} />
-                <StatCard label="누적 조회수" value={formatNumber(channel.TotalViews)} />
-                <StatCard label="총 영상 수" value={formatNumber(channel.TotalVideos)} />
+                <StatCard label="구독자" value={formatKoreanCount(channel.Subscribers)} />
+                <StatCard label="누적 조회수" value={formatKoreanCount(channel.TotalViews)} />
+                <StatCard label="총 영상 수" value={formatKoreanCount(channel.TotalVideos)} />
                 <StatCard label="채널 개설일" value={channel.ChannelCreationDate} />
                 <StatCard label="최근 30일 업로드" value="—" />
                 <StatCard label="평균 조회수 (최근 10개)" value="—" />
