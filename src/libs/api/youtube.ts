@@ -320,15 +320,12 @@ export async function searchYouTubeVideos(
 
     const videoIds = searchResults.map((item) => item.id.videoId);
 
-    // 2. 비디오 상세 정보 가져오기 (조회수, 좋아요, 댓글, 길이, 자막 등)
-    const videoDetails = await getVideoDetails(videoIds, apiKey);
-
-    // 3. 검색 결과를 매핑
+    // 2. 검색 결과를 매핑
     const searchMap = new Map(
       searchResults.map((item) => [item.id.videoId, item])
     );
 
-    // 4. 채널 ID 목록 수집 (구독자 수를 위해)
+    // 3. 채널 ID 목록 수집 (구독자 수를 위해)
     const channelIds = Array.from(
       new Set(
         searchResults
@@ -337,8 +334,11 @@ export async function searchYouTubeVideos(
       )
     );
 
-    // 5. 채널 정보 가져오기 (구독자 수) - 배치 처리
-    const channelMap = await getChannelSubscribers(channelIds, apiKey);
+    // 4. 비디오 상세 정보와 채널 정보를 병렬로 가져오기
+    const [videoDetails, channelMap] = await Promise.all([
+      getVideoDetails(videoIds, apiKey),
+      getChannelSubscribers(channelIds, apiKey),
+    ]);
 
     // 최고 해상도 썸네일 URL 가져오기 (우선순위: maxres > standard > high > medium > default)
     const getBestThumbnail = (
