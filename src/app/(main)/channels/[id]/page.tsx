@@ -1,12 +1,83 @@
 "use client";
 
+import { useState, useEffect } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, ExternalLink, Youtube } from "lucide-react";
+import type { ChannelDetailResponse } from "@/app/api/youtube/channels/[id]/route";
+
+function formatNumber(n: number): string {
+  if (n >= 100000000) return `${(n / 100000000).toFixed(1)}억`;
+  if (n >= 10000) return `${(n / 10000).toFixed(1)}만`;
+  return n.toLocaleString("ko-KR");
+}
 
 export default function ChannelPage() {
   const params = useParams();
   const channelId = params.id as string;
+  const [channel, setChannel] = useState<ChannelDetailResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!channelId) return;
+
+    let cancelled = false;
+    const timeoutId = setTimeout(() => {
+      if (!cancelled) {
+        setLoading(true);
+        setError(null);
+      }
+    }, 0);
+
+    fetch(`/api/youtube/channels/${encodeURIComponent(channelId)}`)
+      .then((res) => {
+        if (!res.ok) return res.json().then((d) => Promise.reject(new Error(d.error)));
+        return res.json();
+      })
+      .then((data: ChannelDetailResponse) => {
+        if (!cancelled) setChannel(data);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : "채널 정보를 불러오지 못했습니다.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timeoutId);
+    };
+  }, [channelId]);
+
+  if (loading) {
+    return (
+      <div className="mx-auto w-full max-w-[980px] px-4 py-8">
+        <div className="flex items-center justify-center py-24">
+          <p className="text-sm text-slate-500">채널 정보를 불러오는 중...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !channel) {
+    return (
+      <div className="mx-auto w-full max-w-[980px] px-4 py-8">
+        <Link
+          href="/channels"
+          className="inline-flex w-fit items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          채널 검색으로
+        </Link>
+        <div className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error ?? "채널을 찾을 수 없습니다."}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto w-full max-w-[980px] px-4 py-8">
@@ -42,27 +113,34 @@ export default function ChannelPage() {
 
       {/* Header card */}
       <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-white">
-        {/* soft gradient */}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-slate-50 to-transparent" />
 
         <div className="relative p-6 sm:p-8">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
             {/* Avatar */}
-            <div className="relative h-24 w-24 shrink-0 sm:h-28 sm:w-28">
-              <div className="absolute inset-0 rounded-full bg-slate-200" />
-              <div className="absolute -inset-1 rounded-full bg-gradient-to-b from-white/60 to-transparent" />
-              <div className="absolute inset-0 rounded-full ring-4 ring-white" />
+            <div className="relative h-24 w-24 shrink-0 sm:h-28 sm:w-28 overflow-hidden rounded-full ring-4 ring-white bg-slate-200">
+              {channel.profileImageUrl ? (
+                <Image
+                  src={channel.profileImageUrl}
+                  alt={channel.channelName}
+                  fill
+                  className="object-cover"
+                  sizes="112px"
+                />
+              ) : (
+                <div className="absolute inset-0 rounded-full bg-slate-200" />
+              )}
             </div>
 
             <div className="min-w-0 flex-1">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                 <div className="min-w-0">
                   <h1 className="truncate text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-                    채널명
+                    {channel.channelName}
                   </h1>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
                     <span className="rounded-full bg-slate-100 px-2 py-1">
-                      채널 ID: {channelId}
+                      채널 ID: {channel.id}
                     </span>
                     <span className="rounded-full bg-slate-100 px-2 py-1">
                       카테고리 —
@@ -73,35 +151,35 @@ export default function ChannelPage() {
                   </div>
                 </div>
 
-                {/* compact KPI */}
                 <div className="flex items-center gap-2">
                   <div className="rounded-2xl border border-slate-200 bg-white px-3 py-2 text-center">
                     <div className="text-base font-extrabold text-slate-900">—</div>
                     <div className="text-[11px] font-medium text-slate-500">최근 업로드</div>
                   </div>
                   <div className="rounded-2xl border border-slate-200 bg-white px-3 py-2 text-center">
-                    <div className="text-base font-extrabold text-slate-900">—%</div>
+                    <div className="text-base font-extrabold text-slate-900">
+                      {channel.ViewsperSubscriber > 0
+                        ? formatNumber(channel.ViewsperSubscriber)
+                        : "—"}
+                    </div>
                     <div className="text-[11px] font-medium text-slate-500">조회/구독</div>
                   </div>
                 </div>
               </div>
 
-              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-600">
-                채널 소개가 여기에 표시됩니다. 한두 줄에서 요약이 끝나도록 길이를 제한하면
-                카드가 가장 보기 좋습니다.
+              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-600 line-clamp-3">
+                {channel.description || "채널 소개가 없습니다."}
               </p>
 
-              {/* Stats grid */}
               <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-                <StatCard label="구독자" value="—" />
-                <StatCard label="누적 조회수" value="—" />
-                <StatCard label="총 영상 수" value="—" />
-                <StatCard label="채널 개설일" value="—" />
+                <StatCard label="구독자" value={formatNumber(channel.Subscribers)} />
+                <StatCard label="누적 조회수" value={formatNumber(channel.TotalViews)} />
+                <StatCard label="총 영상 수" value={formatNumber(channel.TotalVideos)} />
+                <StatCard label="채널 개설일" value={channel.ChannelCreationDate} />
                 <StatCard label="최근 30일 업로드" value="—" />
                 <StatCard label="평균 조회수 (최근 10개)" value="—" />
               </div>
 
-              {/* Note row */}
               <div className="mt-5 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
                 <span className="font-semibold text-slate-700">Tip</span>
                 <span className="text-slate-500">·</span>
@@ -116,7 +194,6 @@ export default function ChannelPage() {
 
       {/* Sections */}
       <div className="mt-10 grid gap-8">
-        {/* Recent videos */}
         <section>
           <div className="flex items-end justify-between">
             <div>
@@ -137,7 +214,6 @@ export default function ChannelPage() {
           </div>
         </section>
 
-        {/* Top 10 */}
         <section>
           <div className="flex items-end justify-between">
             <div>

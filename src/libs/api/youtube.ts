@@ -336,6 +336,7 @@ type YouTubeChannelResponse = {
     id: string;
     snippet: {
       title: string;
+      description?: string;
       publishedAt: string;
       thumbnails: {
         default: { url: string };
@@ -385,34 +386,43 @@ async function searchChannels(
   };
 }
 
-// 채널 상세 정보 가져오기
+// 채널 상세 정보 가져오기 (channels.list 배치 병렬 호출)
 async function getChannelDetails(
   channelIds: string[],
   apiKey: string
 ): Promise<YouTubeChannelResponse["items"]> {
   if (channelIds.length === 0) return [];
 
-  // YouTube API는 한 번에 최대 50개까지 처리 가능
   const batchSize = 50;
-  const allItems: YouTubeChannelResponse["items"] = [];
-
+  const batches: string[][] = [];
   for (let i = 0; i < channelIds.length; i += batchSize) {
-    const batch = channelIds.slice(i, i + batchSize);
-    const ids = batch.join(",");
-    const response = await fetch(
-      `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=${ids}&key=${apiKey}`
-    );
+    batches.push(channelIds.slice(i, i + batchSize));
+  }
 
+  const fetchBatch = async (ids: string[]) => {
+    const response = await fetch(
+      `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=${ids.join(",")}&key=${apiKey}`
+    );
     if (!response.ok) {
       const error = await response.json();
       throw new Error(error.error?.message || "채널 정보 가져오기 실패");
     }
-
     const data: YouTubeChannelResponse = await response.json();
-    allItems.push(...data.items);
-  }
+    return data.items;
+  };
 
-  return allItems;
+  const results = await Promise.all(batches.map((batch) => fetchBatch(batch)));
+  return results.flat();
+}
+
+// 채널 ID로 상세 정보 1건 조회 (channels.list)
+export async function getChannelById(
+  channelId: string,
+  apiKey: string
+): Promise<YouTubeChannelResponse["items"][0] | null> {
+  if (!channelId?.trim()) return null;
+  const items = await getChannelDetails([channelId.trim()], apiKey);
+  return items[0] ?? null;
 }
 
 // YouTube API 응답을 ChannelRow로 변환
