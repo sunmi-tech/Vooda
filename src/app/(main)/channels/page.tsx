@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import SearchPillBar from "@/app/_components/SearchPillBar";
 import DataTable from "@/app/_components/DataTable";
 import { Filters, VideoRow as ChannelRow } from "@/types/channels";
 import type { ChannelDetailResponse } from "@/app/api/youtube/channels/[id]/route";
+import type { SavedChannelPayload } from "@/app/api/youtube/saved-channels/route";
 import {
   DEFAULT_FILTERS,
   FILTER_OPTIONS,
@@ -109,7 +110,41 @@ export default function ChannelsPage() {
     filters: DEFAULT_FILTERS,
     useDefaultKey: true,
   });
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const observerTarget = useRef<HTMLDivElement>(null);
+
+  const toggleSelection = useCallback((id: string, checked: boolean) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
+
+  const columnsWithSelection = useMemo(
+    () =>
+      CHANNEL_TABLE_COLUMNS.map((col) =>
+        col.key === "_select"
+          ? {
+              ...col,
+              render: (row: ChannelRow) => (
+                <div className="flex justify-center">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer"
+                    aria-label={`${row.channelName} 선택`}
+                    checked={selectedIds.has(row.id)}
+                    onChange={(e) => toggleSelection(row.id, e.target.checked)}
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                </div>
+              ),
+            }
+          : col
+      ),
+    [selectedIds, toggleSelection]
+  );
 
   const channelsQuery = useInfiniteQuery({
     queryKey: currentSearch ? getChannelsQueryKey(currentSearch) : ["channels", "search", "disabled"],
@@ -249,6 +284,53 @@ export default function ChannelsPage() {
 
   const loading = channelsQuery.isPending && !channelsQuery.isFetchingNextPage;
 
+  const handleSaveChannels = useCallback(async () => {
+    const isAuthorized = await checkAuth();
+    if (!isAuthorized) return;
+    if (!rows?.length) {
+      toast({ message: "저장할 채널이 없습니다.", variant: "error" });
+      return;
+    }
+    const toSave = rows.filter((r) => selectedIds.has(r.id));
+    if (toSave.length === 0) {
+      toast({ message: "저장할 채널을 선택해주세요.", variant: "error" });
+      return;
+    }
+    const payload: SavedChannelPayload[] = toSave.map((row) => ({
+      channel_id: row.id,
+      title: row.channelName,
+      thumbnail_url: row.profileImageUrl || null,
+      subscriber_count: row.Subscribers,
+      view_count: row.TotalViews,
+      video_count: row.TotalVideos,
+      published_at: row.ChannelCreationDate || null,
+    }));
+    try {
+      const res = await fetch("/api/youtube/saved-channels", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ channels: payload }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        const errMsg =
+          json.error === "UNAUTHORIZED"
+            ? "로그인이 필요합니다."
+            : typeof json.error === "string"
+              ? json.error
+              : typeof json.detail === "string"
+                ? json.detail
+                : (json.detail as { message?: string } | null)?.message ?? "저장에 실패했습니다.";
+        toast({ message: errMsg, variant: "error" });
+        return;
+      }
+      toast({ message: `${json.savedCount}개 채널을 저장했습니다.`, variant: "success" });
+      setSelectedIds(new Set());
+    } catch {
+      toast({ message: "저장 중 오류가 발생했습니다.", variant: "error" });
+    }
+  }, [checkAuth, rows, selectedIds, toast]);
+
   return (
     <>
       <SearchPillBar
@@ -260,6 +342,8 @@ export default function ChannelsPage() {
       <div className="mx-auto w-full max-w-[1400px] px-4 py-8">
         <div className="mb-5 flex justify-end">
           <button
+            type="button"
+            onClick={handleSaveChannels}
             className="
               inline-flex items-center gap-2
               rounded-lg px-5 py-2.5
@@ -282,7 +366,7 @@ export default function ChannelsPage() {
           <>
             <DataTable
               rows={rows}
-              columns={CHANNEL_TABLE_COLUMNS}
+              columns={columnsWithSelection}
               defaultSortKey="Subscribers"
               defaultSortDir="desc"
               onRowClick={(row) => router.push(`/channels/${row.id}`)}

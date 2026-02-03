@@ -18,14 +18,21 @@ export const authOptions: NextAuthOptions = {
   session: { strategy: "jwt" },
 
   callbacks: {
-    async jwt({ token, account, profile }) {
+    async jwt({ token, account, profile, trigger, session }) {
       // ✅ provider를 토큰에 저장 (로그아웃 분기/표시용)
       if (account?.provider) {
         (token as any).provider = account.provider;
       }
 
+      // ✅ 0) ConsentPage에서 update({ consentComplete: true }) 호출한 경우 즉시 반영
+      // - 이게 없어서 동의 직후에도 false로 남는 문제가 생김
+      if (trigger === "update" && session?.consentComplete !== undefined) {
+        (token as any).consentComplete = !!session.consentComplete;
+        (token as any).consentCheckedAt = Date.now(); // 선택: 불필요한 즉시 RPC 방지용
+        return token;
+      }
+
       // 1) 로그인(최초) 시점: users upsert + userId 세팅
-      // - account가 있을 때가 "처음 로그인"에 해당
       if (account?.provider && account.providerAccountId) {
         const provider = account.provider;
         const providerAccountId = account.providerAccountId;
@@ -71,12 +78,11 @@ export const authOptions: NextAuthOptions = {
         (token as any).userId = data.id;
       }
 
-      // ✅ consentComplete는 "최초 로그인" 또는 "주기 갱신"에서만 갱신하도록 제한(불필요한 RPC 감소)
-      // - 최초 로그인 시(account 존재)엔 항상 갱신
-      // - 이후에는 10분마다 한 번만 갱신 (원하면 주기 조절)
+      // ✅ consentComplete는 최초 로그인(account) 또는 주기 갱신에서만 RPC로 갱신
       const userId = (token as any).userId as string | undefined;
       const now = Date.now();
       const lastCheckedAt = (token as any).consentCheckedAt as number | undefined;
+
       const shouldRefreshConsent =
         !!account || !lastCheckedAt || now - lastCheckedAt > 10 * 60 * 1000;
 
@@ -102,7 +108,7 @@ export const authOptions: NextAuthOptions = {
 
     async session({ session, token }) {
       (session as any).userId = (token as any).userId;
-      (session as any).provider = (token as any).provider; // ✅ google/kakao 분기용
+      (session as any).provider = (token as any).provider;
       (session as any).consentComplete = (token as any).consentComplete ?? false;
       return session;
     },

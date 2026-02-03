@@ -44,7 +44,7 @@ export default function ConsentPage() {
   useEffect(() => {
     let alive = true;
 
-    (async () => {
+    void (async () => {
       setLoading(true);
       setError(null);
 
@@ -63,6 +63,15 @@ export default function ConsentPage() {
         const already = json.already ?? {};
 
         if (!alive) return;
+
+        // 이미 필수 동의 완료면 홈으로
+        // (JWT consentComplete는 로그인/업데이트 시점에만 갱신될 수 있으므로,
+        //  여기서는 DB 기준 already로 한 번 더 체크)
+        if (already.tos && already.privacy) {
+          router.replace("/");
+          router.refresh();
+          return;
+        }
 
         setTosDoc((latest.tos as Doc) ?? null);
         setPrivacyDoc((latest.privacy as Doc) ?? null);
@@ -83,6 +92,7 @@ export default function ConsentPage() {
     return () => {
       alive = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function submit() {
@@ -118,11 +128,16 @@ export default function ConsentPage() {
         return;
       }
 
-      // ✅ 중요: 토큰/세션 갱신 (jwt 콜백이 다시 돌면서 consentComplete 재계산)
-      await update();
+      // ✅ 중요: 세션/토큰 갱신을 명시적으로 트리거
+      // - NextAuth jwt callback에서 trigger==="update" 처리 필요
+      // - session/토큰에 consentComplete를 반영해 바로 라우팅 가능하게 함
+      await update({ consentComplete: true });
 
       setSaving(false);
+
+      // ✅ App Router: 서버 컴포넌트/레이아웃이 세션을 보고 있으면 refresh 필요
       router.replace("/");
+      router.refresh();
     } catch (e) {
       setSaving(false);
       setError("동의 저장 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
@@ -144,7 +159,13 @@ export default function ConsentPage() {
           {/* 상단 타이틀 */}
           <div className="text-center">
             <div className="flex justify-center">
-              <Image src="/logo.png" alt="logo" width={180} height={180} priority />
+              <Image
+                src="/logo.png"
+                alt="logo"
+                width={180}
+                height={180}
+                priority
+              />
             </div>
             <p className="mt-2 text-sm text-slate-500">
               시작하기 전에 약관 동의가 필요합니다.
@@ -258,7 +279,6 @@ export default function ConsentPage() {
                       </span>
                     </p>
 
-                    {/* 마케팅도 문서 링크가 있으면 노출 */}
                     {marketingDoc?.url ? (
                       <Link
                         href={marketingDoc.url}

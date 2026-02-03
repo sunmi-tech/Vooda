@@ -22,16 +22,21 @@ export async function middleware(req: NextRequest) {
   });
 
   const isLoggedIn = !!token;
+  const isConsentPage = pathname.startsWith("/signup/consent");
 
-  // 로그인 안 했으면 통과 (검색 버튼 클릭 시 클라이언트에서 체크)
+  // 로그인 안 했으면: consent 페이지는 로그인 후에만 가능하므로 로그인으로 보냄
   if (!isLoggedIn) {
+    if (isConsentPage) {
+      const url = req.nextUrl.clone();
+      url.pathname = "/login";
+      return NextResponse.redirect(url);
+    }
     return NextResponse.next();
   }
 
   // 4️⃣ consent 체크
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const consentComplete = (token as any).consentComplete === true;
-  const isConsentPage = pathname.startsWith("/signup/consent");
 
   // 동의 미완료면 consent 페이지만 허용
   if (!consentComplete && !isConsentPage) {
@@ -40,7 +45,7 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // 동의 완료인데 consent 페이지 접근하면 홈으로
+  // 동의 완료인데 consent 페이지 접근 시 홈으로
   if (consentComplete && isConsentPage) {
     const url = req.nextUrl.clone();
     url.pathname = "/";
