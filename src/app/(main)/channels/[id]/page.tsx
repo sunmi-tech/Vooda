@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ExternalLink, Youtube } from "lucide-react";
+import { ArrowLeft, ExternalLink, Youtube, Eye, ThumbsUp } from "lucide-react";
 import type { ChannelDetailResponse } from "@/app/api/youtube/channels/[id]/route";
 import type { ChannelVideosResponse, Video } from "@/libs/api/youtube";
 import {
@@ -331,13 +331,15 @@ function VideoCard({ video }: { video?: Video }) {
           {video.title}
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-          <span className="rounded-full bg-slate-100 px-2 py-1">
-            조회수 {formatKoreanCount(video.views)}
+          <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-1">
+            <Eye className="h-3.5 w-3.5" aria-hidden />
+            {formatKoreanCount(video.views)}
           </span>
-          <span className="rounded-full bg-slate-100 px-2 py-1">
-            좋아요 {formatKoreanCount(video.likes)}
+          <span className="inline-flex items-center gap-1 rounded-full bg-pink-50 px-2 py-1">
+            <ThumbsUp className="h-3.5 w-3.5" aria-hidden />
+            {formatKoreanCount(video.likes)}
           </span>
-          <span className="rounded-full bg-slate-100 px-2 py-1">
+          <span className="rounded-full px-2 py-1">
             {formatDate(video.publishedAt)}
           </span>
           {video.isShorts && (
@@ -395,8 +397,14 @@ function TopVideoRow({ rank, video }: { rank: number; video: Video }) {
           {video.title}
         </a>
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
-          <span>조회수 {formatKoreanCount(video.views)}</span>
-          <span>좋아요 {formatKoreanCount(video.likes)}</span>
+          <span className="inline-flex items-center gap-1">
+            <Eye className="h-3.5 w-3.5" aria-hidden />
+            {formatKoreanCount(video.views)}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <ThumbsUp className="h-3.5 w-3.5" aria-hidden />
+            {formatKoreanCount(video.likes)}
+          </span>
           <span>게시일 {formatDate(video.publishedAt)}</span>
           {video.isShorts && (
             <span className="rounded-full bg-slate-100 px-2 py-0.5">Shorts</span>
