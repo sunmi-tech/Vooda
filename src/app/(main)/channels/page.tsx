@@ -127,20 +127,20 @@ export default function ChannelsPage() {
       CHANNEL_TABLE_COLUMNS.map((col) =>
         col.key === "_select"
           ? {
-              ...col,
-              render: (row: ChannelRow) => (
-                <div className="flex justify-center">
-                  <input
-                    type="checkbox"
-                    className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer"
-                    aria-label={`${row.channelName} 선택`}
-                    checked={selectedIds.has(row.id)}
-                    onChange={(e) => toggleSelection(row.id, e.target.checked)}
-                    onClick={(e) => e.stopPropagation()}
-                  />
-                </div>
-              ),
-            }
+            ...col,
+            render: (row: ChannelRow) => (
+              <div className="flex justify-center">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer"
+                  aria-label={`${row.channelName} 선택`}
+                  checked={selectedIds.has(row.id)}
+                  onChange={(e) => toggleSelection(row.id, e.target.checked)}
+                  onClick={(e) => e.stopPropagation()}
+                />
+              </div>
+            ),
+          }
           : col
       ),
     [selectedIds, toggleSelection]
@@ -153,11 +153,11 @@ export default function ChannelsPage() {
       const payload = currentSearch.useDefaultKey
         ? { q: currentSearch.q, filters: currentSearch.filters }
         : {
-            q: currentSearch.q,
-            apiKey: currentSearch.apiKey,
-            filters: currentSearch.filters,
-            pageToken: pageParam as string | undefined,
-          };
+          q: currentSearch.q,
+          apiKey: currentSearch.apiKey,
+          filters: currentSearch.filters,
+          pageToken: pageParam as string | undefined,
+        };
       const res = await fetch("/api/youtube/channels", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -179,11 +179,11 @@ export default function ChannelsPage() {
 
   const rows = channelsQuery.data?.pages
     ? channelsQuery.data.pages.flatMap((page, pageIndex) => {
-        const offset = channelsQuery.data.pages
-          .slice(0, pageIndex)
-          .reduce((sum, p) => sum + p.data.length, 0);
-        return page.data.map((row, i) => ({ ...row, no: offset + i + 1 }));
-      })
+      const offset = channelsQuery.data.pages
+        .slice(0, pageIndex)
+        .reduce((sum, p) => sum + p.data.length, 0);
+      return page.data.map((row, i) => ({ ...row, no: offset + i + 1 }));
+    })
     : undefined;
 
   const nextPageToken = channelsQuery.data?.pages?.length

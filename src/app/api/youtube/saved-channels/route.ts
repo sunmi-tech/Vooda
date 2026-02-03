@@ -26,23 +26,118 @@ function isUuid(v: unknown): v is string {
   );
 }
 
+export async function getUserIdFromRequest(req: Request): Promise<{ userId: string } | { error: NextResponse }> {
+  const token = await getToken({
+    req: req as Parameters<typeof getToken>[0]["req"],
+    secret: process.env.NEXTAUTH_SECRET,
+  });
+  const userId = (token as { userId?: string } | null)?.userId;
+  if (!isUuid(userId)) {
+    return { error: NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 }) };
+  }
+
+  const { data: userRow, error: userErr } = await supabaseAdmin
+    .from("users")
+    .select("id")
+    .eq("id", userId)
+    .maybeSingle();
+
+  if (userErr || !userRow) {
+    return {
+      error: NextResponse.json(
+        {
+          error: "USER_NOT_FOUND",
+          message: "로그인 정보가 만료되었거나 올바르지 않습니다. 다시 로그인해주세요.",
+        },
+        { status: 401 }
+      ),
+    };
+  }
+
+  return { userId };
+}
+
+type YtChannelRow = {
+  channel_id: string;
+  title: string | null;
+  thumbnail_url: string | null;
+  subscriber_count: number | null;
+  view_count: number | null;
+  video_count: number | null;
+  published_at: string | null;
+  last_fetched_at: string | null;
+};
+
+type SavedChannelRow = {
+  created_at: string;
+  channel_id: string;
+  yt_channels: YtChannelRow | YtChannelRow[] | null;
+};
+
+export async function GET(req: Request) {
+  try {
+    const auth = await getUserIdFromRequest(req);
+    if ("error" in auth) return auth.error;
+    const { userId } = auth;
+
+    const { data, error } = await supabaseAdmin
+      .from("user_saved_channels")
+      .select(
+        `
+        created_at,
+        channel_id,
+        yt_channels (
+          channel_id,
+          title,
+          thumbnail_url,
+          subscriber_count,
+          view_count,
+          video_count,
+          published_at,
+          last_fetched_at
+        )
+      `
+      )
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      return NextResponse.json(
+        { ok: false, error: "QUERY_FAILED", detail: error.message },
+        { status: 500 }
+      );
+    }
+
+    const items = (data ?? []).map((row: SavedChannelRow) => {
+      const channel = Array.isArray(row.yt_channels)
+        ? row.yt_channels[0] ?? null
+        : row.yt_channels ?? null;
+      return {
+        saved_at: row.created_at,
+        channel_id: row.channel_id,
+        channel,
+      };
+    });
+
+    return NextResponse.json({ ok: true, items });
+  } catch (e: unknown) {
+    const message = e instanceof Error ? e.message : String(e);
+    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+  }
+}
+
 export async function POST(req: Request) {
   try {
-    const token = await getToken({
-      req: req as Parameters<typeof getToken>[0]["req"],
-      secret: process.env.NEXTAUTH_SECRET,
-    });
-    const userId = (token as { userId?: string } | null)?.userId;
-    if (!isUuid(userId)) {
-      return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
-    }
+    const auth = await getUserIdFromRequest(req);
+    if ("error" in auth) return auth.error;
+    const { userId } = auth;
 
     const body = (await req.json().catch(() => null)) as Body | null;
     const raw = body?.channels ?? [];
     if (!Array.isArray(raw) || raw.length === 0) {
       return NextResponse.json({ error: "EMPTY_CHANNELS" }, { status: 400 });
     }
-        if (raw.length > 50) {
+    if (raw.length > 50) {
       return NextResponse.json({ error: "TOO_MANY_CHANNELS" }, { status: 400 });
     }
 
