@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import SearchPillBar from "@/app/_components/SearchPillBar";
 import DataTable from "@/app/_components/DataTable";
@@ -45,6 +46,7 @@ function getVideosQueryKey(search: SearchParams) {
 }
 
 export default function VideosPage() {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const { checkAuth } = useRequireAuth({
     redirectPath: "/videos",
@@ -225,6 +227,7 @@ export default function VideosPage() {
               columns={VIDEO_TABLE_COLUMNS}
               defaultSortKey="views"
               defaultSortDir="desc"
+              onRowClick={(row) => router.push(`/videos/${row.id}`)}
               emptyMessage={{
                 title: "검색 결과가 없습니다.",
                 description: "다른 키워드로 시도해보세요.",
