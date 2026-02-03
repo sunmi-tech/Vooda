@@ -13,6 +13,7 @@ import {
 } from "@/libs/constants/videos";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
+import { useToast } from "@/app/_components/ui/toast";
 import {
   getSearchCacheKey,
   getCachedSearchData,
@@ -24,10 +25,10 @@ export default function VideosPage() {
     redirectPath: "/videos",
     requireConsent: true,
   });
+  const { toast } = useToast();
   const [rows, setRows] = useState<VideoRow[] | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [nextPageToken, setNextPageToken] = useState<string | undefined>(
     undefined
   );
@@ -83,15 +84,19 @@ export default function VideosPage() {
       });
       setNextPageToken(data.nextPageToken);
     } catch (err) {
-      const message =
+      const msg =
         err instanceof Error
           ? err.message
           : "추가 검색 중 오류가 발생했습니다.";
-      setError(message);
+      const displayMessage =
+        msg.includes("API key not valid") || msg.includes("keyInvalid")
+          ? "API 키가 올바르지 않습니다.\n유효한 YouTube API 키를 입력해주세요."
+          : msg;
+      toast({ message: displayMessage, variant: "error" });
     } finally {
       setLoadingMore(false);
     }
-  }, [currentSearch, nextPageToken, loadingMore]);
+  }, [currentSearch, nextPageToken, loadingMore, toast]);
 
   // 무한 스크롤: .env API 키 사용 시 비활성화
   useInfiniteScroll(observerTarget, {
@@ -115,12 +120,12 @@ export default function VideosPage() {
     useDefaultKey?: boolean;
   }) => {
     if (!q.trim()) {
-      setError("검색어를 입력해주세요.");
+      toast({ message: "검색어를 입력해주세요.", variant: "error" });
       return;
     }
 
     if (!useDefaultKey && !apiKey?.trim()) {
-      setError("검색어와 API 키를 입력해주세요.");
+      toast({ message: "검색어와 API 키를 입력해주세요.", variant: "error" });
       return;
     }
 
@@ -133,7 +138,6 @@ export default function VideosPage() {
     }
 
     setLoading(true);
-    setError(null);
 
     // .env API 키 사용 시 무한스크롤 비활성화 (nextPageToken을 undefined로 설정)
     if (useDefaultKey) {
@@ -189,12 +193,16 @@ export default function VideosPage() {
       }
 
       if (results.length === 0) {
-        setError("검색 결과가 없습니다.");
+        toast({ message: "검색 결과가 없습니다.", variant: "error" });
       }
     } catch (err) {
-      const message =
+      const msg =
         err instanceof Error ? err.message : "검색 중 오류가 발생했습니다.";
-      setError(message);
+      const displayMessage =
+        msg.includes("API key not valid") || msg.includes("keyInvalid")
+          ? "API 키가 올바르지 않습니다.\n유효한 YouTube API 키를 입력해주세요."
+          : msg;
+      toast({ message: displayMessage, variant: "error" });
       setRows(undefined);
       setNextPageToken(undefined);
     } finally {
@@ -225,11 +233,6 @@ export default function VideosPage() {
       />
       {/* table */}
       <div className="mx-auto w-full max-w-[1400px] px-4 py-8">
-        {error && (
-          <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
-            {error}
-          </div>
-        )}
         {loading ? (
           <div className="flex items-center justify-center py-16">
             <div className="text-sm text-slate-600">검색 중</div>
