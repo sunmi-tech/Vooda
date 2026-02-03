@@ -17,6 +17,7 @@ export type VideoRow = {
   no: number;
   thumbnailUrl: string;
   title: string;
+  channelId?: string;
   channelName: string;
   views: number;
   subscribers: number;

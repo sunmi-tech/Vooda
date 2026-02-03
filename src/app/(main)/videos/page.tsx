@@ -7,6 +7,7 @@ import SearchPillBar from "@/app/_components/SearchPillBar";
 import DataTable from "@/app/_components/DataTable";
 import { Filters } from "@/types/videosType";
 import { VideoRow } from "@/types/videosType";
+import type { VideoDetailResponse } from "@/app/api/youtube/videos/[id]/route";
 import {
   DEFAULT_FILTERS,
   FILTER_OPTIONS,
@@ -33,6 +34,23 @@ type VideosPageResult = {
   data: VideoRow[];
   nextPageToken?: string;
 };
+
+function rowToDetailResponse(row: VideoRow): VideoDetailResponse {
+  return {
+    id: row.id,
+    title: row.title,
+    description: "",
+    channelId: row.channelId || "",
+    channelName: row.channelName,
+    thumbnailUrl: row.thumbnailUrl,
+    publishedAt: row.publishedAt,
+    views: row.views,
+    likes: row.likes,
+    comments: row.comments,
+    durationSec: row.durationSec,
+    categoryId: undefined,
+  };
+}
 
 function getVideosQueryKey(search: SearchParams) {
   return [
@@ -193,6 +211,16 @@ export default function VideosPage() {
     );
     setCachedSearchData(cacheKey, rows);
   }, [rows, currentSearch]);
+
+  useEffect(() => {
+    if (!rows?.length) return;
+    rows.forEach((row) => {
+      queryClient.setQueryData(
+        ["video", row.id],
+        rowToDetailResponse(row)
+      );
+    });
+  }, [rows, queryClient]);
 
   useEffect(() => {
     if (!(videosQuery.error instanceof Error)) return;

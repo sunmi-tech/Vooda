@@ -280,6 +280,7 @@ export async function getMostPopularVideos(
         no: index + 1,
         thumbnailUrl: getBestThumbnail(item.id, item.snippet.thumbnails),
         title: item.snippet.title,
+        channelId: channelId,
         channelName: item.snippet.channelTitle,
         views: parseInt(item.statistics.viewCount || "0", 10),
         subscribers: channelMap.get(channelId) || 0,
@@ -382,6 +383,7 @@ export async function searchYouTubeVideos(
           video.snippet.thumbnails
         ),
         title: video.snippet.title,
+        channelId: channelId,
         channelName: video.snippet.channelTitle,
         views: parseInt(video.statistics.viewCount || "0", 10),
         subscribers: channelMap.get(channelId) || 0,
