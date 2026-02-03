@@ -81,7 +81,7 @@ function ThumbnailWithModal({ row }: { row: VideoRow }) {
 
   return (
     <>
-      <div className="flex items-start gap-3">
+      <div className="flex items-center gap-3">
         <button
           onClick={(e) => {
             e.stopPropagation();
@@ -95,7 +95,9 @@ function ThumbnailWithModal({ row }: { row: VideoRow }) {
             alt={row.title}
             fill
             className="object-cover"
-            sizes="80px"
+            sizes="160px"
+            quality={95}
+            priority={false}
           />
           <div className="absolute bottom-1 right-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-white">
             {formatDuration(row.durationSec)}
