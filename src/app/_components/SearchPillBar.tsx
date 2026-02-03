@@ -237,33 +237,33 @@ function SearchPillBar<Filters extends Record<string, unknown>>({
                 <div className="relative flex h-full items-stretch">
                   {filterFields && filterFields.length > 0
                     ? filterFields.map((field, index) => {
-                        const fieldOptions = filterOptions?.[field.key];
-                        return (
-                          <React.Fragment key={String(field.key)}>
-                            <div
-                              ref={(n) => {
-                                fieldRefs.current[field.key] = n;
-                              }}
-                              className="flex min-w-0 flex-1"
-                            >
-                              <FilterField
-                                title={field.title}
-                                value={getFilterLabel(
-                                  filters[field.key],
-                                  fieldOptions || []
-                                )}
-                                active={openField === field.key}
-                                onClick={() =>
-                                  setOpenField((k) =>
-                                    k === field.key ? null : field.key
-                                  )
-                                }
-                              />
-                            </div>
-                            {index < filterFields.length - 1 && <Divider />}
-                          </React.Fragment>
-                        );
-                      })
+                      const fieldOptions = filterOptions?.[field.key];
+                      return (
+                        <React.Fragment key={String(field.key)}>
+                          <div
+                            ref={(n) => {
+                              fieldRefs.current[field.key] = n;
+                            }}
+                            className="flex min-w-0 flex-1"
+                          >
+                            <FilterField
+                              title={field.title}
+                              value={getFilterLabel(
+                                filters[field.key],
+                                fieldOptions || []
+                              )}
+                              active={openField === field.key}
+                              onClick={() =>
+                                setOpenField((k) =>
+                                  k === field.key ? null : field.key
+                                )
+                              }
+                            />
+                          </div>
+                          {index < filterFields.length - 1 && <Divider />}
+                        </React.Fragment>
+                      );
+                    })
                     : null}
 
                   <div className="flex items-center pr-2">

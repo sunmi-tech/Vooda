@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ExternalLink, Youtube } from "lucide-react";
 import type { ChannelDetailResponse } from "@/app/api/youtube/channels/[id]/route";
-import { formatKoreanCount } from "@/utils/format";
+import { formatKoreanCount, formatNumber } from "@/utils/format";
 
 async function fetchChannel(id: string): Promise<ChannelDetailResponse> {
   const res = await fetch(`/api/youtube/channels/${encodeURIComponent(id)}`);
@@ -142,10 +142,10 @@ export default function ChannelPage() {
                   <div className="rounded-2xl border border-slate-200 bg-white px-3 py-2 text-center">
                     <div className="text-base font-extrabold text-slate-900">
                       {channel.ViewsperSubscriber > 0
-                        ? formatKoreanCount(channel.ViewsperSubscriber)
+                        ? `${formatNumber(Number((channel.ViewsperSubscriber * 100).toFixed(1)))}%`
                         : "—"}
                     </div>
-                    <div className="text-[11px] font-medium text-slate-500">조회/구독</div>
+                    <div className="text-[11px] font-medium text-slate-500">조회/구독 (%)</div>
                   </div>
                 </div>
               </div>

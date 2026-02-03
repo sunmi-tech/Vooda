@@ -3,12 +3,15 @@
 import * as React from "react";
 import { useMemo, useState } from "react";
 import { ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
+import { InfoTooltip } from "./ui/InfoTooltip";
 
 export type SortDir = "asc" | "desc";
 
 export type TableColumn<TRow extends Record<string, unknown>> = {
   key: keyof TRow | string;
   label: string;
+  /** 헤더 라벨 옆 ? 아이콘 호버 시 표시할 툴팁 문구 */
+  labelTooltip?: string;
   sortable?: boolean;
   className?: string;
   align?: "left" | "right" | "center";
@@ -121,8 +124,8 @@ function DataTable<TRow extends Record<string, unknown>>({
                     col.align === "right"
                       ? "text-right"
                       : col.align === "center"
-                      ? "text-center"
-                      : "text-left";
+                        ? "text-center"
+                        : "text-left";
                   const sortable = col.sortable !== false;
 
                   return (
@@ -136,7 +139,15 @@ function DataTable<TRow extends Record<string, unknown>>({
                       ].join(" ")}
                     >
                       {!sortable ? (
-                        <span>{col.label}</span>
+                        <span className="inline-flex items-center gap-1">
+                          {col.label}
+                          {col.labelTooltip && (
+                            <InfoTooltip
+                              content={col.labelTooltip}
+                              contentClassName="max-w-[260px]"
+                            />
+                          )}
+                        </span>
                       ) : (
                         <button
                           type="button"
@@ -148,7 +159,15 @@ function DataTable<TRow extends Record<string, unknown>>({
                           ].join(" ")}
                           title="정렬"
                         >
-                          <span>{col.label}</span>
+                          <span className="inline-flex items-center gap-1">
+                            {col.label}
+                            {col.labelTooltip && (
+                              <InfoTooltip
+                                content={col.labelTooltip}
+                                contentClassName="max-w-[260px]"
+                              />
+                            )}
+                          </span>
                           {active ? (
                             sortDir === "asc" ? (
                               <ArrowUp className="h-3.5 w-3.5 text-slate-400" />
@@ -186,8 +205,8 @@ function DataTable<TRow extends Record<string, unknown>>({
                             col.align === "right"
                               ? "text-right"
                               : col.align === "center"
-                              ? "text-center"
-                              : "text-left",
+                                ? "text-center"
+                                : "text-left",
                           ].join(" ")}
                         >
                           {col.render(row, index)}
@@ -204,8 +223,8 @@ function DataTable<TRow extends Record<string, unknown>>({
                           col.align === "right"
                             ? "text-right"
                             : col.align === "center"
-                            ? "text-center"
-                            : "text-left",
+                              ? "text-center"
+                              : "text-left",
                         ].join(" ")}
                       >
                         {value != null ? String(value) : "-"}

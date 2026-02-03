@@ -16,6 +16,8 @@ import {
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 
+const CHANNELS_CACHE_DURATION_MS = 24 * 60 * 60 * 1000;
+
 type SearchParams = {
   q: string;
   apiKey: string;
@@ -46,23 +48,7 @@ function getChannelsQueryKey(search: SearchParams) {
   ] as const;
 }
 
-export default function ChannelsPage() {
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const { checkAuth } = useRequireAuth({
-    redirectPath: "/channels",
-    requireConsent: true,
-  });
-
-  const [currentSearch, setCurrentSearch] = useState<SearchParams | null>({
-    q: "고양이",
-    apiKey: "",
-    filters: DEFAULT_FILTERS,
-    useDefaultKey: true,
-  });
-  const [error, setError] = useState<string | null>(null);
-  const observerTarget = useRef<HTMLDivElement>(null);
-
+function useChannelsSearchCache() {
   const getCacheKey = useCallback(
     (q: string, filters: Filters, useDefaultKey: boolean) =>
       `channels_${q}_${JSON.stringify(filters)}_${useDefaultKey}`,
@@ -76,8 +62,8 @@ export default function ChannelsPage() {
         const cached = localStorage.getItem(cacheKey);
         if (!cached) return null;
         const { data, timestamp } = JSON.parse(cached);
-        const CACHE_DURATION = 24 * 60 * 60 * 1000;
-        if (Date.now() - timestamp < CACHE_DURATION) return { data, timestamp };
+        if (Date.now() - timestamp < CHANNELS_CACHE_DURATION_MS)
+          return { data, timestamp };
         localStorage.removeItem(cacheKey);
         return null;
       } catch {
@@ -101,6 +87,28 @@ export default function ChannelsPage() {
     },
     []
   );
+
+  return { getCacheKey, getCachedData, setCachedData };
+}
+
+export default function ChannelsPage() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { checkAuth } = useRequireAuth({
+    redirectPath: "/channels",
+    requireConsent: true,
+  });
+  const { getCacheKey, getCachedData, setCachedData } =
+    useChannelsSearchCache();
+
+  const [currentSearch, setCurrentSearch] = useState<SearchParams | null>({
+    q: "고양이",
+    apiKey: "",
+    filters: DEFAULT_FILTERS,
+    useDefaultKey: true,
+  });
+  const [error, setError] = useState<string | null>(null);
+  const observerTarget = useRef<HTMLDivElement>(null);
 
   const channelsQuery = useInfiniteQuery({
     queryKey: currentSearch ? getChannelsQueryKey(currentSearch) : ["channels", "search", "disabled"],

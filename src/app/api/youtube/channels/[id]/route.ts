@@ -52,8 +52,10 @@ export async function GET(
     );
     const totalViews = parseInt(channel.statistics.viewCount || "0", 10);
     const totalVideos = parseInt(channel.statistics.videoCount || "0", 10);
+    // 채널 전체 평균 조회수 ÷ 구독자 수 (비율, 0~1)
+    const avgViewsAll = totalVideos > 0 ? totalViews / totalVideos : 0;
     const viewsPerSubscriber =
-      subscribers > 0 ? Math.round(totalViews / subscribers) : 0;
+      subscribers > 0 ? avgViewsAll / subscribers : 0;
     const channelCreationDate = channel.snippet.publishedAt.split("T")[0];
 
     const data: ChannelDetailResponse = {

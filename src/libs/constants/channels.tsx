@@ -129,18 +129,6 @@ export const CHANNEL_TABLE_COLUMNS: TableColumn<ChannelRow>[] = [
     ),
   },
   {
-    key: "ChannelCreationDate",
-    label: "채널 생성일",
-    className: "w-[140px]",
-    align: "center",
-    sortable: true,
-    render: (row) => (
-      <div className="text-center text-sm text-slate-700">
-        {formatDate(row.ChannelCreationDate)}
-      </div>
-    ),
-  },
-  {
     key: "Subscribers",
     label: "구독자",
     className: "w-[130px]",
@@ -178,13 +166,29 @@ export const CHANNEL_TABLE_COLUMNS: TableColumn<ChannelRow>[] = [
   },
   {
     key: "ViewsperSubscriber",
-    label: "구독자당 조회수",
+    label: "구독자 대비 조회수 (%)",
+    labelTooltip:
+      "값이 높을수록 구독자 수에 비해 영상이 잘 퍼지고 있는 채널입니다.",
     className: "w-[140px]",
     align: "right",
     sortable: true,
     render: (row) => (
       <div className="text-right text-sm text-slate-700">
-        {formatNumber(row.ViewsperSubscriber)}
+        {row.ViewsperSubscriber > 0
+          ? `${formatNumber(Number((row.ViewsperSubscriber * 100).toFixed(1)))}%`
+          : "—"}
+      </div>
+    ),
+  },
+  {
+    key: "ChannelCreationDate",
+    label: "채널 생성일",
+    className: "w-[140px]",
+    align: "center",
+    sortable: true,
+    render: (row) => (
+      <div className="text-center text-sm text-slate-700">
+        {formatDate(row.ChannelCreationDate)}
       </div>
     ),
   },
