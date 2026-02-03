@@ -227,7 +227,7 @@ export async function getMostPopularVideos(
     const res = await fetch(
       `https://www.googleapis.com/youtube/v3/videos?` +
       new URLSearchParams({
-        part: "snippet,statistics,contentDetails",
+        part: "snippet,statistics,contentDetails,status",
         chart: "mostPopular",
         regionCode: "KR",
         maxResults: String(maxResults),
