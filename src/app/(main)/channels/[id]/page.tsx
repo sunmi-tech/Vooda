@@ -6,12 +6,30 @@ import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ExternalLink, Youtube } from "lucide-react";
 import type { ChannelDetailResponse } from "@/app/api/youtube/channels/[id]/route";
-import { formatKoreanCount, formatNumber } from "@/utils/format";
+import type { ChannelVideosResponse, Video } from "@/libs/api/youtube";
+import {
+  formatDate,
+  formatDuration,
+  formatKoreanCount,
+  formatNumber,
+} from "@/utils/format";
 
 async function fetchChannel(id: string): Promise<ChannelDetailResponse> {
   const res = await fetch(`/api/youtube/channels/${encodeURIComponent(id)}`);
   const data = await res.json();
   if (!res.ok) throw new Error(data.error ?? "채널 정보를 불러오지 못했습니다.");
+  return data;
+}
+
+async function fetchChannelVideos(
+  id: string
+): Promise<ChannelVideosResponse> {
+  const res = await fetch(
+    `/api/youtube/channels/${encodeURIComponent(id)}/videos`
+  );
+  const data = await res.json();
+  if (!res.ok)
+    throw new Error(data.error ?? "채널 영상 정보를 불러오지 못했습니다.");
   return data;
 }
 
@@ -23,16 +41,18 @@ export default function ChannelPage() {
     queryKey: ["channel", channelId],
     queryFn: () => fetchChannel(channelId),
     enabled: !!channelId,
-  
-    // 1시간 동안 fresh 처리 (이 시간 내엔 재요청 거의 안 함)
     staleTime: 60 * 60 * 1000,
-  
-    // 캐시를 1시간 유지 (페이지 이동/언마운트 후에도 1시간은 메모리에 남김)
     gcTime: 60 * 60 * 1000,
-  
-    // 캐시가 있으면 불필요한 재요청 방지
     refetchOnMount: false,
     refetchOnWindowFocus: false,
+  });
+
+  const { data: videosData } = useQuery({
+    queryKey: ["channel", channelId, "videos"],
+    queryFn: () => fetchChannelVideos(channelId),
+    enabled: !!channelId && !!channel,
+    staleTime: 10 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
   });
 
   if (isLoading) {
@@ -136,7 +156,11 @@ export default function ChannelPage() {
 
                 <div className="flex items-center gap-2">
                   <div className="rounded-2xl border border-slate-200 bg-white px-3 py-2 text-center">
-                    <div className="text-base font-extrabold text-slate-900">—</div>
+                    <div className="text-base font-extrabold text-slate-900">
+                      {videosData?.recentUploadDate
+                        ? formatDate(videosData.recentUploadDate)
+                        : "—"}
+                    </div>
                     <div className="text-[11px] font-medium text-slate-500">최근 업로드</div>
                   </div>
                   <div className="rounded-2xl border border-slate-200 bg-white px-3 py-2 text-center">
@@ -159,16 +183,22 @@ export default function ChannelPage() {
                 <StatCard label="누적 조회수" value={formatKoreanCount(channel.TotalViews)} />
                 <StatCard label="총 영상 수" value={formatKoreanCount(channel.TotalVideos)} />
                 <StatCard label="채널 개설일" value={channel.ChannelCreationDate} />
-                <StatCard label="최근 30일 업로드" value="—" />
-                <StatCard label="평균 조회수 (최근 10개)" value="—" />
-              </div>
-
-              <div className="mt-5 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
-                <span className="font-semibold text-slate-700">Tip</span>
-                <span className="text-slate-500">·</span>
-                <span>평균 조회수는 최근 N개 영상 기준으로 계산하는 걸 추천</span>
-                <span className="text-slate-500">·</span>
-                <span>Shorts 비율/업로드 빈도 넣으면 발굴용으로 강해짐</span>
+                <StatCard
+                  label="최근 30일 업로드"
+                  value={
+                    videosData?.uploadsLast30Days != null
+                      ? formatNumber(videosData.uploadsLast30Days)
+                      : "—"
+                  }
+                />
+                <StatCard
+                  label="평균 조회수 (최근 10개)"
+                  value={
+                    videosData?.avgViewsRecent10 != null
+                      ? formatKoreanCount(videosData.avgViewsRecent10)
+                      : "—"
+                  }
+                />
               </div>
             </div>
           </div>
@@ -185,15 +215,16 @@ export default function ChannelPage() {
                 최신 업로드 순으로 표시됩니다.
               </p>
             </div>
-            <button className="text-sm font-semibold text-slate-700 hover:text-slate-900 transition">
-              더보기
-            </button>
           </div>
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 6 }, (_, i) => (
-              <VideoCard key={i} />
-            ))}
+            {videosData?.recentVideos?.length
+              ? videosData.recentVideos.map((video) => (
+                  <VideoCard key={video.id} video={video} />
+                ))
+              : Array.from({ length: 6 }, (_, i) => (
+                  <VideoCard key={`placeholder-${i}`} />
+                ))}
           </div>
         </section>
 
@@ -208,39 +239,35 @@ export default function ChannelPage() {
           </div>
 
           <ul className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-            {Array.from({ length: 10 }, (_, i) => (
-              <li
-                key={i}
-                className="group flex items-center gap-4 px-4 py-3 sm:px-5 sm:py-4 transition hover:bg-slate-50"
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-extrabold text-slate-600">
-                  {i + 1}
-                </span>
-
-                <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-xl bg-slate-200 sm:h-16 sm:w-32">
-                  <div className="absolute inset-0 bg-gradient-to-tr from-slate-300/40 to-transparent" />
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <div className="h-4 w-full max-w-[520px] rounded bg-slate-200" />
-                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
-                    <span>조회수 —</span>
-                    <span>좋아요 —</span>
-                    <span>게시일 —</span>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5">
-                      Shorts —
+            {videosData?.topVideos?.length
+              ? videosData.topVideos.map((video, i) => (
+                  <TopVideoRow
+                    key={video.id}
+                    rank={i + 1}
+                    video={video}
+                  />
+                ))
+              : Array.from({ length: 10 }, (_, i) => (
+                  <li
+                    key={`placeholder-${i}`}
+                    className="group flex items-center gap-4 px-4 py-3 sm:px-5 sm:py-4 transition hover:bg-slate-50"
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-extrabold text-slate-600">
+                      {i + 1}
                     </span>
-                  </div>
-                </div>
-
-                <button
-                  className="hidden rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 group-hover:inline-flex"
-                  title="영상 상세"
-                >
-                  상세
-                </button>
-              </li>
-            ))}
+                    <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-xl bg-slate-200 sm:h-16 sm:w-32">
+                      <div className="absolute inset-0 bg-gradient-to-tr from-slate-300/40 to-transparent" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="h-4 w-full max-w-[520px] rounded bg-slate-200" />
+                      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                        <span>조회수 —</span>
+                        <span>좋아요 —</span>
+                        <span>게시일 —</span>
+                      </div>
+                    </div>
+                  </li>
+                ))}
           </ul>
         </section>
       </div>
@@ -257,26 +284,114 @@ function StatCard({ label, value }: { label: string; value: string }) {
   );
 }
 
-function VideoCard() {
+function VideoCard({ video }: { video?: Video }) {
+  if (!video) {
+    return (
+      <div className="group overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:shadow-md">
+        <div className="relative aspect-video w-full bg-slate-200">
+          <div className="absolute inset-0 bg-gradient-to-tr from-slate-300/40 to-transparent" />
+          <div className="absolute bottom-2 right-2 rounded-md bg-black/70 px-2 py-1 text-[11px] font-semibold text-white">
+            0:00
+          </div>
+        </div>
+        <div className="p-4">
+          <div className="h-4 w-full rounded bg-slate-200" />
+          <div className="mt-2 h-4 w-3/4 rounded bg-slate-200" />
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+            <span className="rounded-full bg-slate-100 px-2 py-1">—</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
-    <div className="group overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:shadow-md">
+    <a
+      href={`https://www.youtube.com/watch?v=${video.id}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group block overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:shadow-md"
+    >
       <div className="relative aspect-video w-full bg-slate-200">
-        <div className="absolute inset-0 bg-gradient-to-tr from-slate-300/40 to-transparent" />
+        <Image
+          src={video.thumbnailUrl}
+          alt={video.title}
+          fill
+          className="object-cover"
+          sizes="(max-width: 640px) 100vw, 33vw"
+        />
         <div className="absolute bottom-2 right-2 rounded-md bg-black/70 px-2 py-1 text-[11px] font-semibold text-white">
-          12:34
+          {formatDuration(video.durationSec)}
         </div>
       </div>
-
       <div className="p-4">
-        <div className="h-4 w-full rounded bg-slate-200" />
-        <div className="mt-2 h-4 w-3/4 rounded bg-slate-200" />
-
+        <p className="line-clamp-2 text-sm font-medium text-slate-900">
+          {video.title}
+        </p>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-          <span className="rounded-full bg-slate-100 px-2 py-1">조회수 —</span>
-          <span className="rounded-full bg-slate-100 px-2 py-1">좋아요 —</span>
-          <span className="rounded-full bg-slate-100 px-2 py-1">—일 전</span>
+          <span className="rounded-full bg-slate-100 px-2 py-1">
+            조회수 {formatKoreanCount(video.views)}
+          </span>
+          <span className="rounded-full bg-slate-100 px-2 py-1">
+            좋아요 {formatKoreanCount(video.likes)}
+          </span>
+          <span className="rounded-full bg-slate-100 px-2 py-1">
+            {formatDate(video.publishedAt)}
+          </span>
+          {video.isShorts && (
+            <span className="rounded-full bg-slate-100 px-2 py-1">Shorts</span>
+          )}
         </div>
       </div>
-    </div>
+    </a>
+  );
+}
+
+function TopVideoRow({ rank, video }: { rank: number; video: Video }) {
+  return (
+    <li className="group flex items-center gap-4 px-4 py-3 sm:px-5 sm:py-4 transition hover:bg-slate-50">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-extrabold text-slate-600">
+        {rank}
+      </span>
+      <a
+        href={`https://www.youtube.com/watch?v=${video.id}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="relative flex h-16 w-28 shrink-0 overflow-hidden rounded-xl bg-slate-200 sm:h-16 sm:w-32"
+      >
+        <Image
+          src={video.thumbnailUrl}
+          alt={video.title}
+          fill
+          className="object-cover"
+          sizes="128px"
+        />
+      </a>
+      <div className="min-w-0 flex-1">
+        <a
+          href={`https://www.youtube.com/watch?v=${video.id}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="line-clamp-2 text-sm font-medium text-slate-900 hover:text-slate-700"
+        >
+          {video.title}
+        </a>
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+          <span>조회수 {formatKoreanCount(video.views)}</span>
+          <span>좋아요 {formatKoreanCount(video.likes)}</span>
+          <span>게시일 {formatDate(video.publishedAt)}</span>
+          {video.isShorts && (
+            <span className="rounded-full bg-slate-100 px-2 py-0.5">Shorts</span>
+          )}
+        </div>
+      </div>
+      <a
+        href={`https://www.youtube.com/watch?v=${video.id}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="hidden rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 group-hover:inline-flex"
+      >
+        상세
+      </a>
+    </li>
   );
 }

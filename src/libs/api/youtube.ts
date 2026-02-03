@@ -199,7 +199,7 @@ async function getVideoDetails(
   }
 
   const data: YouTubeVideoResponse = await response.json();
-  return data.items;
+  return data.items ?? [];
 }
 
 // YouTube API 응답을 VideoRow로 변환
@@ -519,4 +519,171 @@ export async function searchYouTubeChannels(
     console.error("YouTube API 오류:", error);
     throw error;
   }
+}
+
+// --- 채널 상세 페이지용: 최근 업로드 / 영상 통계 ---
+
+export type Video = {
+  id: string;
+  title: string;
+  thumbnailUrl: string;
+  publishedAt: string; // "YYYY-MM-DD"
+  views: number;
+  likes: number;
+  durationSec: number;
+  isShorts: boolean;
+};
+
+export type ChannelVideosResponse = {
+  recentUploadDate?: string; // "YYYY-MM-DD"
+  uploadsLast30Days?: number | null;
+  avgViewsRecent10?: number;
+  recentVideos: Video[];
+  topVideos: Video[];
+};
+
+type YouTubeChannelContentDetailsResponse = {
+  items: Array<{
+    id: string;
+    contentDetails: {
+      relatedPlaylists: { uploads: string };
+    };
+  }>;
+};
+
+type YouTubePlaylistItemsResponse = {
+  items: Array<{
+    snippet: {
+      publishedAt: string;
+      title: string;
+      thumbnails: { medium?: { url: string }; default: { url: string } };
+      resourceId?: { videoId: string };
+    };
+    contentDetails?: { videoId: string };
+  }>;
+  nextPageToken?: string;
+};
+
+/** 채널의 업로드 재생목록 ID 조회 (channels.list part=contentDetails) */
+async function getChannelUploadsPlaylistId(
+  channelId: string,
+  apiKey: string
+): Promise<string | null> {
+  const res = await fetch(
+    `https://www.googleapis.com/youtube/v3/channels?part=contentDetails&id=${encodeURIComponent(channelId)}&key=${apiKey}`
+  );
+  if (!res.ok) return null;
+  const data: YouTubeChannelContentDetailsResponse = await res.json();
+  const uploads = data.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
+  return uploads ?? null;
+}
+
+/** 재생목록의 영상 목록 (playlistItems.list, 최신순) */
+async function getPlaylistItems(
+  playlistId: string,
+  apiKey: string,
+  maxResults: number = 50,
+  pageToken?: string
+): Promise<{ items: YouTubePlaylistItemsResponse["items"]; nextPageToken?: string }> {
+  const params = new URLSearchParams({
+    part: "snippet,contentDetails",
+    playlistId,
+    key: apiKey,
+    maxResults: String(Math.min(50, maxResults)),
+  });
+  if (pageToken) params.set("pageToken", pageToken);
+  const res = await fetch(
+    `https://www.googleapis.com/youtube/v3/playlistItems?${params.toString()}`
+  );
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error?.message ?? "재생목록 조회 실패");
+  }
+  const data: YouTubePlaylistItemsResponse = await res.json();
+  return { items: data.items ?? [], nextPageToken: data.nextPageToken };
+}
+
+/** 채널 최근 영상 통계: 최근 업로드일, 30일 업로드 수, 최근 10개 평균 조회수, 최근 영상 목록, 인기 Top 10 */
+export async function getChannelVideosStats(
+  channelId: string,
+  apiKey: string
+): Promise<ChannelVideosResponse> {
+  const empty: ChannelVideosResponse = {
+    recentVideos: [],
+    topVideos: [],
+  };
+
+  const playlistId = await getChannelUploadsPlaylistId(channelId, apiKey);
+  if (!playlistId) return empty;
+
+  const { items: playlistItems } = await getPlaylistItems(
+    playlistId,
+    apiKey,
+    50
+  );
+  if (playlistItems.length === 0) return empty;
+
+  const videoIds = playlistItems
+    .map((i) => i.contentDetails?.videoId ?? i.snippet?.resourceId?.videoId)
+    .filter((id): id is string => !!id);
+  if (videoIds.length === 0) return empty;
+
+  const detailsList = await getVideoDetails(videoIds, apiKey);
+  const detailMap = new Map(detailsList.map((d) => [d.id, d]));
+
+  const now = Date.now();
+  const thirtyDaysAgo = now - 30 * 24 * 60 * 60 * 1000;
+
+  const videos: Video[] = playlistItems
+    .map((item) => {
+      const videoId =
+        item.contentDetails?.videoId ?? item.snippet?.resourceId?.videoId;
+      if (!videoId) return null;
+      const detail = detailMap.get(videoId);
+      const snippet = item.snippet;
+      if (!detail) return null;
+      const publishedAt = detail.snippet?.publishedAt?.split("T")[0] ?? "";
+      const durationSec = parseDuration(
+        detail.contentDetails?.duration ?? "PT0S"
+      );
+      return {
+        id: videoId,
+        title: detail.snippet?.title ?? "",
+        thumbnailUrl:
+          snippet.thumbnails?.medium?.url ??
+          `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`,
+        publishedAt,
+        views: parseInt(detail.statistics?.viewCount ?? "0", 10),
+        likes: parseInt(detail.statistics?.likeCount ?? "0", 10),
+        durationSec,
+        isShorts: durationSec > 0 && durationSec <= 60,
+      };
+    })
+    .filter((v): v is Video => v != null);
+
+  const recentUploadDate =
+    videos.length > 0 ? videos[0].publishedAt : undefined;
+  const uploadsLast30Days = videos.filter((v) => {
+    const t = new Date(v.publishedAt).getTime();
+    return t >= thirtyDaysAgo;
+  }).length;
+  const recent10 = videos.slice(0, 10);
+  const avgViewsRecent10 =
+    recent10.length > 0
+      ? Math.round(
+          recent10.reduce((sum, v) => sum + v.views, 0) / recent10.length
+        )
+      : undefined;
+
+  const sortedByViews = [...videos].sort((a, b) => b.views - a.views);
+  const topVideos = sortedByViews.slice(0, 10);
+  const recentVideos = videos.slice(0, 6);
+
+  return {
+    recentUploadDate,
+    uploadsLast30Days: uploadsLast30Days ?? null,
+    avgViewsRecent10,
+    recentVideos,
+    topVideos,
+  };
 }
