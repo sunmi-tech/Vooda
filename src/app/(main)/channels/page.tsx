@@ -15,6 +15,7 @@ import {
 } from "@/libs/constants/channels";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
+import { useToast } from "@/app/_components/ui/toast";
 
 const CHANNELS_CACHE_DURATION_MS = 24 * 60 * 60 * 1000;
 
@@ -100,6 +101,7 @@ export default function ChannelsPage() {
   });
   const { getCacheKey, getCachedData, setCachedData } =
     useChannelsSearchCache();
+  const { toast } = useToast();
 
   const [currentSearch, setCurrentSearch] = useState<SearchParams | null>({
     q: "고양이",
@@ -107,7 +109,6 @@ export default function ChannelsPage() {
     filters: DEFAULT_FILTERS,
     useDefaultKey: true,
   });
-  const [error, setError] = useState<string | null>(null);
   const observerTarget = useRef<HTMLDivElement>(null);
 
   const channelsQuery = useInfiniteQuery({
@@ -153,15 +154,18 @@ export default function ChannelsPage() {
   const nextPageToken = channelsQuery.data?.pages?.length
     ? channelsQuery.data.pages[channelsQuery.data.pages.length - 1].nextPageToken
     : undefined;
-  const hasNextPage =
+  /** 다음 페이지가 있을 수 있는지 (자체 API 키 검색일 때만) */
+  const hasMorePages =
     !!nextPageToken &&
     !!currentSearch &&
-    !currentSearch.useDefaultKey &&
-    !channelsQuery.isFetchingNextPage;
+    !currentSearch.useDefaultKey;
+  /** 스크롤로 다음 페이지 요청 가능 여부 (로딩 중이면 중복 요청 방지로 false) */
+  const canFetchNextPage =
+    hasMorePages && !channelsQuery.isFetchingNextPage;
 
   useInfiniteScroll(observerTarget, {
     onReach: () => channelsQuery.fetchNextPage(),
-    enabled: hasNextPage,
+    enabled: canFetchNextPage,
   });
 
   const handleSearch = useCallback(
@@ -177,19 +181,17 @@ export default function ChannelsPage() {
       useDefaultKey?: boolean;
     }) => {
       if (!q.trim()) {
-        setError("검색어를 입력해주세요.");
+        toast({ message: "검색어를 입력해주세요.", variant: "error" });
         return;
       }
       if (!useDefaultKey && !apiKey?.trim()) {
-        setError("검색어와 API 키를 입력해주세요.");
+        toast({ message: "검색어와 API 키를 입력해주세요.", variant: "error" });
         return;
       }
       if (!useDefaultKey) {
         const isAuthorized = await checkAuth();
         if (!isAuthorized) return;
       }
-
-      setError(null);
       const apiKeyVal = apiKey ?? "";
       const cacheKey = getCacheKey(q, filters, useDefaultKey);
 
@@ -212,7 +214,7 @@ export default function ChannelsPage() {
 
       setCurrentSearch({ q, apiKey: apiKeyVal, filters, useDefaultKey });
     },
-    [checkAuth, getCacheKey, getCachedData, queryClient]
+    [checkAuth, getCacheKey, getCachedData, queryClient, toast]
   );
 
   useEffect(() => {
@@ -235,8 +237,16 @@ export default function ChannelsPage() {
     });
   }, [rows, queryClient]);
 
-  const displayError =
-    error ?? (channelsQuery.error instanceof Error ? channelsQuery.error.message : null);
+  useEffect(() => {
+    if (!(channelsQuery.error instanceof Error)) return;
+    const msg = channelsQuery.error.message;
+    const displayMessage =
+      msg.includes("API key not valid") || msg.includes("keyInvalid")
+        ? "API 키가 올바르지 않습니다.\n유효한 YouTube API 키를 입력해주세요."
+        : msg;
+    toast({ message: displayMessage, variant: "error" });
+  }, [channelsQuery.error, toast]);
+
   const loading = channelsQuery.isPending && !channelsQuery.isFetchingNextPage;
 
   return (
@@ -264,11 +274,6 @@ export default function ChannelsPage() {
             채널 모으기
           </button>
         </div>
-        {displayError && (
-          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            {displayError}
-          </div>
-        )}
         {loading ? (
           <div className="flex items-center justify-center py-16">
             <div className="text-sm text-slate-600">검색 중</div>
@@ -286,7 +291,7 @@ export default function ChannelsPage() {
                 description: "다른 키워드로 시도해보세요.",
               }}
             />
-            {hasNextPage && (
+            {hasMorePages && (
               <div
                 ref={observerTarget}
                 className="flex min-h-[100px] items-center justify-center py-8"

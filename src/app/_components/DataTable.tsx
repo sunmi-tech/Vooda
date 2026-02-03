@@ -100,9 +100,9 @@ function DataTable<TRow extends Record<string, unknown>>({
   };
 
   const getRowKey = (row: TRow, index: number): string => {
-    // id가 있으면 id 사용, 없으면 index 사용
+    // id가 있어도 같은 id가 여러 번 올 수 있으므로 index를 붙여 유일 키 보장
     if ("id" in row && typeof row.id === "string") {
-      return row.id;
+      return `${row.id}-${index}`;
     }
     if ("no" in row && typeof row.no === "number") {
       return `${row.no}-${index}`;
