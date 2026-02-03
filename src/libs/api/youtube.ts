@@ -12,7 +12,11 @@ type YouTubeSearchResponse = {
       channelId?: string;
       publishedAt: string;
       thumbnails: {
-        medium: { url: string };
+        default?: { url: string };
+        medium?: { url: string };
+        high?: { url: string };
+        standard?: { url: string };
+        maxres?: { url: string };
       };
     };
   }>;
@@ -36,6 +40,13 @@ type YouTubeVideoResponse = {
       channelTitle: string;
       channelId?: string;
       categoryId?: string;
+      thumbnails?: {
+        default?: { url: string };
+        medium?: { url: string };
+        high?: { url: string };
+        standard?: { url: string };
+        maxres?: { url: string };
+      };
     };
   }>;
 };
@@ -245,6 +256,16 @@ export async function getMostPopularVideos(
     // 채널 정보 가져오기 (구독자 수)
     const channelMap = await getChannelSubscribers(channelIds, apiKey);
 
+    // 최고 해상도 썸네일 URL 가져오기 (우선순위: maxres > standard > high > medium > default)
+    const getBestThumbnail = (videoId: string, thumbnails?: YouTubeVideoResponse["items"][0]["snippet"]["thumbnails"]): string => {
+      if (thumbnails?.maxres?.url) return thumbnails.maxres.url;
+      if (thumbnails?.standard?.url) return thumbnails.standard.url;
+      if (thumbnails?.high?.url) return thumbnails.high.url;
+      if (thumbnails?.medium?.url) return thumbnails.medium.url;
+      if (thumbnails?.default?.url) return thumbnails.default.url;
+      return `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`;
+    };
+
     // VideoRow로 변환
     const rows: VideoRow[] = items.map((item, index) => {
       const publishedAt = item.snippet.publishedAt.split("T")[0];
@@ -254,7 +275,7 @@ export async function getMostPopularVideos(
       return {
         id: item.id,
         no: index + 1,
-        thumbnailUrl: `https://i.ytimg.com/vi/${item.id}/mqdefault.jpg`,
+        thumbnailUrl: getBestThumbnail(item.id, item.snippet.thumbnails),
         title: item.snippet.title,
         channelName: item.snippet.channelTitle,
         views: parseInt(item.statistics.viewCount || "0", 10),
@@ -315,6 +336,32 @@ export async function searchYouTubeVideos(
     // 5. 채널 정보 가져오기 (구독자 수) - 배치 처리
     const channelMap = await getChannelSubscribers(channelIds, apiKey);
 
+    // 최고 해상도 썸네일 URL 가져오기 (우선순위: maxres > standard > high > medium > default)
+    const getBestThumbnail = (
+      videoId: string,
+      searchThumbnails?: YouTubeSearchResponse["items"][0]["snippet"]["thumbnails"],
+      videoThumbnails?: YouTubeVideoResponse["items"][0]["snippet"]["thumbnails"]
+    ): string => {
+      // 검색 결과의 썸네일 우선 사용 (더 많은 옵션 제공)
+      const search = searchThumbnails;
+      if (search?.maxres?.url) return search.maxres.url;
+      if (search?.standard?.url) return search.standard.url;
+      if (search?.high?.url) return search.high.url;
+      if (search?.medium?.url) return search.medium.url;
+      if (search?.default?.url) return search.default.url;
+      
+      // 비디오 상세 정보의 썸네일 사용
+      const video = videoThumbnails;
+      if (video?.maxres?.url) return video.maxres.url;
+      if (video?.standard?.url) return video.standard.url;
+      if (video?.high?.url) return video.high.url;
+      if (video?.medium?.url) return video.medium.url;
+      if (video?.default?.url) return video.default.url;
+      
+      // 기본값: maxresdefault 시도 (없으면 자동으로 낮은 해상도로 fallback)
+      return `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`;
+    };
+
     // 6. VideoRow로 변환
     const rows: VideoRow[] = videoDetails.map((video, index) => {
       const searchItem = searchMap.get(video.id);
@@ -325,9 +372,11 @@ export async function searchYouTubeVideos(
       return {
         id: video.id,
         no: index + 1,
-        thumbnailUrl:
-          searchItem?.snippet.thumbnails.medium.url ||
-          `https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`,
+        thumbnailUrl: getBestThumbnail(
+          video.id,
+          searchItem?.snippet.thumbnails,
+          video.snippet.thumbnails
+        ),
         title: video.snippet.title,
         channelName: video.snippet.channelTitle,
         views: parseInt(video.statistics.viewCount || "0", 10),

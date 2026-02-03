@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import {
   Filters,
   UploadDate,
@@ -9,6 +12,7 @@ import { TableColumn } from "@/app/_components/DataTable";
 import { VideoRow } from "@/types/videosType";
 import Image from "next/image";
 import { formatNumber, formatDate, formatDuration } from "@/utils/format";
+import ImageModal from "@/app/_components/ui/ImageModal";
 
 export const DEFAULT_FILTERS: Filters = {
   uploadDate: null,
@@ -71,6 +75,48 @@ export const FILTER_FIELDS: Array<{
   { key: "subs", title: "구독자 수" },
 ] as const;
 
+// 썸네일 클릭 핸들러를 포함한 컴포넌트
+function ThumbnailWithModal({ row }: { row: VideoRow }) {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  return (
+    <>
+      <div className="flex items-start gap-3">
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            setIsModalOpen(true);
+          }}
+          className="relative h-20 w-40 overflow-hidden rounded-lg ring-1 ring-black/5 transition-transform hover:scale-105 cursor-pointer"
+          aria-label={`${row.title} 썸네일 확대`}
+        >
+          <Image
+            src={row.thumbnailUrl}
+            alt={row.title}
+            fill
+            className="object-cover"
+            sizes="80px"
+          />
+          <div className="absolute bottom-1 right-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+            {formatDuration(row.durationSec)}
+          </div>
+        </button>
+        <div className="min-w-0">
+          <div className="line-clamp-2 text-sm font-semibold text-slate-900">
+            {row.title}
+          </div>
+        </div>
+      </div>
+      <ImageModal
+        open={isModalOpen}
+        imageUrl={row.thumbnailUrl}
+        alt={row.title}
+        onClose={() => setIsModalOpen(false)}
+      />
+    </>
+  );
+}
+
 // Videos 테이블 컬럼 정의
 export const VIDEO_TABLE_COLUMNS: TableColumn<VideoRow>[] = [
   {
@@ -91,27 +137,7 @@ export const VIDEO_TABLE_COLUMNS: TableColumn<VideoRow>[] = [
     className: "min-w-[420px]",
     align: "left",
     sortable: false,
-    render: (row) => (
-      <div className="flex items-start gap-3">
-        <div className="relative h-12 w-20 overflow-hidden rounded-lg ring-1 ring-black/5">
-          <Image
-            src={row.thumbnailUrl}
-            alt={row.title}
-            fill
-            className="object-cover"
-            sizes="80px"
-          />
-          <div className="absolute bottom-1 right-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-            {formatDuration(row.durationSec)}
-          </div>
-        </div>
-        <div className="min-w-0">
-          <div className="line-clamp-2 text-sm font-semibold text-slate-900">
-            {row.title}
-          </div>
-        </div>
-      </div>
-    ),
+    render: (row) => <ThumbnailWithModal row={row} />,
   },
   {
     key: "channelName",
@@ -150,30 +176,6 @@ export const VIDEO_TABLE_COLUMNS: TableColumn<VideoRow>[] = [
     ),
   },
   {
-    key: "publishedAt",
-    label: "게시일",
-    className: "w-[140px]",
-    align: "center",
-    sortable: true,
-    render: (row) => (
-      <div className="text-center text-sm text-slate-700">
-        {formatDate(row.publishedAt)}
-      </div>
-    ),
-  },
-  {
-    key: "durationSec",
-    label: "영상 길이",
-    className: "w-[130px]",
-    align: "center",
-    sortable: true,
-    render: (row) => (
-      <div className="text-center text-sm text-slate-700">
-        {formatDuration(row.durationSec)}
-      </div>
-    ),
-  },
-  {
     key: "likes",
     label: "좋아요",
     className: "w-[120px]",
@@ -194,6 +196,30 @@ export const VIDEO_TABLE_COLUMNS: TableColumn<VideoRow>[] = [
     render: (row) => (
       <div className="text-right text-sm text-slate-700">
         {formatNumber(row.comments)}
+      </div>
+    ),
+  },
+  {
+    key: "durationSec",
+    label: "영상 길이",
+    className: "w-[130px]",
+    align: "center",
+    sortable: true,
+    render: (row) => (
+      <div className="text-center text-sm text-slate-700">
+        {formatDuration(row.durationSec)}
+      </div>
+    ),
+  },
+  {
+    key: "publishedAt",
+    label: "게시일",
+    className: "w-[140px]",
+    align: "center",
+    sortable: true,
+    render: (row) => (
+      <div className="text-center text-sm text-slate-700">
+        {formatDate(row.publishedAt)}
       </div>
     ),
   },
