@@ -11,6 +11,8 @@ export type ChannelDetailResponse = {
   TotalViews: number;
   TotalVideos: number;
   ViewsperSubscriber: number;
+  /** 채널 국가 (channels.list snippet.country, e.g. "KR") */
+  country?: string;
 };
 
 export async function GET(
@@ -71,6 +73,7 @@ export async function GET(
       TotalViews: totalViews,
       TotalVideos: totalVideos,
       ViewsperSubscriber: viewsPerSubscriber,
+      country: channel.snippet.country,
     };
 
     return NextResponse.json(data);

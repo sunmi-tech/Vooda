@@ -146,10 +146,13 @@ export default function ChannelPage() {
                       채널 ID: {channel.id}
                     </span>
                     <span className="rounded-full bg-slate-100 px-2 py-1">
-                      카테고리 —
+                      카테고리{" "}
+                      {videosData?.topCategoryTitle ??
+                        videosData?.topCategoryId ??
+                        "—"}
                     </span>
                     <span className="rounded-full bg-slate-100 px-2 py-1">
-                      국가 —
+                      국가: {channel.country ?? "—"}
                     </span>
                   </div>
                 </div>
@@ -346,11 +349,27 @@ function VideoCard({ video }: { video?: Video }) {
   );
 }
 
+const RANK_MEDALS: Record<number, string> = {
+  1: "🥇",
+  2: "🥈",
+  3: "🥉",
+};
+
 function TopVideoRow({ rank, video }: { rank: number; video: Video }) {
+  const rankDisplay = RANK_MEDALS[rank] ?? rank;
+  const isMedal = rank <= 3;
+
   return (
     <li className="group flex items-center gap-4 px-4 py-3 sm:px-5 sm:py-4 transition hover:bg-slate-50">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-extrabold text-slate-600">
-        {rank}
+      <span
+        className={
+          isMedal
+            ? "flex h-12 w-12 shrink-0 items-center justify-center text-4xl"
+            : "flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-extrabold text-slate-600"
+        }
+        aria-label={`${rank}위`}
+      >
+        {rankDisplay}
       </span>
       <a
         href={`https://www.youtube.com/watch?v=${video.id}`}

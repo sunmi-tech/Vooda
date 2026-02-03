@@ -34,6 +34,7 @@ type YouTubeVideoResponse = {
       title: string;
       publishedAt: string;
       channelTitle: string;
+      categoryId?: string;
     };
   }>;
 };
@@ -340,6 +341,7 @@ type YouTubeChannelResponse = {
       title: string;
       description?: string;
       publishedAt: string;
+      country?: string; // ISO 3166-1 alpha-2 (e.g. "KR")
       thumbnails: {
         default: { url: string };
         medium: { url: string };
@@ -538,6 +540,10 @@ export type ChannelVideosResponse = {
   recentUploadDate?: string; // "YYYY-MM-DD"
   uploadsLast30Days?: number | null;
   avgViewsRecent10?: number;
+  /** 최근 영상에서 가장 많이 나온 categoryId (채널 카테고리 대용) */
+  topCategoryId?: string;
+  /** topCategoryId에 해당하는 카테고리 이름 (videoCategories.list) */
+  topCategoryTitle?: string;
   recentVideos: Video[];
   topVideos: Video[];
 };
@@ -576,6 +582,23 @@ async function getChannelUploadsPlaylistId(
   const data: YouTubeChannelContentDetailsResponse = await res.json();
   const uploads = data.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
   return uploads ?? null;
+}
+
+/** videoCategories.list → categoryId로 카테고리 제목 조회 */
+async function getVideoCategoryTitle(
+  categoryId: string,
+  apiKey: string
+): Promise<string | null> {
+  if (!categoryId) return null;
+  const res = await fetch(
+    `https://www.googleapis.com/youtube/v3/videoCategories?part=snippet&id=${encodeURIComponent(categoryId)}&key=${apiKey}`
+  );
+  if (!res.ok) return null;
+  const data = (await res.json()) as {
+    items?: Array<{ snippet?: { title?: string } }>;
+  };
+  const title = data.items?.[0]?.snippet?.title;
+  return title ?? null;
 }
 
 /** 재생목록의 영상 목록 (playlistItems.list, 최신순) */
@@ -679,10 +702,33 @@ export async function getChannelVideosStats(
   const topVideos = sortedByViews.slice(0, 10);
   const recentVideos = videos.slice(0, 6);
 
+  // 최근 영상들의 categoryId 중 가장 많이 나온 것을 채널 카테고리로 사용
+  const categoryIdCounts = new Map<string, number>();
+  for (const d of detailsList) {
+    const cid = d.snippet?.categoryId;
+    if (cid) {
+      categoryIdCounts.set(cid, (categoryIdCounts.get(cid) ?? 0) + 1);
+    }
+  }
+  let topCategoryId: string | undefined;
+  let maxCount = 0;
+  for (const [cid, count] of categoryIdCounts) {
+    if (count > maxCount) {
+      maxCount = count;
+      topCategoryId = cid;
+    }
+  }
+  const topCategoryTitle =
+    topCategoryId != null
+      ? await getVideoCategoryTitle(topCategoryId, apiKey)
+      : null;
+
   return {
     recentUploadDate,
     uploadsLast30Days: uploadsLast30Days ?? null,
     avgViewsRecent10,
+    topCategoryId,
+    topCategoryTitle: topCategoryTitle ?? undefined,
     recentVideos,
     topVideos,
   };
