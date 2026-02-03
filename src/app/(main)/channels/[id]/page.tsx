@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ExternalLink, Youtube } from "lucide-react";
 import type { ChannelDetailResponse } from "@/app/api/youtube/channels/[id]/route";
 
@@ -13,46 +13,25 @@ function formatNumber(n: number): string {
   return n.toLocaleString("ko-KR");
 }
 
+async function fetchChannel(id: string): Promise<ChannelDetailResponse> {
+  const res = await fetch(`/api/youtube/channels/${encodeURIComponent(id)}`);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? "채널 정보를 불러오지 못했습니다.");
+  return data;
+}
+
 export default function ChannelPage() {
   const params = useParams();
   const channelId = params.id as string;
-  const [channel, setChannel] = useState<ChannelDetailResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!channelId) return;
+  const { data: channel, isLoading, error } = useQuery({
+    queryKey: ["channel", channelId],
+    queryFn: () => fetchChannel(channelId),
+    enabled: !!channelId,
+    staleTime: 10 * 60 * 1000,
+  });
 
-    let cancelled = false;
-    const timeoutId = setTimeout(() => {
-      if (!cancelled) {
-        setLoading(true);
-        setError(null);
-      }
-    }, 0);
-
-    fetch(`/api/youtube/channels/${encodeURIComponent(channelId)}`)
-      .then((res) => {
-        if (!res.ok) return res.json().then((d) => Promise.reject(new Error(d.error)));
-        return res.json();
-      })
-      .then((data: ChannelDetailResponse) => {
-        if (!cancelled) setChannel(data);
-      })
-      .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "채널 정보를 불러오지 못했습니다.");
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timeoutId);
-    };
-  }, [channelId]);
-
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="mx-auto w-full max-w-[980px] px-4 py-8">
         <div className="flex items-center justify-center py-24">
@@ -73,7 +52,7 @@ export default function ChannelPage() {
           채널 검색으로
         </Link>
         <div className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error ?? "채널을 찾을 수 없습니다."}
+          {error instanceof Error ? error.message : "채널을 찾을 수 없습니다."}
         </div>
       </div>
     );

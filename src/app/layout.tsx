@@ -6,6 +6,7 @@ import "./globals.css";
 import Script from "next/script";
 import Providers from "./provider";
 
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://vooda.co.kr"),
   title: "Vooda | 트렌드 콘텐츠 탐색과 멀티링크 관리 서비스",
