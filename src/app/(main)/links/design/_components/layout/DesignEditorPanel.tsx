@@ -62,18 +62,7 @@ export default function DesignEditorPanel({
   };
   return (
     <div className="absolute left-0 top-0 w-full md:w-1/2 h-full overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-      {/* 모바일 미리보기 버튼 */}
-      {onOpenPreview && (
-        <button
-          onClick={onOpenPreview}
-          className="fixed top-4 right-4 z-40 md:hidden flex items-center gap-2 px-4 py-2 bg-white rounded-lg shadow-lg border border-slate-200 hover:bg-slate-50 transition-colors"
-          aria-label="미리보기"
-        >
-          <Smartphone className="h-4 w-4 text-slate-700" />
-          <span className="text-sm font-medium text-slate-700">미리보기</span>
-        </button>
-      )}
-      <div className="relative flex flex-col items-center justify-start px-4 md:px-20 pt-24 gap-4 pb-32">
+      <div className="relative flex flex-col items-center justify-start px-2 md:px-20 pt-4 md:pt-24 gap-2 md:gap-4 pb-8 md:pb-32">
         {/* 도메인 공유 */}
         <Domain linkId={linkId} onLinkIdChange={onLinkIdChange} />
 
@@ -100,6 +89,18 @@ export default function DesignEditorPanel({
 
         {/* 플로팅 액션 버튼 - 블록 추가 */}
         <AddBlockButton onClick={onAddBlock} />
+
+        {/* 모바일 미리보기 버튼 */}
+        {onOpenPreview && (
+          <button
+            onClick={onOpenPreview}
+            className="md:hidden w-full flex items-center justify-center gap-2 px-4 py-3 bg-white rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors"
+            aria-label="미리보기"
+          >
+            <Smartphone className="h-4 w-4 text-slate-700" />
+            <span className="text-sm font-medium text-slate-700">미리보기</span>
+          </button>
+        )}
       </div>
     </div>
   );
