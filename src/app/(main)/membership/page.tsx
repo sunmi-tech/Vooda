@@ -201,20 +201,20 @@ export default function Pricing3PlansWhite() {
           return;
         }
 
-        if (payment?.paymentId) {
-          const completeRes = await fetch("/api/payment/complete", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ paymentId: payment.paymentId }),
-          });
-          if (completeRes.ok) {
-            alert("결제가 완료되었습니다.");
-            router.refresh();
-          } else {
-            const err = await completeRes.json().catch(() => ({}));
-            alert(err.error ?? "결제 확정 처리에 실패했습니다. 고객센터로 문의해 주세요.");
-          }
-        }
+        // if (payment?.paymentId) {
+        //   const completeRes = await fetch("/api/payment/complete", {
+        //     method: "POST",
+        //     headers: { "Content-Type": "application/json" },
+        //     body: JSON.stringify({ paymentId: payment.paymentId }),
+        //   });
+        //   if (completeRes.ok) {
+        //     alert("결제가 완료되었습니다.");
+        //     router.refresh();
+        //   } else {
+        //     const err = await completeRes.json().catch(() => ({}));
+        //     alert(err.error ?? "결제 확정 처리에 실패했습니다. 고객센터로 문의해 주세요.");
+        //   }
+        // }
       } catch (e) {
         if (e instanceof Error) alert(e.message);
       } finally {
