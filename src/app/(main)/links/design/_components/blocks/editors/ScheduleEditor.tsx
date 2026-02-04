@@ -87,7 +87,7 @@ export default function ScheduleEditor({ config, onChange }: ScheduleEditorProps
               </div>
 
               {/* 오픈일시 & 종료일시 */}
-              <div className="flex gap-2">
+              <div className="flex flex-col md:flex-row gap-2">
                 {/* 오픈일시 */}
                 <div className="flex-1">
                   <label className="block text-xs text-slate-600 mb-1">오픈일시</label>
