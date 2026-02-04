@@ -7,7 +7,9 @@ type DesignLayoutProps = {
 export default function DesignLayout({ children }: DesignLayoutProps) {
   return (
     <div className="relative w-full min-h-screen bg-white">
-      <VerticalDivider />
+      <div className="hidden md:block">
+        <VerticalDivider />
+      </div>
       {children}
     </div>
   );
