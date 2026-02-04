@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Smartphone } from "lucide-react";
 import Domain from "../blocks/domain/Domain";
 import Profile from "../blocks/profile/Profile";
 import BlockItem from "../blocks/BlockItem";
@@ -18,6 +19,7 @@ type DesignEditorPanelProps = {
   onReorderBlocks: (fromIndex: number, toIndex: number) => void;
   onAddBlock: () => void;
   onLinkIdChange: (linkId: string) => void;
+  onOpenPreview?: () => void;
 };
 
 export default function DesignEditorPanel({
@@ -31,6 +33,7 @@ export default function DesignEditorPanel({
   onReorderBlocks,
   onAddBlock,
   onLinkIdChange,
+  onOpenPreview,
 }: DesignEditorPanelProps) {
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
@@ -58,8 +61,19 @@ export default function DesignEditorPanel({
     setDragOverIndex(null);
   };
   return (
-    <div className="absolute left-0 top-0 w-1/2 h-full overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-      <div className="relative flex flex-col items-center justify-start px-20 pt-24 gap-4 pb-32">
+    <div className="absolute left-0 top-0 w-full md:w-1/2 h-full overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+      {/* 모바일 미리보기 버튼 */}
+      {onOpenPreview && (
+        <button
+          onClick={onOpenPreview}
+          className="fixed top-4 right-4 z-40 md:hidden flex items-center gap-2 px-4 py-2 bg-white rounded-lg shadow-lg border border-slate-200 hover:bg-slate-50 transition-colors"
+          aria-label="미리보기"
+        >
+          <Smartphone className="h-4 w-4 text-slate-700" />
+          <span className="text-sm font-medium text-slate-700">미리보기</span>
+        </button>
+      )}
+      <div className="relative flex flex-col items-center justify-start px-4 md:px-20 pt-24 gap-4 pb-32">
         {/* 도메인 공유 */}
         <Domain linkId={linkId} onLinkIdChange={onLinkIdChange} />
 

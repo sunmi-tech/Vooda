@@ -11,6 +11,7 @@ export function useLinkDesign(initialLinkId: string) {
   const [linkId, setLinkId] = useState(initialLinkId);
   const [pageId, setPageId] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [selectedBlocks, setSelectedBlocks] = useState<BlockType[]>([]);
   const [blockConfigs, setBlockConfigs] = useState<Record<number, BlockConfig>>({});
   const [profile, setProfile] = useState<ProfileValue>({
@@ -192,6 +193,8 @@ export function useLinkDesign(initialLinkId: string) {
 
   const openBlockModal = () => setIsModalOpen(true);
   const closeBlockModal = () => setIsModalOpen(false);
+  const openPreviewModal = () => setIsPreviewModalOpen(true);
+  const closePreviewModal = () => setIsPreviewModalOpen(false);
 
   const handleSave = async () => {
     try {
@@ -279,7 +282,7 @@ export function useLinkDesign(initialLinkId: string) {
 
         if (config.schedule) {
           const { showDate, showHour, showMin, hideDate, hideHour, hideMin } = config.schedule;
-          
+
           // publish_start_at 계산 (showDate, showHour, showMin 조합) - KST 오프셋 포함
           if (showDate && showHour && showMin) {
             publishStartAt = `${showDate}T${showHour}:${showMin}:00+09:00`;
@@ -416,6 +419,7 @@ export function useLinkDesign(initialLinkId: string) {
     selectedBlocks,
     blockConfigs,
     isModalOpen,
+    isPreviewModalOpen,
     isLoading,
     handleDeleteBlock,
     handleResetAll,
@@ -426,5 +430,7 @@ export function useLinkDesign(initialLinkId: string) {
     handleDelete,
     openBlockModal,
     closeBlockModal,
+    openPreviewModal,
+    closePreviewModal,
   };
 }

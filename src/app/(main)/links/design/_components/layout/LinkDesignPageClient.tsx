@@ -24,6 +24,7 @@ export default function LinkDesignPageClient() {
         onReorderBlocks={linkDesign.handleReorderBlocks}
         onAddBlock={linkDesign.openBlockModal}
         onLinkIdChange={linkDesign.setLinkId}
+        onOpenPreview={linkDesign.openPreviewModal}
       />
 
       <DesignPreviewPanel
@@ -33,6 +34,8 @@ export default function LinkDesignPageClient() {
         onReset={linkDesign.handleResetAll}
         onSave={linkDesign.handleSave}
         onDelete={linkDesign.handleDelete}
+        isModalOpen={linkDesign.isPreviewModalOpen}
+        onCloseModal={linkDesign.closePreviewModal}
       />
 
       <BlockSelectModal

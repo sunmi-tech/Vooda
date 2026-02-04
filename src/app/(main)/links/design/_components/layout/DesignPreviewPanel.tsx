@@ -1,3 +1,4 @@
+import { X } from "lucide-react";
 import MobilePreview from "../blocks/MobilePreview";
 import ResetButton from "../ui/ResetButton";
 import SaveButton from "../ui/SaveButton";
@@ -13,6 +14,8 @@ type DesignPreviewPanelProps = {
   onReset: () => void;
   onSave: () => void;
   onDelete: () => void;
+  isModalOpen?: boolean;
+  onCloseModal?: () => void;
 };
 
 export default function DesignPreviewPanel({
@@ -22,16 +25,17 @@ export default function DesignPreviewPanel({
   onReset,
   onSave,
   onDelete,
+  isModalOpen = false,
+  onCloseModal,
 }: DesignPreviewPanelProps) {
-  return (
-    <div className="absolute right-0 top-0 w-1/2 min-h-full bg-slate-50">
+  const content = (
+    <>
       {/* 저장 버튼 */}
       <SaveButton onClick={onSave} />
       {/* 전체 초기화 버튼 */}
       <ResetButton onClick={onReset} />
       {/* 링크 삭제 버튼 */}
       <DeleteButton onClick={onDelete} />
-
 
       {/* 모바일 프리뷰 */}
       <div className="flex items-center justify-center w-full h-full">
@@ -41,6 +45,44 @@ export default function DesignPreviewPanel({
           blockConfigs={blockConfigs}
         />
       </div>
+    </>
+  );
+
+  // 모바일 모달 모드
+  if (isModalOpen && onCloseModal) {
+    return (
+      <div className="fixed inset-0 z-50 md:hidden">
+        {/* Backdrop */}
+        <div
+          className="absolute inset-0 bg-black/50"
+          onClick={onCloseModal}
+        />
+        {/* Modal */}
+        <div className="absolute inset-0 bg-slate-50 overflow-y-auto">
+          {/* 헤더 */}
+          <div className="sticky top-0 z-10 flex items-center justify-between px-4 py-3 bg-white border-b border-slate-200">
+            <h2 className="text-lg font-semibold text-slate-900">미리보기</h2>
+            <button
+              onClick={onCloseModal}
+              className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 transition-colors"
+              aria-label="닫기"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+          {/* 콘텐츠 */}
+          <div className="relative min-h-full">
+            {content}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 데스크톱 일반 모드
+  return (
+    <div className="hidden md:block absolute right-0 top-0 w-1/2 min-h-full bg-slate-50">
+      {content}
     </div>
   );
 }
