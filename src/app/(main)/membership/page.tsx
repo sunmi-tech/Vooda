@@ -173,14 +173,19 @@ export default function Pricing3PlansWhite() {
         }
         const payload = await res.json();
 
-        const payment = await PortOne.requestPayment({
+        const payment = await PortOne.requestIssueBillingKey({
           storeId: payload.storeId,
           channelKey: payload.channelKey,
-          paymentId: payload.paymentId,
-          orderName: payload.orderName,
-          totalAmount: payload.totalAmount,
-          currency: payload.currency,
-          payMethod: "CARD",
+          // paymentId: payload.paymentId,
+          // orderName: payload.orderName,
+          // totalAmount: payload.totalAmount,
+          // currency: payload.currency,
+          billingKeyMethod: "CARD",
+          customer: {
+            fullName: "테스트",
+            phoneNumber: "010-0000-1234",
+            email: "test@portone.io",
+          },
           customData: payload.customData
             ? (typeof payload.customData === "string"
                 ? JSON.parse(payload.customData)
