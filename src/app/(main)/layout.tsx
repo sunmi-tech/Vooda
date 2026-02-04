@@ -51,9 +51,9 @@ export default function MainLayout({ children }: { children: ReactNode }) {
         <StripeBanner />
       </div>
       <NavBar bannerVisible={bannerVisible} />
-      {/* fixed 배너 + 네비(~80px) 높이만큼 여백 / 모바일 배너 48px, sm 이상 72px */}
+      {/* fixed 배너 + 네비 높이만큼 여백 / 모바일 배너 48px, sm 이상 72px */}
       <div
-        className={`shrink-0 transition-[height] duration-300 ${bannerVisible ? "h-32 sm:h-[152px]" : "h-20"
+        className={`shrink-0 transition-[height] duration-300 ${bannerVisible ? "h-[120px] sm:h-[132px]" : "h-[72px]"
           }`}
         aria-hidden
       />
