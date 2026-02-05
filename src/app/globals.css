@@ -69,3 +69,24 @@ body {
 .toast-in {
   animation: toast-in 0.25s ease-out forwards;
 }
+
+button {
+  cursor: pointer;
+}
+
+@keyframes arrow-move {
+  0%   { transform: translateX(0); }
+  40%  { transform: translateX(0); }
+  55%  { transform: translateX(4px); }
+  65%  { transform: translateX(2px); } /* 살짝 오버슈트 */
+  75%  { transform: translateX(4px); }
+  90%  { transform: translateX(0); }
+  100% { transform: translateX(0); }
+}
+
+.arrow-move {
+  animation: arrow-move 1.6s ease-in-out infinite;
+  will-change: transform;
+  transform: translateZ(0); /* 일부 환경에서 미세 끊김 완화 */
+}
+

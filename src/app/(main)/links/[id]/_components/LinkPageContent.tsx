@@ -1,5 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import Image from "next/image";
+import { ArrowRight } from "lucide-react";
 import { BlockType, BlockConfig } from "../../design/types/block";
 import { ProfileValue } from "../../design/types/profile";
 import {
@@ -30,6 +33,8 @@ export default function LinkPageContent({
   profile,
   blockConfigs = {},
 }: LinkPageContentProps) {
+  const router = useRouter();
+
   // 블록 Preview 렌더링
   const renderBlockPreview = (blockId: BlockType, config?: BlockConfig, blockDbId?: string) => {
     switch (blockId) {
@@ -74,7 +79,7 @@ export default function LinkPageContent({
       {/* 콘텐츠 영역 */}
       <div className="bg-white">
         {blocks.length === 0 ? (
-          <div className="flex items-center justify-center min-h-[400px] text-slate-400 text-sm">
+          <div className="flex items-center justify-center min-h-[600px] text-slate-400 text-sm">
             콘텐츠가 없습니다
           </div>
         ) : (
@@ -86,6 +91,18 @@ export default function LinkPageContent({
             ))}
           </div>
         )}
+      </div>
+
+      {/* 하단 CTA 버튼 */}
+      <div className="px-4 py-3">
+        <button
+          onClick={() => router.push("/links/design")}
+          className="mx-auto flex items-center justify-center gap-2 px-4 py-3 bg-white text-black rounded-full text-xs font-medium border border-slate-200"
+        >
+          <Image src="/logo.png" alt="logo" width={32} height={32} />
+          <span>내 프로필 페이지 만들러 가기</span>
+          <ArrowRight className="h-3.5 w-3.5 arrow-move" />
+        </button>
       </div>
     </div>
   );
