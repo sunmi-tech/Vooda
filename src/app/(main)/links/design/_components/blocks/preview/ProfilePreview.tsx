@@ -33,11 +33,11 @@ export default function ProfilePreview({ profile }: ProfilePreviewProps) {
   };
 
   return (
-    <div className="bg-white border-b border-slate-100">
-      <div className="px-4 py-6">
+    <div className="bg-white">
+      <div className="px-4 pt-8 pb-4">
         <div className="flex items-start gap-3">
           {profile.imageUrl ? (
-            <div className="relative w-16 h-16 overflow-hidden rounded-md border border-slate-200 bg-slate-100 shrink-0">
+            <div className="relative w-16 h-16 overflow-hidden rounded-full bg-slate-50 shrink-0">
               <Image
                 src={profile.imageUrl}
                 alt="profile"
@@ -62,7 +62,14 @@ export default function ProfilePreview({ profile }: ProfilePreviewProps) {
           {/* 공유하기 버튼 */}
           <button
             onClick={handleCopyUrl}
-            className="h-9 w-9 rounded-full bg-black/15 hover:bg-black/30 transition-colors flex items-center justify-center shrink-0 mt-1"
+            className="
+              h-9 w-9 rounded-full
+              bg-neutral-200/90
+              hover:bg-neutral-300/90
+              transition-colors
+              flex items-center justify-center
+              shrink-0 mt-1
+            "
             title="링크 복사"
           >
             <Share2 className="h-4 w-4 text-white" />
