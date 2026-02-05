@@ -12,7 +12,7 @@ interface UsePaymentReturn {
 
 export function usePayment(): UsePaymentReturn {
   const router = useRouter();
-  const toast = useToast();
+  const { toast } = useToast();
   const [payingPlanKey, setPayingPlanKey] = useState<string | null>(null);
 
   const handleSubscribe = useCallback(
@@ -55,8 +55,8 @@ export function usePayment(): UsePaymentReturn {
           },
           customData: payload.customData
             ? (typeof payload.customData === "string"
-                ? JSON.parse(payload.customData)
-                : payload.customData)
+              ? JSON.parse(payload.customData)
+              : payload.customData)
             : undefined,
         });
 
