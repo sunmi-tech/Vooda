@@ -59,17 +59,15 @@ export default function Profile({ value, onSave }: ProfileProps) {
         </div>
 
         <ChevronDown
-          className={`h-4 w-4 transition-all group-hover:text-primary group-active:text-primary ${
-            open ? "rotate-180 text-primary" : "text-slate-500"
-          }`}
+          className={`h-4 w-4 transition-all group-hover:text-primary group-active:text-primary ${open ? "rotate-180 text-primary" : "text-slate-500"
+            }`}
         />
       </button>
 
       {/* 아래로 펼쳐지는 “프로필 설정 UI” (모달 아님) */}
       <div
-        className={`grid transition-[grid-template-rows] duration-200 ${
-          open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
-        }`}
+        className={`grid transition-[grid-template-rows] duration-200 ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+          }`}
       >
         <div className="overflow-hidden">
           <div className="px-5 pb-5 pt-5">
@@ -167,7 +165,7 @@ export default function Profile({ value, onSave }: ProfileProps) {
       {/* SNS 추가 모달 */}
       {isSNSModalOpen && (
         <SNSModal
-          existingPlatforms={Object.keys(draft.snsUrls || {}) as SNSPlatform[]}
+          existingSnsUrls={draft.snsUrls}
           onClose={() => setIsSNSModalOpen(false)}
           onAdd={(platform, url) => {
             const updatedSnsUrls = {

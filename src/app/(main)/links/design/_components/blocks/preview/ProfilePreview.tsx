@@ -99,7 +99,7 @@ export default function ProfilePreview({ profile }: ProfilePreviewProps) {
                 <button
                   key={platformKey}
                   onClick={handleClick}
-                  className="h-8 w-8 hover:opacity-70 transition-opacity flex items-center justify-center shrink-0"
+                  className="h-7 w-7 hover:opacity-70 transition-opacity flex items-center justify-center shrink-0"
                 >
                   {platform.isPhone ? (
                     <Phone className="h-5 w-5 text-black" />
@@ -108,7 +108,7 @@ export default function ProfilePreview({ profile }: ProfilePreviewProps) {
                   ) : platform.isHomepage ? (
                     <Globe className="h-5 w-5 text-black" />
                   ) : platform.icon ? (
-                    <div className="relative h-5 w-5">
+                    <div className="relative h-6 w-6">
                       <Image
                         src={platform.icon}
                         alt={platform.label}

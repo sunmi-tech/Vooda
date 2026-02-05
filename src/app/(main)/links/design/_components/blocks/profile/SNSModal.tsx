@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { X } from "lucide-react";
 import { SNSPlatform } from "@/app/(main)/links/design/types/profile";
 import { SNS_PLATFORMS } from "@/app/(main)/links/design/libs/constants/profile";
@@ -8,13 +8,13 @@ import SNSIcon from "./SNSIcon";
 import { normalizeUrl } from "@/utils/normalizeUrl";
 
 type SNSModalProps = {
-  existingPlatforms: SNSPlatform[];
+  existingSnsUrls?: Partial<Record<SNSPlatform, string>>;
   onClose: () => void;
   onAdd: (platform: SNSPlatform, url: string) => void;
 };
 
 export default function SNSModal({
-  existingPlatforms,
+  existingSnsUrls,
   onClose,
   onAdd,
 }: SNSModalProps) {
@@ -23,9 +23,14 @@ export default function SNSModal({
   );
   const [url, setUrl] = useState("");
 
-  const availablePlatforms = SNS_PLATFORMS.filter(
-    (p) => !existingPlatforms.includes(p.key)
-  );
+  // 플랫폼 선택 시 기존 URL 로드
+  useEffect(() => {
+    if (selectedPlatform && existingSnsUrls?.[selectedPlatform]) {
+      setUrl(existingSnsUrls[selectedPlatform]);
+    } else {
+      setUrl("");
+    }
+  }, [selectedPlatform, existingSnsUrls]);
 
   const getInputLabel = (platform: SNSPlatform): string => {
     if (platform === "phone") return "전화번호";
@@ -83,14 +88,14 @@ export default function SNSModal({
               SNS 선택
             </label>
             <div className="grid grid-cols-3 gap-3">
-              {availablePlatforms.map((platform) => (
+              {SNS_PLATFORMS.map((platform) => (
                 <button
                   key={platform.key}
                   type="button"
                   onClick={() => setSelectedPlatform(platform.key)}
                   className={`flex flex-col items-center gap-2 rounded-lg border-2 p-3 transition-colors ${selectedPlatform === platform.key
-                      ? "border-primary bg-primary/5"
-                      : "border-slate-200 bg-white hover:border-slate-300"
+                    ? "border-primary bg-primary/5"
+                    : "border-slate-200 bg-white hover:border-slate-300"
                     }`}
                 >
                   <SNSIcon platform={platform} size="md" />
@@ -100,11 +105,6 @@ export default function SNSModal({
                 </button>
               ))}
             </div>
-            {availablePlatforms.length === 0 && (
-              <p className="text-sm text-slate-500 text-center py-4">
-                추가할 수 있는 SNS가 없습니다.
-              </p>
-            )}
           </div>
 
           {/* URL/전화번호/이메일 입력 */}
