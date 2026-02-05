@@ -176,7 +176,7 @@ export default function LinkPage() {
     }
 
     return (
-        <div className="min-h-screen bg-white flex items-center justify-center py-2">
+        <div className="min-h-screen flex items-center justify-center bg-slate-50">
             <LinkPageContent
                 blocks={blocks}
                 blockIds={blockIds}

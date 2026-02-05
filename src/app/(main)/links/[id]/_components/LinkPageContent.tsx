@@ -67,7 +67,7 @@ export default function LinkPageContent({
   };
 
   return (
-    <div className="w-full max-w-[375px] mx-auto bg-white min-h-screen">
+    <div className="w-full max-w-[575px] mx-auto bg-white min-h-screen">
       {/* 프로필 영역 */}
       {profile && <ProfilePreview profile={profile} />}
 
