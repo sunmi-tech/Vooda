@@ -35,7 +35,7 @@ export default function ProfilePreview({ profile }: ProfilePreviewProps) {
   return (
     <div className="bg-white">
       <div className="px-4 pt-8 pb-4">
-        <div className="flex items-start gap-3">
+        <div className={`flex gap-3 ${profile.bio ? 'items-start' : 'items-center'}`}>
           {profile.imageUrl ? (
             <div className="relative w-16 h-16 overflow-hidden rounded-full bg-slate-50 shrink-0">
               <Image
@@ -51,13 +51,15 @@ export default function ProfilePreview({ profile }: ProfilePreviewProps) {
               <User className="h-6 w-6 text-slate-600" />
             </div>
           )}
-          <div className="min-w-0 flex-1 mt-1">
+          <div className="min-w-0 flex-1 flex flex-col">
             <p className="text-base font-semibold text-slate-900">
               {profile.name}
             </p>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              {profile.bio}
-            </p>
+            {profile.bio && (
+              <p className="text-sm text-slate-600 leading-relaxed mt-1">
+                {profile.bio}
+              </p>
+            )}
           </div>
           {/* 공유하기 버튼 */}
           <button
@@ -68,7 +70,7 @@ export default function ProfilePreview({ profile }: ProfilePreviewProps) {
               hover:bg-neutral-300/90
               transition-colors
               flex items-center justify-center
-              shrink-0 mt-1
+              shrink-0
             "
             title="링크 복사"
           >
