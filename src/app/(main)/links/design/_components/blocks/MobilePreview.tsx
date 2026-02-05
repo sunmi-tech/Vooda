@@ -67,7 +67,7 @@ export default function MobilePreview({
   return (
     <div className="flex items-center justify-center w-full h-full p-8">
       {/* 휴대폰 프레임 */}
-      <div className="relative w-[375px] h-[812px] bg-slate-900 rounded-[3rem] p-2 shadow-2xl">
+      <div className="relative w-[375px] h-[760px] bg-slate-900 rounded-[3rem] p-2 shadow-2xl">
         {/* 노치 */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[150px] h-[30px] bg-slate-900 rounded-b-3xl z-10" />
 

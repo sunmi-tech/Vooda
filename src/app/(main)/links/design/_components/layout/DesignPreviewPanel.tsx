@@ -29,7 +29,7 @@ export default function DesignPreviewPanel({
   onCloseModal,
 }: DesignPreviewPanelProps) {
   const content = (
-    <>
+    <div className="relative w-full h-full overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
       {/* 저장 버튼 */}
       <SaveButton onClick={onSave} />
       {/* 전체 초기화 버튼 */}
@@ -38,14 +38,14 @@ export default function DesignPreviewPanel({
       <DeleteButton onClick={onDelete} />
 
       {/* 모바일 프리뷰 */}
-      <div className="flex items-center justify-center w-full h-full">
+      <div className="flex items-center justify-center w-full min-h-[calc(100%-200px)] py-4">
         <MobilePreview
           blocks={blocks}
           profile={profile}
           blockConfigs={blockConfigs}
         />
       </div>
-    </>
+    </div>
   );
 
   // 모바일 모달 모드
@@ -115,7 +115,7 @@ export default function DesignPreviewPanel({
 
   // 데스크톱 일반 모드
   return (
-    <div className="hidden md:block absolute right-0 top-0 w-1/2 min-h-full bg-slate-50">
+    <div className="hidden md:block absolute right-0 top-0 w-1/2 h-full bg-slate-50">
       {content}
     </div>
   );
