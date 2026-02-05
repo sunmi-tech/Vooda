@@ -58,7 +58,7 @@ export default function SNSModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center">
       {/* backdrop */}
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
 
@@ -88,11 +88,10 @@ export default function SNSModal({
                   key={platform.key}
                   type="button"
                   onClick={() => setSelectedPlatform(platform.key)}
-                  className={`flex flex-col items-center gap-2 rounded-lg border-2 p-3 transition-colors ${
-                    selectedPlatform === platform.key
+                  className={`flex flex-col items-center gap-2 rounded-lg border-2 p-3 transition-colors ${selectedPlatform === platform.key
                       ? "border-primary bg-primary/5"
                       : "border-slate-200 bg-white hover:border-slate-300"
-                  }`}
+                    }`}
                 >
                   <SNSIcon platform={platform} size="md" />
                   <span className="text-xs font-medium text-slate-700">

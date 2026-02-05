@@ -79,7 +79,7 @@ export default function LinkPageContent({
       {/* 콘텐츠 영역 */}
       <div className="bg-white">
         {blocks.length === 0 ? (
-          <div className="flex items-center justify-center min-h-[550px] text-slate-400 text-sm">
+          <div className="flex items-center justify-center text-slate-400 text-sm">
             콘텐츠가 없습니다
           </div>
         ) : (
