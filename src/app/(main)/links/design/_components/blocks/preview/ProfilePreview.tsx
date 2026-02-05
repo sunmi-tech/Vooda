@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { User, Phone, Mail, Globe } from "lucide-react";
+import { User, Phone, Mail, Globe, Share2 } from "lucide-react";
 import { ProfileValue } from "@/app/(main)/links/design/types/profile";
 import { SNS_PLATFORMS } from "@/app/(main)/links/design/libs/constants/profile";
 
@@ -8,9 +8,33 @@ type ProfilePreviewProps = {
 };
 
 export default function ProfilePreview({ profile }: ProfilePreviewProps) {
+  const handleCopyUrl = async () => {
+    try {
+      const currentUrl = window.location.href;
+      await navigator.clipboard.writeText(currentUrl);
+      alert("링크가 복사되었습니다!");
+    } catch {
+      // 클립보드 API 실패 시 fallback
+      const currentUrl = window.location.href;
+      const textArea = document.createElement("textarea");
+      textArea.value = currentUrl;
+      textArea.style.position = "fixed";
+      textArea.style.opacity = "0";
+      document.body.appendChild(textArea);
+      textArea.select();
+      try {
+        document.execCommand("copy");
+        alert("링크가 복사되었습니다!");
+      } catch {
+        alert("링크 복사에 실패했습니다.");
+      }
+      document.body.removeChild(textArea);
+    }
+  };
+
   return (
     <div className="bg-white border-b border-slate-100">
-      <div className="px-2 py-4">
+      <div className="px-4 py-6">
         <div className="flex items-start gap-3">
           {profile.imageUrl ? (
             <div className="relative w-16 h-16 overflow-hidden rounded-md border border-slate-200 bg-slate-100 shrink-0">
@@ -35,6 +59,14 @@ export default function ProfilePreview({ profile }: ProfilePreviewProps) {
               {profile.bio || "소개글을 입력하세요"}
             </p>
           </div>
+          {/* 공유하기 버튼 */}
+          <button
+            onClick={handleCopyUrl}
+            className="h-9 w-9 rounded-full bg-black/15 hover:bg-black/30 transition-colors flex items-center justify-center shrink-0 mt-1"
+            title="링크 복사"
+          >
+            <Share2 className="h-4 w-4 text-white" />
+          </button>
         </div>
         {/* SNS 아이콘들 */}
         {profile.snsUrls && Object.keys(profile.snsUrls).length > 0 && (
