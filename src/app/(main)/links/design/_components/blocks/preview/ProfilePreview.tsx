@@ -53,10 +53,10 @@ export default function ProfilePreview({ profile }: ProfilePreviewProps) {
           )}
           <div className="min-w-0 flex-1 mt-1">
             <p className="text-base font-semibold text-slate-900">
-              {profile.name || "페이지명"}
+              {profile.name}
             </p>
             <p className="text-sm text-slate-600 leading-relaxed">
-              {profile.bio || "소개글을 입력하세요"}
+              {profile.bio}
             </p>
           </div>
           {/* 공유하기 버튼 */}
