@@ -13,9 +13,16 @@ export default function Profile({ value, onSave }: ProfileProps) {
   const [open, setOpen] = useState(false);
   const [isSNSModalOpen, setIsSNSModalOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
 
   // 편집용 draft
   const [draft, setDraft] = useState<ProfileValue>(value);
+
+  // SNS 순서를 배열로 관리
+  const snsEntries = draft.snsUrls
+    ? Object.entries(draft.snsUrls).filter(([_, url]) => url) as [SNSPlatform, string][]
+    : [];
 
   // value가 바뀌면 draft도 동기화(로그인 유저 변경 등)
   useEffect(() => {
@@ -39,6 +46,37 @@ export default function Profile({ value, onSave }: ProfileProps) {
       };
       reader.readAsDataURL(file);
     }
+  };
+
+  const handleDragStart = (index: number) => {
+    setDraggedIndex(index);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedIndex(null);
+    setDragOverIndex(null);
+  };
+
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    if (draggedIndex !== null && draggedIndex !== index) {
+      setDragOverIndex(index);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent, toIndex: number) => {
+    e.preventDefault();
+    if (draggedIndex !== null && draggedIndex !== toIndex) {
+      const newEntries = [...snsEntries];
+      const [removed] = newEntries.splice(draggedIndex, 1);
+      newEntries.splice(toIndex, 0, removed);
+
+      const reorderedSnsUrls = Object.fromEntries(newEntries) as Partial<Record<SNSPlatform, string>>;
+      setDraft((p) => ({ ...p, snsUrls: reorderedSnsUrls }));
+      onSave?.({ ...draft, snsUrls: reorderedSnsUrls });
+    }
+    setDraggedIndex(null);
+    setDragOverIndex(null);
   };
 
   return (
@@ -118,35 +156,39 @@ export default function Profile({ value, onSave }: ProfileProps) {
               <Field label="SNS 링크">
                 <div className="flex flex-wrap gap-4">
                   {/* 등록된 SNS 아이콘들 */}
-                  {draft.snsUrls &&
-                    Object.entries(draft.snsUrls).map(([platformKey, url]) => {
-                      const platform = SNS_PLATFORMS.find(
-                        (p) => p.key === platformKey
-                      );
-                      if (!platform || !url) return null;
-                      return (
-                        <div
-                          key={platformKey}
-                          className="relative group"
-                        >
-                          <div className="relative h-12 w-12 rounded-full border-2 border-slate-200 bg-white overflow-hidden hover:border-slate-300 transition-colors flex items-center justify-center">
-                            <SNSIcon platform={platform} size="lg" />
-                          </div>
-                          <button
-                            onClick={() => {
-                              const updatedSnsUrls = { ...draft.snsUrls };
-                              delete updatedSnsUrls[platformKey as SNSPlatform];
-                              setDraft((p) => ({ ...p, snsUrls: updatedSnsUrls }));
-                              onSave?.({ ...draft, snsUrls: updatedSnsUrls });
-                            }}
-                            className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-red-500 text-white opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
-                            aria-label={`${platform.label} 삭제`}
-                          >
-                            <X className="h-3 w-3" />
-                          </button>
+                  {snsEntries.map(([platformKey, url], index) => {
+                    const platform = SNS_PLATFORMS.find(
+                      (p) => p.key === platformKey
+                    );
+                    if (!platform) return null;
+                    return (
+                      <div
+                        key={platformKey}
+                        draggable
+                        onDragStart={() => handleDragStart(index)}
+                        onDragEnd={handleDragEnd}
+                        onDragOver={(e) => handleDragOver(e, index)}
+                        onDrop={(e) => handleDrop(e, index)}
+                        className={`relative group cursor-move ${draggedIndex === index ? 'opacity-50' : ''} ${dragOverIndex === index ? 'ring-2 ring-primary' : ''}`}
+                      >
+                        <div className="relative h-12 w-12 rounded-full border-2 border-slate-200 bg-white overflow-hidden hover:border-slate-300 transition-colors flex items-center justify-center">
+                          <SNSIcon platform={platform} size="lg" />
                         </div>
-                      );
-                    })}
+                        <button
+                          onClick={() => {
+                            const updatedSnsUrls = { ...draft.snsUrls };
+                            delete updatedSnsUrls[platformKey];
+                            setDraft((p) => ({ ...p, snsUrls: updatedSnsUrls }));
+                            onSave?.({ ...draft, snsUrls: updatedSnsUrls });
+                          }}
+                          className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-red-500 text-white opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center z-10"
+                          aria-label={`${platform.label} 삭제`}
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    );
+                  })}
                   {/* 추가 버튼 */}
                   <button
                     onClick={() => setIsSNSModalOpen(true)}
