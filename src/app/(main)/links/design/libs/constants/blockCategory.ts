@@ -109,6 +109,13 @@ export const BLOCK_CATEGORIES: BlockCategory[] = [
         icon: "/block/calendar.png",
         color: "amber",
       },
+      {
+        id: "faq",
+        title: "FAQ",
+        desc: "자주 묻는 질문과 답변을 추가합니다.",
+        icon: "/block/info.png",
+        color: "gray",
+      },
     ],
   },
 ];
