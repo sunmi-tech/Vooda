@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { BlockColor, BlockConfig } from "@/app/(main)/links/design/types/block";
 import { getColorValue } from "@/app/(main)/links/design/libs/utils/color";
 import { normalizeUrl } from "@/app/(main)/links/design/libs/utils/url";
@@ -15,9 +16,11 @@ export default function LinkPreview({ config, blockId }: LinkPreviewProps) {
   const borderColor = getColorValue(config?.linkButtonBorderColor as BlockColor | string | undefined, "#3b82f6");
   const textColor = getColorValue(config?.linkButtonTextColor as BlockColor | string | undefined, "#ffffff");
 
+  const hasImage = !!config?.linkButtonImage;
+  
   const buttonContent = (
     <div
-      className="w-full h-12 rounded-lg flex items-center justify-center font-medium text-sm transition-opacity hover:opacity-90"
+      className={`w-full rounded-lg flex items-center font-medium text-sm transition-opacity hover:opacity-90 relative ${hasImage ? 'h-16 justify-start pl-4' : 'h-12 justify-center'}`}
       style={{
         backgroundColor: bgColor,
         borderColor: borderColor,
@@ -26,7 +29,21 @@ export default function LinkPreview({ config, blockId }: LinkPreviewProps) {
         color: textColor,
       } as React.CSSProperties}
     >
-      {linkName}
+      {hasImage && (
+        <div className="relative w-10 h-10 shrink-0">
+          <Image
+            src={config.linkButtonImage!}
+            alt=""
+            fill
+            className="object-contain"
+          />
+        </div>
+      )}
+      {hasImage ? (
+        <span className="absolute left-1/2 -translate-x-1/2">{linkName}</span>
+      ) : (
+        <span>{linkName}</span>
+      )}
     </div>
   );
 

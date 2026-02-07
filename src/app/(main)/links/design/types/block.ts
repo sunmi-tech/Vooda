@@ -48,6 +48,7 @@ export type BlockConfig = {
   linkButtonBgColor?: string; // 버튼 배경색
   linkButtonBorderColor?: string; // border 색상
   linkButtonTextColor?: string; // 글자색
+  linkButtonImage?: string; // 버튼 이미지 (base64 또는 URL)
   // 스케줄 블록 설정
   scheduleItems?: Array<{
     openDateTime?: string; // 오픈일시 (ISO 8601 형식)

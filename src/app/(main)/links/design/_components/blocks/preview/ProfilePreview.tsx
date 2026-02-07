@@ -33,7 +33,7 @@ export default function ProfilePreview({ profile }: ProfilePreviewProps) {
   };
 
   return (
-    <div className="bg-white">
+    <div className="bg-white mb-4">
       <div className="px-4 pt-8 pb-4">
         <div className={`flex gap-3 ${profile.bio ? 'items-start' : 'items-center'}`}>
           {profile.imageUrl ? (
