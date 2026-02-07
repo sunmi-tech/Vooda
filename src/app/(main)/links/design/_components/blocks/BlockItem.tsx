@@ -14,6 +14,7 @@ import {
   DividerEditor,
   ScheduleEditor,
   SearchEditor,
+  FaqEditor,
 } from "./editors";
 import TimeBlockModal from "./TimeBlockModal";
 
@@ -186,6 +187,8 @@ export default function BlockItem({
         return <ScheduleEditor {...editorProps} />;
       case "search":
         return <SearchEditor {...editorProps} />;
+      case "faq":
+        return <FaqEditor {...editorProps} />;
       default:
         return (
           <div className="text-sm text-slate-500">
@@ -219,6 +222,8 @@ export default function BlockItem({
         return "선·여백";
       case "schedule":
         return "스케줄";
+      case "faq":
+        return "FAQ";
       default:
         return "블록";
     }

@@ -17,6 +17,7 @@ import {
   IconPreview,
   DividerPreview,
   SchedulePreview,
+  FaqPreview,
 } from "../../design/_components/blocks/preview";
 import ProfilePreview from "../../design/_components/blocks/preview/ProfilePreview";
 
@@ -62,6 +63,8 @@ export default function LinkPageContent({
         return <DividerPreview config={config} />;
       case "schedule":
         return <SchedulePreview config={config} blockId={blockDbId} />;
+      case "faq":
+        return <FaqPreview config={config} />;
       default:
         return (
           <div className="px-4 py-2">

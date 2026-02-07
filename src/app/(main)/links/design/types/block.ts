@@ -56,6 +56,11 @@ export type BlockConfig = {
     name?: string; // 일정이름
     linkUrl?: string; // 링크
   }>; // 스케줄 아이템 배열 (최대 3개)
+  // FAQ 블록 설정
+  faqItems?: Array<{
+    q: string; // 질문
+    a: string; // 답변
+  }>; // FAQ 아이템 배열
   // 블록 노출 설정
   visible?: boolean; // 블록 노출 여부 (기본값: true)
   // 예약 노출 설정

@@ -8,3 +8,4 @@ export { default as PurchaseLinkEditor } from "./PurchaseLinkEditor";
 export { default as DividerEditor } from "./DividerEditor";
 export { default as ScheduleEditor } from "./ScheduleEditor";
 export { default as SearchEditor } from "./SearchEditor";
+export { default as FaqEditor } from "./FaqEditor";
