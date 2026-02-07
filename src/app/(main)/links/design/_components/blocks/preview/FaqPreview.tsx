@@ -22,12 +22,11 @@ export default function FaqPreview({ config }: FaqPreviewProps) {
   }
 
   return (
-    <div className="px-4 py-2" data-searchable="true">
+    <div className="px-4 py-3" data-searchable="true">
       <div className="w-full bg-white">
-        <h2 className="text-base font-medium tracking-tight text-slate-900 px-4 py-2">
+        <h2 className="text-[16px] font-semibold tracking-tight text-slate-900 px-4 py-2">
           FAQ
         </h2>
-        <div className="h-px w-full bg-slate-200" />
 
         <ul className="w-full">
           {items.map((item, idx) => {
