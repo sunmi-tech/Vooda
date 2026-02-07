@@ -21,12 +21,14 @@ type MobilePreviewProps = {
   blocks: BlockType[];
   profile?: ProfileValue;
   blockConfigs?: Record<number, BlockConfig>;
+  linkId?: string;
 };
 
 export default function MobilePreview({
   blocks,
   profile,
   blockConfigs = {},
+  linkId,
 }: MobilePreviewProps) {
   // 블록 Preview 렌더링
   const renderBlockPreview = (blockId: BlockType, config?: BlockConfig) => {
@@ -116,6 +118,15 @@ export default function MobilePreview({
               </div>
             )}
           </div>
+
+          {/* Copyright 문구 */}
+          {profile?.name && (
+            <div className="shrink-0 px-4 py-3 border-t border-slate-100">
+              <p className="text-center text-xs text-slate-400">
+                © {new Date().getFullYear()} {profile.name}. All rights reserved.
+              </p>
+            </div>
+          )}
         </div>
       </div>
     </div>

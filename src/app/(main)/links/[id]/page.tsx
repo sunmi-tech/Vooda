@@ -182,6 +182,7 @@ export default function LinkPage() {
                 blockIds={blockIds}
                 profile={profile}
                 blockConfigs={blockConfigs}
+                handle={handle}
             />
         </div>
     );

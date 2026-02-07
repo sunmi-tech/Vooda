@@ -11,6 +11,7 @@ type DesignPreviewPanelProps = {
   blocks: BlockType[];
   profile: ProfileValue;
   blockConfigs: Record<number, BlockConfig>;
+  linkId?: string;
   onReset: () => void;
   onSave: () => void;
   onDelete: () => void;
@@ -22,6 +23,7 @@ export default function DesignPreviewPanel({
   blocks,
   profile,
   blockConfigs,
+  linkId,
   onReset,
   onSave,
   onDelete,
@@ -43,6 +45,7 @@ export default function DesignPreviewPanel({
           blocks={blocks}
           profile={profile}
           blockConfigs={blockConfigs}
+          linkId={linkId}
         />
       </div>
     </div>
@@ -105,6 +108,7 @@ export default function DesignPreviewPanel({
                 blocks={blocks}
                 profile={profile}
                 blockConfigs={blockConfigs}
+                linkId={linkId}
               />
             </div>
           </div>

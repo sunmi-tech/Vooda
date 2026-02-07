@@ -31,6 +31,7 @@ export default function LinkDesignPageClient() {
         blocks={linkDesign.selectedBlocks}
         profile={linkDesign.profile}
         blockConfigs={linkDesign.blockConfigs}
+        linkId={linkDesign.linkId}
         onReset={linkDesign.handleResetAll}
         onSave={linkDesign.handleSave}
         onDelete={linkDesign.handleDelete}

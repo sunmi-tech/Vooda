@@ -25,6 +25,7 @@ type LinkPageContentProps = {
   blockIds: string[];
   profile?: ProfileValue;
   blockConfigs?: Record<number, BlockConfig>;
+  handle?: string;
 };
 
 export default function LinkPageContent({
@@ -32,6 +33,7 @@ export default function LinkPageContent({
   blockIds,
   profile,
   blockConfigs = {},
+  handle,
 }: LinkPageContentProps) {
   const router = useRouter();
 
@@ -104,6 +106,15 @@ export default function LinkPageContent({
           <ArrowRight className="h-3.5 w-3.5 arrow-move" />
         </button>
       </div>
+
+      {/* Copyright 문구 */}
+      {profile?.name && (
+        <div className="px-4 py-3">
+          <p className="text-center text-xs text-slate-400">
+            © {new Date().getFullYear()} {profile.name}. All rights reserved.
+          </p>
+        </div>
+      )}
     </div>
   );
 }
