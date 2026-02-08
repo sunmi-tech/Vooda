@@ -35,7 +35,7 @@ export default function ProfilePreview({ profile }: ProfilePreviewProps) {
   return (
     <div className="bg-white mb-4">
       <div className="px-4 pt-8 pb-4">
-        <div className={`flex gap-3 ${profile.bio ? 'items-start' : 'items-center'}`}>
+        <div className="flex gap-3 items-center">
           {profile.imageUrl ? (
             <div className="relative w-16 h-16 overflow-hidden rounded-full bg-slate-50 shrink-0">
               <Image
@@ -51,7 +51,7 @@ export default function ProfilePreview({ profile }: ProfilePreviewProps) {
               <User className="h-6 w-6 text-slate-600" />
             </div>
           )}
-          <div className="min-w-0 flex-1 flex flex-col">
+          <div className="min-w-0 flex-1 flex flex-col justify-center">
             <p className="text-base font-semibold text-slate-900">
               {profile.name}
             </p>
