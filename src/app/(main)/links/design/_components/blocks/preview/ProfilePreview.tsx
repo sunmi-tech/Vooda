@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { User, Phone, Mail, Globe, Share2 } from "lucide-react";
+import { User, Share2 } from "lucide-react";
 import { ProfileValue } from "@/app/(main)/links/design/types/profile";
 import { SNS_PLATFORMS } from "@/app/(main)/links/design/libs/constants/profile";
 
@@ -97,29 +97,23 @@ export default function ProfilePreview({ profile }: ProfilePreviewProps) {
                 }
               };
 
+              if (!platform.icon) return null;
+
               return (
                 <button
                   key={platformKey}
                   onClick={handleClick}
                   className="h-7 w-7 hover:opacity-70 transition-opacity flex items-center justify-center shrink-0"
                 >
-                  {platform.isPhone ? (
-                    <Phone className="h-5 w-5 text-black" />
-                  ) : platform.isEmail ? (
-                    <Mail className="h-5 w-5 text-black" />
-                  ) : platform.isHomepage ? (
-                    <Globe className="h-5 w-5 text-black" />
-                  ) : platform.icon ? (
-                    <div className="relative h-6 w-6">
-                      <Image
-                        src={platform.icon}
-                        alt={platform.label}
-                        fill
-                        sizes="20px"
-                        className="object-contain"
-                      />
-                    </div>
-                  ) : null}
+                  <div className="relative h-6 w-6">
+                    <Image
+                      src={platform.icon}
+                      alt={platform.label}
+                      fill
+                      sizes="20px"
+                      className="object-contain"
+                    />
+                  </div>
                 </button>
               );
             })}

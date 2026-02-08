@@ -1,5 +1,4 @@
 import Image from "next/image";
-import { Phone, Mail, Globe } from "lucide-react";
 import { SNSPlatform } from "@/app/(main)/links/design/types/profile";
 
 type SNSIconProps = {
@@ -21,25 +20,19 @@ const sizeMap = {
 };
 
 export default function SNSIcon({ platform, size = "md" }: SNSIconProps) {
-  const { container, icon: iconSize, sizes: imageSizes } = sizeMap[size];
+  const { container, sizes: imageSizes } = sizeMap[size];
+
+  if (!platform.icon) return null;
 
   return (
     <div className={`relative ${container} flex items-center justify-center`}>
-      {platform.isPhone ? (
-        <Phone className={iconSize + " text-slate-600"} />
-      ) : platform.isEmail ? (
-        <Mail className={iconSize + " text-slate-600"} />
-      ) : platform.isHomepage ? (
-        <Globe className={iconSize + " text-slate-600"} />
-      ) : platform.icon ? (
-        <Image
-          src={platform.icon}
-          alt={platform.label}
-          fill
-          sizes={imageSizes}
-          className="object-contain p-2"
-        />
-      ) : null}
+      <Image
+        src={platform.icon}
+        alt={platform.label}
+        fill
+        sizes={imageSizes}
+        className="object-contain p-2"
+      />
     </div>
   );
 }
