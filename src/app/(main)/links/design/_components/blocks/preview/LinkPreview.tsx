@@ -30,7 +30,7 @@ export default function LinkPreview({ config, blockId }: LinkPreviewProps) {
       } as React.CSSProperties}
     >
       {hasImage && (
-        <div className="relative w-10 h-10 shrink-0">
+        <div className="relative w-14 h-14 shrink-0">
           <Image
             src={config.linkButtonImage!}
             alt=""
