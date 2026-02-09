@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import { ChevronDown, X, Plus } from "lucide-react";
 import { ProfileProps, ProfileValue, SNSPlatform } from "../../../types/profile";
 import { SNS_PLATFORMS } from "@/app/(main)/links/design/libs/constants/profile";
+import { uploadImage } from "@/app/(main)/links/design/libs/utils/upload";
 import Avatar from "./Avatar";
 import Field from "./Field";
 import SNSIcon from "./SNSIcon";
@@ -15,6 +16,7 @@ export default function Profile({ value, onSave }: ProfileProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
 
   // 편집용 draft
   const [draft, setDraft] = useState<ProfileValue>(value);
@@ -35,16 +37,28 @@ export default function Profile({ value, onSave }: ProfileProps) {
     fileInputRef.current?.click();
   };
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const imageUrl = reader.result as string;
-        setDraft((p) => ({ ...p, imageUrl }));
-        onSave?.({ ...draft, imageUrl });
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+
+    setIsUploading(true);
+
+    try {
+      const result = await uploadImage(file);
+      
+      if ("error" in result) {
+        alert(result.error);
+        return;
+      }
+
+      const updatedDraft = { ...draft, imageUrl: result.url };
+      setDraft(updatedDraft);
+      onSave?.(updatedDraft);
+    } catch (error) {
+      console.error("이미지 업로드 오류:", error);
+      alert("이미지 업로드에 실패했습니다.");
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -115,9 +129,10 @@ export default function Profile({ value, onSave }: ProfileProps) {
                 <button
                   type="button"
                   onClick={handleImageClick}
-                  className="w-[100px] rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-sm text-slate-600 hover:border-slate-400 hover:bg-slate-100 transition cursor-pointer"
+                  disabled={isUploading}
+                  className={`w-[100px] rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-sm text-slate-600 hover:border-slate-400 hover:bg-slate-100 transition ${isUploading ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
                 >
-                  {draft.imageUrl ? "이미지 변경" : "이미지 업로드"}
+                  {isUploading ? "업로드 중..." : draft.imageUrl ? "이미지 변경" : "이미지 업로드"}
                 </button>
                 <input
                   ref={fileInputRef}
@@ -125,6 +140,7 @@ export default function Profile({ value, onSave }: ProfileProps) {
                   accept="image/*"
                   onChange={handleImageChange}
                   className="hidden"
+                  disabled={isUploading}
                 />
               </Field>
 

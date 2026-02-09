@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { X } from "lucide-react";
 import { BlockColor, BlockConfig } from "@/app/(main)/links/design/types/block";
+import { uploadImage } from "@/app/(main)/links/design/libs/utils/upload";
 import BadgeColorPicker from "./BadgeColorPicker";
 
 type EventBannerEditorProps = {
@@ -11,14 +13,28 @@ export default function EventBannerEditor({
   config,
   onChange,
 }: EventBannerEditorProps) {
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const [isUploading, setIsUploading] = useState(false);
+
+  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        onChange({ ...config, imageUrl: reader.result as string });
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+
+    setIsUploading(true);
+
+    try {
+      const result = await uploadImage(file);
+      
+      if ("error" in result) {
+        alert(result.error);
+        return;
+      }
+
+      onChange({ ...config, imageUrl: result.url });
+    } catch (error) {
+      console.error("이미지 업로드 오류:", error);
+      alert("이미지 업로드에 실패했습니다.");
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -41,6 +57,11 @@ export default function EventBannerEditor({
                 alt="이벤트 배너"
                 className="w-full h-full object-cover"
               />
+              {isUploading && (
+                <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-10">
+                  <span className="text-xs text-white">업로드 중...</span>
+                </div>
+              )}
               <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
                 <label className="cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity">
                   <input
@@ -48,6 +69,7 @@ export default function EventBannerEditor({
                     accept="image/*"
                     onChange={handleImageChange}
                     className="hidden"
+                    disabled={isUploading}
                   />
                   <span className="text-xs text-white bg-slate-900/70 px-2 py-1 rounded">
                     변경
@@ -59,19 +81,23 @@ export default function EventBannerEditor({
                 onClick={handleImageDelete}
                 className="absolute top-1 right-1 p-1 bg-slate-900/70 hover:bg-slate-900 rounded text-white transition-colors"
                 aria-label="이미지 삭제"
+                disabled={isUploading}
               >
                 <X className="h-3 w-3" />
               </button>
             </div>
           ) : (
-            <label className="flex cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-white aspect-video max-h-[200px] hover:border-slate-400 transition-colors">
+            <label className={`flex cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-white aspect-video max-h-[200px] hover:border-slate-400 transition-colors ${isUploading ? "opacity-50 cursor-not-allowed" : ""}`}>
               <input
                 type="file"
                 accept="image/*"
                 onChange={handleImageChange}
                 className="hidden"
+                disabled={isUploading}
               />
-              <span className="text-xs text-slate-600">이미지 업로드</span>
+              <span className="text-xs text-slate-600">
+                {isUploading ? "업로드 중..." : "이미지 업로드"}
+              </span>
             </label>
           )}
         </div>

@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { X } from "lucide-react";
 import { BlockConfig } from "@/app/(main)/links/design/types/block";
+import { uploadImage } from "@/app/(main)/links/design/libs/utils/upload";
 
 type ImageEditorProps = {
   config: BlockConfig;
@@ -9,21 +11,34 @@ type ImageEditorProps = {
 export default function ImageEditor({ config, onChange }: ImageEditorProps) {
   const images = config.images || [];
   const maxImages = 2;
+  const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
 
-  const handleImageChange = (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageChange = async (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const newImages = [...images];
-        if (newImages[index]) {
-          newImages[index] = { ...newImages[index], imageUrl: reader.result as string };
-        } else {
-          newImages[index] = { imageUrl: reader.result as string, title: "", linkUrl: "" };
-        }
-        onChange({ ...config, images: newImages });
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+
+    setUploadingIndex(index);
+
+    try {
+      const result = await uploadImage(file);
+
+      if ("error" in result) {
+        alert(result.error);
+        return;
+      }
+
+      const newImages = [...images];
+      if (newImages[index]) {
+        newImages[index] = { ...newImages[index], imageUrl: result.url };
+      } else {
+        newImages[index] = { imageUrl: result.url, title: "", linkUrl: "" };
+      }
+      onChange({ ...config, images: newImages });
+    } catch (error) {
+      console.error("이미지 업로드 오류:", error);
+      alert("이미지 업로드에 실패했습니다.");
+    } finally {
+      setUploadingIndex(null);
     }
   };
 
@@ -46,6 +61,9 @@ export default function ImageEditor({ config, onChange }: ImageEditorProps) {
     }
   };
 
+  // 표시할 이미지 슬롯 개수: 최소 1개, 최대 maxImages개
+  const displayCount = Math.min(Math.max(images.length, 1), maxImages);
+
   return (
     <div className="space-y-4">
       {/* 이미지 그리드 (최대 2개) */}
@@ -65,7 +83,7 @@ export default function ImageEditor({ config, onChange }: ImageEditorProps) {
           )}
         </div>
         <div className="grid grid-cols-2 gap-3">
-          {Array.from({ length: maxImages }).map((_, index) => {
+          {Array.from({ length: displayCount }).map((_, index) => {
             const image = images[index];
             return (
               <div
@@ -81,6 +99,11 @@ export default function ImageEditor({ config, onChange }: ImageEditorProps) {
                         alt={`이미지 ${index + 1}`}
                         className="w-full h-full object-cover"
                       />
+                      {uploadingIndex === index && (
+                        <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-10">
+                          <span className="text-xs text-white">업로드 중...</span>
+                        </div>
+                      )}
                       <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
                         <label className="cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity">
                           <input
@@ -88,30 +111,37 @@ export default function ImageEditor({ config, onChange }: ImageEditorProps) {
                             accept="image/*"
                             onChange={(e) => handleImageChange(index, e)}
                             className="hidden"
+                            disabled={uploadingIndex === index}
                           />
                           <span className="text-xs text-white bg-slate-900/70 px-2 py-1 rounded">
                             변경
                           </span>
                         </label>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => handleImageDelete(index)}
-                        className="absolute top-1 right-1 p-1 bg-slate-900/70 hover:bg-slate-900 rounded text-white transition-colors"
-                        aria-label="이미지 삭제"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
+                      {images.length > 1 && image?.imageUrl && (
+                        <button
+                          type="button"
+                          onClick={() => handleImageDelete(index)}
+                          className="absolute top-1 right-1 p-1 bg-slate-900/70 hover:bg-slate-900 rounded text-white transition-colors"
+                          aria-label="이미지 삭제"
+                          disabled={uploadingIndex === index}
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      )}
                     </div>
                   ) : (
-                    <label className="flex cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-white aspect-square hover:border-slate-400 transition-colors">
+                    <label className={`flex cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-white aspect-square hover:border-slate-400 transition-colors ${uploadingIndex === index ? "opacity-50 cursor-not-allowed" : ""}`}>
                       <input
                         type="file"
                         accept="image/*"
                         onChange={(e) => handleImageChange(index, e)}
                         className="hidden"
+                        disabled={uploadingIndex === index}
                       />
-                      <span className="text-xs text-slate-600">이미지 업로드</span>
+                      <span className="text-xs text-slate-600">
+                        {uploadingIndex === index ? "업로드 중..." : "이미지 업로드"}
+                      </span>
                     </label>
                   )}
                 </div>

@@ -1,10 +1,11 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { X } from "lucide-react";
 import Image from "next/image";
 import { BlockColor, BlockConfig } from "@/app/(main)/links/design/types/block";
 import { getColorValue } from "@/app/(main)/links/design/libs/utils/color";
+import { uploadImage } from "@/app/(main)/links/design/libs/utils/upload";
 import ColorPicker from "./ColorPicker";
 
 type LinkEditorProps = {
@@ -14,24 +15,36 @@ type LinkEditorProps = {
 
 export default function LinkEditor({ config, onChange }: LinkEditorProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploading, setIsUploading] = useState(false);
 
   const handleImageClick = () => {
     fileInputRef.current?.click();
   };
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const imageUrl = reader.result as string;
-        onChange({ ...config, linkButtonImage: imageUrl });
-      };
-      reader.readAsDataURL(file);
-    }
-    // 같은 파일을 다시 선택할 수 있도록 input value 초기화
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
+    if (!file) return;
+
+    setIsUploading(true);
+
+    try {
+      const result = await uploadImage(file);
+      
+      if ("error" in result) {
+        alert(result.error);
+        return;
+      }
+
+      onChange({ ...config, linkButtonImage: result.url });
+    } catch (error) {
+      console.error("이미지 업로드 오류:", error);
+      alert("이미지 업로드에 실패했습니다.");
+    } finally {
+      setIsUploading(false);
+      // 같은 파일을 다시 선택할 수 있도록 input value 초기화
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
     }
   };
 
@@ -119,12 +132,18 @@ export default function LinkEditor({ config, onChange }: LinkEditorProps) {
                 fill
                 className="object-contain"
               />
+              {isUploading && (
+                <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-10">
+                  <span className="text-xs text-white">업로드 중...</span>
+                </div>
+              )}
             </div>
             <button
               type="button"
               onClick={handleRemoveImage}
               className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-red-500 text-white opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center z-10"
               aria-label="이미지 제거"
+              disabled={isUploading}
             >
               <X className="h-3 w-3" />
             </button>
@@ -133,9 +152,10 @@ export default function LinkEditor({ config, onChange }: LinkEditorProps) {
           <button
             type="button"
             onClick={handleImageClick}
-            className="w-32 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-4 text-sm text-slate-600 hover:border-slate-400 hover:bg-slate-100 transition cursor-pointer"
+            disabled={isUploading}
+            className={`w-32 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-4 text-sm text-slate-600 hover:border-slate-400 hover:bg-slate-100 transition ${isUploading ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
           >
-            이미지 업로드
+            {isUploading ? "업로드 중..." : "이미지 업로드"}
           </button>
         )}
         <input
@@ -144,6 +164,7 @@ export default function LinkEditor({ config, onChange }: LinkEditorProps) {
           accept="image/*"
           onChange={handleImageChange}
           className="hidden"
+          disabled={isUploading}
         />
       </div>
     </div>

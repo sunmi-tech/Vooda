@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { X } from "lucide-react";
 import { BlockConfig } from "@/app/(main)/links/design/types/block";
+import { uploadImage } from "@/app/(main)/links/design/libs/utils/upload";
 
 type PurchaseLinkEditorProps = {
   config: BlockConfig;
@@ -12,21 +14,34 @@ export default function PurchaseLinkEditor({
 }: PurchaseLinkEditorProps) {
   const items = config.purchaseItems || [];
   const maxItems = 2;
+  const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
 
-  const handleImageChange = (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageChange = async (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const newItems = [...items];
-        if (newItems[index]) {
-          newItems[index] = { ...newItems[index], imageUrl: reader.result as string };
-        } else {
-          newItems[index] = { imageUrl: reader.result as string, title: "", price: "", discountPrice: "", linkUrl: "" };
-        }
-        onChange({ ...config, purchaseItems: newItems });
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+
+    setUploadingIndex(index);
+
+    try {
+      const result = await uploadImage(file);
+      
+      if ("error" in result) {
+        alert(result.error);
+        return;
+      }
+
+      const newItems = [...items];
+      if (newItems[index]) {
+        newItems[index] = { ...newItems[index], imageUrl: result.url };
+      } else {
+        newItems[index] = { imageUrl: result.url, title: "", price: "", discountPrice: "", linkUrl: "" };
+      }
+      onChange({ ...config, purchaseItems: newItems });
+    } catch (error) {
+      console.error("이미지 업로드 오류:", error);
+      alert("이미지 업로드에 실패했습니다.");
+    } finally {
+      setUploadingIndex(null);
     }
   };
 
@@ -87,6 +102,11 @@ export default function PurchaseLinkEditor({
                         alt={`구매 링크 ${index + 1}`}
                         className="w-full h-full object-cover"
                       />
+                      {uploadingIndex === index && (
+                        <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-10">
+                          <span className="text-xs text-white">업로드 중...</span>
+                        </div>
+                      )}
                       <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
                         <label className="cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity">
                           <input
@@ -94,6 +114,7 @@ export default function PurchaseLinkEditor({
                             accept="image/*"
                             onChange={(e) => handleImageChange(index, e)}
                             className="hidden"
+                            disabled={uploadingIndex === index}
                           />
                           <span className="text-xs text-white bg-slate-900/70 px-2 py-1 rounded">
                             변경
@@ -105,19 +126,23 @@ export default function PurchaseLinkEditor({
                         onClick={() => handleItemDelete(index)}
                         className="absolute top-1 right-1 p-1 bg-slate-900/70 hover:bg-slate-900 rounded text-white transition-colors"
                         aria-label="아이템 삭제"
+                        disabled={uploadingIndex === index}
                       >
                         <X className="h-3 w-3" />
                       </button>
                     </div>
                   ) : (
-                    <label className="flex cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-white aspect-square max-h-[120px] hover:border-slate-400 transition-colors">
+                    <label className={`flex cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-white aspect-square max-h-[120px] hover:border-slate-400 transition-colors ${uploadingIndex === index ? "opacity-50 cursor-not-allowed" : ""}`}>
                       <input
                         type="file"
                         accept="image/*"
                         onChange={(e) => handleImageChange(index, e)}
                         className="hidden"
+                        disabled={uploadingIndex === index}
                       />
-                      <span className="text-xs text-slate-600">이미지 업로드</span>
+                      <span className="text-xs text-slate-600">
+                        {uploadingIndex === index ? "업로드 중..." : "이미지 업로드"}
+                      </span>
                     </label>
                   )}
                 </div>
