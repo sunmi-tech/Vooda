@@ -30,12 +30,18 @@ export default function LinkPreview({ config, blockId }: LinkPreviewProps) {
       } as React.CSSProperties}
     >
       {hasImage && (
-        <div className="relative shrink-0">
+        <div className="relative shrink-0 flex items-center">
           <img
             src={config.linkButtonImage!}
             alt=""
-            className="h-auto w-auto object-contain"
-            style={{ display: 'block', maxHeight: '80px', maxWidth: '80px' }}
+            style={{ 
+              display: 'block',
+              maxHeight: '80px',
+              maxWidth: '80px',
+              height: 'auto',
+              width: 'auto',
+              objectFit: 'contain'
+            }}
           />
         </div>
       )}
