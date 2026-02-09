@@ -22,6 +22,15 @@ const nextConfig: NextConfig = {
             },
           ]
         : []),
+      // S3 직접 URL 허용 (CloudFront 설정 전까지 사용)
+      {
+        protocol: "https",
+        hostname: "*.s3.*.amazonaws.com",
+      },
+      {
+        protocol: "https",
+        hostname: "*.s3.amazonaws.com",
+      },
     ],
   },
 };
