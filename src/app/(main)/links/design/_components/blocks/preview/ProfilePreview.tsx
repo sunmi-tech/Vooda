@@ -56,7 +56,7 @@ export default function ProfilePreview({ profile }: ProfilePreviewProps) {
               {profile.name}
             </p>
             {profile.bio && (
-              <p className="text-sm text-slate-600 leading-relaxed mt-1">
+              <p className="text-sm text-slate-600 leading-relaxed mt-1 whitespace-pre-line">
                 {profile.bio}
               </p>
             )}

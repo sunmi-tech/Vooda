@@ -141,15 +141,25 @@ export default function Profile({ value, onSave }: ProfileProps) {
               </Field>
 
               <Field label="소개글">
-                <input
-                  value={draft.bio ?? ""}
-                  onChange={(e) => {
-                    setDraft((p) => ({ ...p, bio: e.target.value }));
-                    onSave?.({ ...draft, bio: e.target.value });
-                  }}
-                  placeholder="소개글을 입력하세요"
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400"
-                />
+                <div className="w-full">
+                  <textarea
+                    value={draft.bio ?? ""}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      if (value.length <= 50) {
+                        setDraft((p) => ({ ...p, bio: value }));
+                        onSave?.({ ...draft, bio: value });
+                      }
+                    }}
+                    placeholder="소개글을 입력하세요"
+                    rows={4}
+                    maxLength={50}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400 resize-none"
+                  />
+                  <div className="mt-1 text-right text-xs text-slate-500">
+                    {(draft.bio?.length ?? 0)} / 50
+                  </div>
+                </div>
               </Field>
 
               {/* SNS 링크 */}
