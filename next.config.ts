@@ -13,15 +13,11 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "yt3.ggpht.com",
       },
-      // CloudFront 도메인 추가 (환경 변수에서 가져오기)
-      ...(process.env.NEXT_PUBLIC_CLOUDFRONT_DOMAIN
-        ? [
-            {
-              protocol: "https" as const,
-              hostname: process.env.NEXT_PUBLIC_CLOUDFRONT_DOMAIN,
-            },
-          ]
-        : []),
+      // CloudFront 도메인 추가
+      {
+        protocol: "https",
+        hostname: "d176l9ty1l397h.cloudfront.net",
+      },
       // S3 직접 URL 허용 (CloudFront 설정 전까지 사용)
       {
         protocol: "https",
