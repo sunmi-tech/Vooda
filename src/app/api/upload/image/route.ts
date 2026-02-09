@@ -42,6 +42,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // 쿼리 파라미터에서 임시 파일 여부 확인
+    const { searchParams } = new URL(req.url);
+    const isTemp = searchParams.get("temp") === "true";
+
     // FormData에서 파일 가져오기
     const formData = await req.formData();
     const file = formData.get("file") as File;
@@ -104,7 +108,10 @@ export async function POST(req: NextRequest) {
     }
 
     // 파일명 생성 (항상 .webp 확장자)
-    const fileName = `${userId}/${uuidv4()}.webp`;
+    // 임시 파일은 tmp/ 폴더에 저장 (Lifecycle Rule로 1일 후 자동 삭제)
+    const fileName = isTemp
+      ? `tmp/${userId}/${uuidv4()}.webp`
+      : `${userId}/${uuidv4()}.webp`;
 
     // Presigned URL 생성 (15분 유효)
     const command = new PutObjectCommand({
@@ -128,6 +135,7 @@ export async function POST(req: NextRequest) {
       presignedUrl,
       url: cloudFrontUrl, // 최종 CloudFront URL (이미지를 가져올 때 사용)
       key: fileName,
+      isTemp, // 임시 파일 여부
       optimizedBuffer: Array.from(optimizedBuffer), // 최적화된 이미지 데이터 (클라이언트에서 업로드용)
       size: optimizedSize,
     });

@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { supabaseAdmin } from "@/libs/supabase-admin";
+import {
+  extractS3KeyFromUrl,
+  isTempPath,
+  moveTempToUploads,
+  extractImageUrls,
+} from "@/libs/s3-utils";
 
 const SOCIAL_ALLOWED = new Set([
   "blog", "facebook", "instagram", "tiktok", "x", "youtube", "phone", "email", "website"
@@ -8,6 +14,43 @@ const SOCIAL_ALLOWED = new Set([
 
 function isUuid(v: unknown) {
   return typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
+}
+
+/**
+ * 객체 내의 이미지 URL을 업데이트합니다.
+ * @param obj 업데이트할 객체
+ * @param urlMap URL 매핑 (oldUrl -> newUrl)
+ * @returns 업데이트된 객체
+ */
+function updateImageUrlsInObject(obj: any, urlMap: Map<string, string>): any {
+  if (!obj || typeof obj !== "object") {
+    return obj;
+  }
+
+  if (Array.isArray(obj)) {
+    return obj.map((item) => updateImageUrlsInObject(item, urlMap));
+  }
+
+  const imageFields = [
+    "imageUrl",
+    "profile_image_url",
+    "linkButtonImage",
+    "thumbnail_url",
+  ];
+
+  const updated: any = {};
+
+  for (const [key, value] of Object.entries(obj)) {
+    if (imageFields.includes(key) && typeof value === "string" && urlMap.has(value)) {
+      updated[key] = urlMap.get(value);
+    } else if (typeof value === "object" && value !== null) {
+      updated[key] = updateImageUrlsInObject(value, urlMap);
+    } else {
+      updated[key] = value;
+    }
+  }
+
+  return updated;
 }
 
 export async function PUT(req: Request) {
@@ -40,8 +83,48 @@ export async function PUT(req: Request) {
       is_active: x.is_active === false ? false : true,
     }));
 
-  // blocks (모든 블록 타입)
+  // tmp 파일을 uploads로 이동하고 URL 업데이트
+  const imageUrlMap = new Map<string, string>(); // tmp URL -> uploads URL 매핑
+
+  // profile 이미지 URL 처리
+  if (profile.profile_image_url) {
+    const s3Key = extractS3KeyFromUrl(profile.profile_image_url);
+    if (s3Key && isTempPath(s3Key)) {
+      const newUrl = await moveTempToUploads(s3Key);
+      if (newUrl) {
+        imageUrlMap.set(profile.profile_image_url, newUrl);
+        profile.profile_image_url = newUrl;
+      }
+    }
+  }
+
+  // blocks에서 이미지 URL 추출 및 이동
   const blocks = Array.isArray(body.blocks) ? body.blocks : [];
+  for (const block of blocks) {
+    if (block.data) {
+      const imageUrls = extractImageUrls(block.data);
+      for (const imageUrl of imageUrls) {
+        if (imageUrlMap.has(imageUrl)) {
+          // 이미 처리된 URL은 스킵
+          continue;
+        }
+        const s3Key = extractS3KeyFromUrl(imageUrl);
+        if (s3Key && isTempPath(s3Key)) {
+          const newUrl = await moveTempToUploads(s3Key);
+          if (newUrl) {
+            imageUrlMap.set(imageUrl, newUrl);
+          }
+        }
+      }
+
+      // block.data의 이미지 URL 업데이트
+      if (imageUrlMap.size > 0) {
+        block.data = updateImageUrlsInObject(block.data, imageUrlMap);
+      }
+    }
+  }
+
+  // blocks (모든 블록 타입)
   const blocksClean = blocks.map((b: any) => {
     const baseBlock = {
       type: String(b.type),

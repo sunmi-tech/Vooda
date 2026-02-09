@@ -14,17 +14,20 @@ export interface UploadImageError {
 /**
  * 이미지 파일을 S3에 업로드합니다 (Presigned URL 사용).
  * @param file 업로드할 이미지 파일
- * @returns S3 URL 또는 에러 메시지
+ * @param isTemp 임시 파일 여부 (기본값: true, 저장 시 uploads로 이동)
+ * @returns CloudFront URL 또는 에러 메시지
  */
 export async function uploadImage(
-  file: File
+  file: File,
+  isTemp: boolean = true
 ): Promise<UploadImageResponse | UploadImageError> {
   try {
     // 1. 서버에서 이미지 최적화 및 Presigned URL 받기
     const formData = new FormData();
     formData.append("file", file);
 
-    const response = await fetch("/api/upload/image", {
+    const url = isTemp ? "/api/upload/image?temp=true" : "/api/upload/image";
+    const response = await fetch(url, {
       method: "POST",
       body: formData,
     });
