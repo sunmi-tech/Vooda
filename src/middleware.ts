@@ -7,11 +7,16 @@ export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   // 1️⃣ 정적 파일 / 내부 경로 제외
+  // 이미지 파일 확장자 체크
+  const imageExtensions = [".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".ico", ".bmp"];
+  const isImageFile = imageExtensions.some((ext) => pathname.toLowerCase().endsWith(ext));
+
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/favicon.ico") ||
     pathname.startsWith("/assets") ||
-    pathname.startsWith("/api")
+    pathname.startsWith("/api") ||
+    isImageFile
   ) {
     return NextResponse.next();
   }
@@ -57,5 +62,7 @@ export async function middleware(req: NextRequest) {
 
 // matcher
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: [
+    "/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico|bmp|css|js|map|txt|woff|woff2)$).*)",
+  ],
 };
