@@ -13,7 +13,7 @@ export default function FaqPreview({ config }: FaqPreviewProps) {
 
   if (items.length === 0) {
     return (
-      <div className="px-4 py-2">
+      <div className="px-4">
         <div className="rounded-lg p-4">
           <p className="text-sm text-slate-400 text-center">FAQ 항목이 없습니다.</p>
         </div>
@@ -22,7 +22,7 @@ export default function FaqPreview({ config }: FaqPreviewProps) {
   }
 
   return (
-    <div className="px-4 py-3" data-searchable="true">
+    <div className="px-4" data-searchable="true">
       <div className="w-full bg-white">
         <h2 className="text-[16px] font-semibold tracking-tight text-slate-900 px-4 py-2">
           FAQ
@@ -45,9 +45,8 @@ export default function FaqPreview({ config }: FaqPreviewProps) {
                   {/* chevron */}
                   <svg
                     viewBox="0 0 24 24"
-                    className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${
-                      isOpen ? "rotate-180" : ""
-                    }`}
+                    className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${isOpen ? "rotate-180" : ""
+                      }`}
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="2"
@@ -60,9 +59,8 @@ export default function FaqPreview({ config }: FaqPreviewProps) {
                 </button>
 
                 <div
-                  className={`grid transition-[grid-template-rows] duration-200 ease-out ${
-                    isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
-                  }`}
+                  className={`grid transition-[grid-template-rows] duration-200 ease-out ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+                    }`}
                 >
                   <div className="overflow-hidden">
                     <div className="pb-3 pt-0 text-xs leading-5 text-slate-500 px-4 whitespace-pre-wrap">

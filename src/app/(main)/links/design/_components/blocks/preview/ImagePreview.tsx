@@ -16,7 +16,7 @@ export default function ImagePreview({ config, blockId }: ImagePreviewProps) {
 
   if (allImages.length === 0) {
     return (
-      <div className="px-4 py-2">
+      <div className="px-4">
         <div className="w-full aspect-video bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center rounded-lg">
           <span className="text-gray-600 text-xs font-medium">이미지</span>
         </div>
@@ -25,9 +25,9 @@ export default function ImagePreview({ config, blockId }: ImagePreviewProps) {
   }
 
   const hasTitle = allImages.some((img) => img.title);
-  
+
   return (
-    <div className="px-4 py-2" data-searchable={hasTitle ? "true" : undefined}>
+    <div className="px-4" data-searchable={hasTitle ? "true" : undefined}>
       <div className="flex gap-3">
         {allImages.map((image, index) => {
           const imageContent = (
@@ -49,13 +49,12 @@ export default function ImagePreview({ config, blockId }: ImagePreviewProps) {
 
               {/* 제목 (이미지 밑에 표시) */}
               {image.title && (
-                <div className="min-h-[1.5rem]">
+                <div>
                   <h3 className="text-sm font-semibold text-slate-900 line-clamp-2">
                     {image.title}
                   </h3>
                 </div>
               )}
-              {!image.title && <div className="min-h-[1.5rem]"></div>}
             </div>
           );
 

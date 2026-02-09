@@ -10,7 +10,7 @@ export default function VideoPreview({ config }: VideoPreviewProps) {
 
   if (!videoUrl) {
     return (
-      <div className="px-4 py-2">
+      <div className="px-4">
         <div className="w-full aspect-video bg-gradient-to-br from-red-100 to-red-200 flex items-center justify-center rounded-lg">
           <span className="text-red-600 text-xs font-medium">동영상 URL을 입력하세요</span>
         </div>
@@ -23,7 +23,7 @@ export default function VideoPreview({ config }: VideoPreviewProps) {
 
   if (youtubeVideoId) {
     return (
-      <div className="px-4 py-2">
+      <div className="px-4">
         <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-slate-200">
           <iframe
             src={`https://www.youtube.com/embed/${youtubeVideoId}?vq=hd720`}
@@ -39,7 +39,7 @@ export default function VideoPreview({ config }: VideoPreviewProps) {
 
   if (tiktokEmbedUrl) {
     return (
-      <div className="px-4 py-2">
+      <div className="px-4">
         <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-slate-200">
           <iframe
             src={tiktokEmbedUrl}
@@ -56,7 +56,7 @@ export default function VideoPreview({ config }: VideoPreviewProps) {
   // URL이 있지만 파싱되지 않은 경우 (vm.tiktok.com 등)
   if (videoUrl.includes("tiktok.com") || videoUrl.includes("youtube.com") || videoUrl.includes("youtu.be")) {
     return (
-      <div className="px-4 py-2">
+      <div className="px-4">
         <a
           href={videoUrl}
           target="_blank"

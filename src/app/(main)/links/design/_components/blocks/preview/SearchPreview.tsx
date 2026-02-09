@@ -37,7 +37,7 @@ export default function SearchPreview() {
   };
 
   return (
-    <div className="px-4 py-2">
+    <div className="px-4">
       <form onSubmit={handleSearch} className="relative">
         <input
           type="text"

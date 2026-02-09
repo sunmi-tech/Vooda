@@ -112,9 +112,12 @@ export default function MobilePreview({
                 블록을 추가해주세요
               </div>
             ) : (
-              <div className="space-y-0 pb-4">
+              <div className="pb-4">
                 {blocks.map((blockId, index) => (
-                  <div key={`${blockId}-${index}`}>
+                  <div 
+                    key={`${blockId}-${index}`} 
+                    className={index > 0 ? "pt-2" : ""}
+                  >
                     {renderBlockPreview(blockId, blockConfigs[index])}
                   </div>
                 ))}

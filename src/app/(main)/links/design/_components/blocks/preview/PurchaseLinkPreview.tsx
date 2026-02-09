@@ -11,7 +11,7 @@ export default function PurchaseLinkPreview({ config, blockId }: PurchaseLinkPre
 
   if (purchaseItems.length === 0) {
     return (
-      <div className="px-4 py-2">
+      <div className="px-4">
         <div className="w-full aspect-video bg-gradient-to-br from-orange-100 to-orange-200 flex items-center justify-center rounded-lg border border-slate-200">
           <span className="text-orange-600 text-xs font-medium">구매 링크 아이템을 추가하세요</span>
         </div>
@@ -20,9 +20,9 @@ export default function PurchaseLinkPreview({ config, blockId }: PurchaseLinkPre
   }
 
   const hasTitle = purchaseItems.some((item) => item.title);
-  
+
   return (
-    <div className="px-4 py-2" data-searchable={hasTitle ? "true" : undefined}>
+    <div className="px-4" data-searchable={hasTitle ? "true" : undefined}>
       <div className="flex gap-3">
         {purchaseItems.map((item, index) => {
           const itemContent = (
@@ -41,17 +41,16 @@ export default function PurchaseLinkPreview({ config, blockId }: PurchaseLinkPre
                   <span className="text-orange-600 text-xs font-medium">이미지</span>
                 </div>
               )}
-              
+
               {/* 제목 (이미지 밑에 표시) */}
               {item.title && (
-                <div className="min-h-[1.25rem]">
+                <div>
                   <h3 className="text-sm font-semibold text-slate-900 line-clamp-2">
                     {item.title}
                   </h3>
                 </div>
               )}
-              {!item.title && <div className="min-h-[1.25rem]"></div>}
-              
+
               {/* 가격 정보 */}
               <div className="space-y-1">
                 {item.discountPrice && (
@@ -73,7 +72,6 @@ export default function PurchaseLinkPreview({ config, blockId }: PurchaseLinkPre
                     </span>
                   </div>
                 )}
-                {!item.discountPrice && !item.price && <div className="min-h-[1.5rem]"></div>}
               </div>
             </div>
           );

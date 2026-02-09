@@ -79,7 +79,11 @@ export default function LinkPageContent({
   return (
     <div className="w-full max-w-[575px] mx-auto bg-white min-h-screen">
       {/* 프로필 영역 */}
-      {profile && <ProfilePreview profile={profile} />}
+      {profile && (
+        <div className="pt-8">
+          <ProfilePreview profile={profile} />
+        </div>
+      )}
 
       {/* 콘텐츠 영역 */}
       <div className="bg-white">
@@ -88,9 +92,12 @@ export default function LinkPageContent({
             콘텐츠가 없습니다
           </div>
         ) : (
-          <div className="space-y-0">
+          <div>
             {blocks.map((blockId, index) => (
-              <div key={`${blockId}-${index}`}>
+              <div 
+                key={`${blockId}-${index}`}
+                className={index > 0 ? "pt-2" : "pt-2"}
+              >
                 {renderBlockPreview(blockId, blockConfigs[index], blockIds[index])}
               </div>
             ))}

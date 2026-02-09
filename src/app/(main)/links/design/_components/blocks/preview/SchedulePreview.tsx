@@ -12,7 +12,7 @@ export default function SchedulePreview({ config, blockId }: SchedulePreviewProp
 
   if (scheduleItems.length === 0) {
     return (
-      <div className="px-4 py-2">
+      <div className="px-4">
         <div className="text-center text-slate-400 text-sm">
           일정을 추가해주세요
         </div>
@@ -24,18 +24,18 @@ export default function SchedulePreview({ config, blockId }: SchedulePreviewProp
   const findNearestFutureItem = (): number | null => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    
+
     type NearestItem = { date: Date; index: number };
     let nearestItem: NearestItem | null = null;
-    
+
     for (let index = 0; index < scheduleItems.length; index++) {
       const item = scheduleItems[index];
       if (!item.openDateTime) continue;
-      
+
       try {
         const itemDate = new Date(item.openDateTime);
         itemDate.setHours(0, 0, 0, 0);
-        
+
         // 미래 일정만 고려
         if (itemDate >= today) {
           if (!nearestItem || itemDate < nearestItem.date) {
@@ -46,7 +46,7 @@ export default function SchedulePreview({ config, blockId }: SchedulePreviewProp
         // 날짜 파싱 실패 시 무시
       }
     }
-    
+
     if (nearestItem === null) {
       return null;
     }
@@ -56,16 +56,16 @@ export default function SchedulePreview({ config, blockId }: SchedulePreviewProp
   const nearestFutureIndex = findNearestFutureItem();
 
   const hasName = scheduleItems.some((item) => item.name);
-  
+
   return (
-    <div className="px-4 py-2" data-searchable={hasName ? "true" : undefined}>
+    <div className="px-4" data-searchable={hasName ? "true" : undefined}>
       <div className="relative">
         {/* 타임라인 */}
         {scheduleItems.map((item, index) => {
           const isLast = index === scheduleItems.length - 1;
           const dDay = calculateDDay(item.openDateTime);
           const isNearestFuture = index === nearestFutureIndex;
-          
+
           const itemContent = (
             <div className="flex gap-3">
               {/* 타임라인 라인 */}
@@ -84,21 +84,20 @@ export default function SchedulePreview({ config, blockId }: SchedulePreviewProp
                   )}
                   {dDay !== null && (
                     <span
-                      className={`px-2 py-0.5 rounded text-xs font-medium whitespace-nowrap ${
-                        isNearestFuture && dDay >= 0
+                      className={`px-2 py-0.5 rounded text-xs font-medium whitespace-nowrap ${isNearestFuture && dDay >= 0
                           ? "bg-red-100 text-red-700"
                           : dDay < 0
-                          ? "bg-slate-100 text-slate-600"
-                          : dDay <= 7
-                          ? "bg-orange-100 text-orange-700"
-                          : "bg-blue-100 text-blue-700"
-                      }`}
+                            ? "bg-slate-100 text-slate-600"
+                            : dDay <= 7
+                              ? "bg-orange-100 text-orange-700"
+                              : "bg-blue-100 text-blue-700"
+                        }`}
                     >
                       {dDay < 0
                         ? `D+${Math.abs(dDay)}`
                         : dDay === 0
-                        ? "D-DAY"
-                        : `D-${dDay}`}
+                          ? "D-DAY"
+                          : `D-${dDay}`}
                     </span>
                   )}
                 </div>

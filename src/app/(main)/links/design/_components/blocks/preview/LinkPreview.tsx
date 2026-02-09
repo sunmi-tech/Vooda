@@ -17,7 +17,7 @@ export default function LinkPreview({ config, blockId }: LinkPreviewProps) {
   const textColor = getColorValue(config?.linkButtonTextColor as BlockColor | string | undefined, "#ffffff");
 
   const hasImage = !!config?.linkButtonImage;
-  
+
   const buttonContent = (
     <div
       className={`w-full rounded-lg flex items-center font-medium text-sm transition-opacity hover:opacity-90 relative ${hasImage ? 'h-16 justify-start pl-4' : 'h-12 justify-center'}`}
@@ -49,7 +49,7 @@ export default function LinkPreview({ config, blockId }: LinkPreviewProps) {
 
   if (linkUrl && blockId) {
     return (
-      <div className="px-4 py-2" data-searchable="true">
+      <div className="px-4" data-searchable="true">
         <a
           href={`/go/${blockId}`}
           className="block w-full"

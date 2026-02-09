@@ -34,7 +34,7 @@ export default function ProfilePreview({ profile }: ProfilePreviewProps) {
 
   return (
     <div className="bg-white mb-4">
-      <div className="px-4 pt-8 pb-4">
+      <div className="px-4">
         <div className="flex gap-3 items-center">
           {profile.imageUrl ? (
             <div className="relative w-16 h-16 overflow-hidden rounded-full bg-slate-50 shrink-0">
