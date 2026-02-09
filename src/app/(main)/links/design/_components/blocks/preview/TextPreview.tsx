@@ -15,16 +15,10 @@ export default function TextPreview({ config }: TextPreviewProps) {
           {textHeading}
         </h3>
       )}
-      {textContent ? (
+      {textContent && (
         <p className="text-sm text-slate-600 whitespace-pre-wrap leading-relaxed">
           {textContent}
         </p>
-      ) : (
-        <div className="space-y-2">
-          <div className="h-3 bg-slate-100 rounded w-full" />
-          <div className="h-3 bg-slate-100 rounded w-5/6" />
-          <div className="h-3 bg-slate-100 rounded w-4/5" />
-        </div>
       )}
     </div>
   );

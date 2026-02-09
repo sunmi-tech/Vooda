@@ -20,7 +20,7 @@ export default function LinkPreview({ config, blockId }: LinkPreviewProps) {
 
   const buttonContent = (
     <div
-      className={`w-full rounded-lg flex items-center font-medium text-sm transition-opacity hover:opacity-90 relative ${hasImage ? 'h-16 justify-start pl-4' : 'h-12 justify-center'}`}
+      className={`w-full rounded-lg flex items-center font-medium text-sm transition-opacity hover:opacity-90 relative ${hasImage ? 'min-h-16 justify-start pl-4 py-2' : 'h-12 justify-center'}`}
       style={{
         backgroundColor: bgColor,
         borderColor: borderColor,
@@ -30,12 +30,12 @@ export default function LinkPreview({ config, blockId }: LinkPreviewProps) {
       } as React.CSSProperties}
     >
       {hasImage && (
-        <div className="relative w-14 h-14 shrink-0">
-          <Image
+        <div className="relative shrink-0">
+          <img
             src={config.linkButtonImage!}
             alt=""
-            fill
-            className="object-contain"
+            className="h-auto w-auto object-contain"
+            style={{ display: 'block', maxHeight: '80px', maxWidth: '80px' }}
           />
         </div>
       )}
