@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { BlockType } from "../../_components/blocks/BlockSelectModal";
 import { ProfileValue } from "../../types/profile";
@@ -14,6 +14,8 @@ export function useLinkDesign(initialLinkId: string) {
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [selectedBlocks, setSelectedBlocks] = useState<BlockType[]>([]);
   const [blockConfigs, setBlockConfigs] = useState<Record<number, BlockConfig>>({});
+  const selectedBlocksRef = useRef<BlockType[]>([]);
+  const blockConfigsRef = useRef<Record<number, BlockConfig>>({});
   const [profile, setProfile] = useState<ProfileValue>({
     name: "",
     bio: "",
@@ -116,6 +118,8 @@ export function useLinkDesign(initialLinkId: string) {
 
           setSelectedBlocks(blocksArray);
           setBlockConfigs(configs);
+          selectedBlocksRef.current = blocksArray;
+          blockConfigsRef.current = configs;
         }
       } catch (error) {
         console.error("링크 데이터 불러오기 실패:", error);
@@ -127,8 +131,48 @@ export function useLinkDesign(initialLinkId: string) {
     loadLinkData();
   }, []); // 초기 로드 시 한 번만 실행
 
+  // selectedBlocks와 blockConfigs 변경 시 ref 동기화
+  useEffect(() => {
+    selectedBlocksRef.current = selectedBlocks;
+  }, [selectedBlocks]);
+
+  useEffect(() => {
+    blockConfigsRef.current = blockConfigs;
+  }, [blockConfigs]);
+
+  // 드래그 앤 드롭으로 순서 변경 시 blockConfigs 재정렬
+  const [pendingReorder, setPendingReorder] = useState<{ fromIndex: number; toIndex: number } | null>(null);
+
+  useEffect(() => {
+    if (pendingReorder) {
+      const { fromIndex, toIndex } = pendingReorder;
+      setBlockConfigs((prevConfigs) => {
+        const newConfigs: Record<number, BlockConfig> = {};
+        
+        // 현재 selectedBlocks의 순서대로 config 배열 생성
+        const configArray = selectedBlocks.map((_, idx) => prevConfigs[idx] || {});
+        
+        // configs도 같은 순서로 재정렬
+        const [movedConfig] = configArray.splice(fromIndex, 1);
+        configArray.splice(toIndex, 0, movedConfig);
+        
+        // 새로운 인덱스로 재할당
+        configArray.forEach((config, idx) => {
+          newConfigs[idx] = config;
+        });
+        
+        return newConfigs;
+      });
+      setPendingReorder(null);
+    }
+  }, [selectedBlocks, pendingReorder]);
+
   const handleDeleteBlock = (index: number) => {
-    setSelectedBlocks((prev) => prev.filter((_, i) => i !== index));
+    setSelectedBlocks((prev) => {
+      const newBlocks = prev.filter((_, i) => i !== index);
+      selectedBlocksRef.current = newBlocks;
+      return newBlocks;
+    });
     setBlockConfigs((prev) => reorderBlockConfigs(prev, index));
   };
 
@@ -144,7 +188,11 @@ export function useLinkDesign(initialLinkId: string) {
 
   const handleSelectBlock = (blockId: BlockType) => {
     const newIndex = selectedBlocks.length;
-    setSelectedBlocks((prev) => [...prev, blockId]);
+    setSelectedBlocks((prev) => {
+      const newBlocks = [...prev, blockId];
+      selectedBlocksRef.current = newBlocks;
+      return newBlocks;
+    });
     // 기본 설정이 있으면 추가
     const defaultConfig = getDefaultBlockConfig(blockId);
     if (defaultConfig) {
@@ -156,40 +204,27 @@ export function useLinkDesign(initialLinkId: string) {
   };
 
   const handleBlockConfigChange = (index: number, config: BlockConfig) => {
-    setBlockConfigs((prev) => ({ ...prev, [index]: config }));
-  };
-
-  const handleReorderBlocks = (fromIndex: number, toIndex: number) => {
-    if (fromIndex === toIndex) return;
-
-    setSelectedBlocks((prev) => {
-      const newBlocks = [...prev];
-      const [moved] = newBlocks.splice(fromIndex, 1);
-      newBlocks.splice(toIndex, 0, moved);
-      return newBlocks;
-    });
-
     setBlockConfigs((prev) => {
-      const newConfigs: Record<number, BlockConfig> = {};
-      const configArray = Object.keys(prev)
-        .map(Number)
-        .sort((a, b) => a - b)
-        .map((idx) => prev[idx]);
-
-      // 순서 변경
-      const [movedConfig] = configArray.splice(fromIndex, 1);
-      configArray.splice(toIndex, 0, movedConfig);
-
-      // 새로운 인덱스로 재할당
-      configArray.forEach((config, idx) => {
-        if (config) {
-          newConfigs[idx] = config;
-        }
-      });
-
+      const newConfigs = { ...prev, [index]: config };
+      blockConfigsRef.current = newConfigs;
       return newConfigs;
     });
   };
+
+  const handleReorderBlocks = useCallback((fromIndex: number, toIndex: number) => {
+    if (fromIndex === toIndex) return;
+
+    // selectedBlocks 먼저 업데이트
+    setSelectedBlocks((prevBlocks) => {
+      const newBlocks = [...prevBlocks];
+      const [movedBlock] = newBlocks.splice(fromIndex, 1);
+      newBlocks.splice(toIndex, 0, movedBlock);
+      return newBlocks;
+    });
+
+    // blockConfigs는 useEffect에서 재정렬
+    setPendingReorder({ fromIndex, toIndex });
+  }, []);
 
   const openBlockModal = () => setIsModalOpen(true);
   const closeBlockModal = () => setIsModalOpen(false);
