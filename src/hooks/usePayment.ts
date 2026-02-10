@@ -69,6 +69,7 @@ export function usePayment(): UsePaymentReturn {
           body: JSON.stringify({
             billingKey: response.billingKey,
             customer_uid: response.customerUid,
+            plan_id: plan.id,
           }),
         });
 
