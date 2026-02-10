@@ -88,8 +88,20 @@ export default function ImageEditor({ config, onChange }: ImageEditorProps) {
             return (
               <div
                 key={index}
-                className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3"
+                className="relative space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3"
               >
+                {/* 슬롯 제거 버튼 - 2개 이상일 때만 표시 */}
+                {displayCount > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => handleImageDelete(index)}
+                    className="absolute top-2 right-2 p-1 bg-red-500 hover:bg-red-600 rounded text-white transition-colors z-30"
+                    aria-label="슬롯 제거"
+                    disabled={uploadingIndex === index}
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
                 {/* 이미지 업로드 */}
                 <div>
                   {image?.imageUrl ? (
@@ -118,17 +130,6 @@ export default function ImageEditor({ config, onChange }: ImageEditorProps) {
                           </span>
                         </label>
                       </div>
-                      {images.length > 1 && image?.imageUrl && (
-                        <button
-                          type="button"
-                          onClick={() => handleImageDelete(index)}
-                          className="absolute top-1 right-1 p-1 bg-slate-900/70 hover:bg-slate-900 rounded text-white transition-colors"
-                          aria-label="이미지 삭제"
-                          disabled={uploadingIndex === index}
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                      )}
                     </div>
                   ) : (
                     <label className={`flex cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-white aspect-square hover:border-slate-400 transition-colors ${uploadingIndex === index ? "opacity-50 cursor-not-allowed" : ""}`}>
