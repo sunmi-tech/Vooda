@@ -26,8 +26,8 @@ export async function uploadImage(
     const formData = new FormData();
     formData.append("file", file);
 
-    const url = isTemp ? "/api/upload/image?temp=true" : "/api/upload/image";
-    const response = await fetch(url, {
+    const apiUrl = isTemp ? "/api/upload/image?temp=true" : "/api/upload/image";
+    const response = await fetch(apiUrl, {
       method: "POST",
       body: formData,
     });
