@@ -25,6 +25,7 @@ export default function LinkDesignPageClient() {
         onAddBlock={linkDesign.openBlockModal}
         onLinkIdChange={linkDesign.setLinkId}
         onOpenPreview={linkDesign.openPreviewModal}
+        onSave={linkDesign.handleSave}
       />
 
       <DesignPreviewPanel

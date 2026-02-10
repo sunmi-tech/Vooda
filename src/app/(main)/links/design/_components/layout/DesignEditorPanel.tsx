@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Smartphone } from "lucide-react";
+import { Smartphone, Save } from "lucide-react";
 import Domain from "../blocks/domain/Domain";
 import Profile from "../blocks/profile/Profile";
 import BlockItem from "../blocks/BlockItem";
@@ -20,6 +20,7 @@ type DesignEditorPanelProps = {
   onAddBlock: () => void;
   onLinkIdChange: (linkId: string) => void;
   onOpenPreview?: () => void;
+  onSave?: () => void;
 };
 
 export default function DesignEditorPanel({
@@ -34,6 +35,7 @@ export default function DesignEditorPanel({
   onAddBlock,
   onLinkIdChange,
   onOpenPreview,
+  onSave,
 }: DesignEditorPanelProps) {
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
@@ -89,6 +91,18 @@ export default function DesignEditorPanel({
 
         {/* 플로팅 액션 버튼 - 블록 추가 */}
         <AddBlockButton onClick={onAddBlock} />
+
+        {/* 모바일 저장 버튼 */}
+        {onSave && (
+          <button
+            onClick={onSave}
+            className="md:hidden w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium mt-4"
+            aria-label="저장"
+          >
+            <Save className="h-4 w-4" />
+            <span className="text-sm">저장</span>
+          </button>
+        )}
 
         {/* 모바일 미리보기 버튼 */}
         {onOpenPreview && (
