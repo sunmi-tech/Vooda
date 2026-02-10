@@ -40,13 +40,13 @@ export function usePayment(): UsePaymentReturn {
           throw new Error("결제 설정이 올바르지 않습니다");
         }
 
-        const issueResponse  = await PortOne.requestIssueBillingKey({
+        const issueResponse = await PortOne.requestIssueBillingKey({
           storeId,
           channelKey,
           billingKeyMethod: "CARD",
         });
 
-        if (!issueResponse ) {
+        if (!issueResponse) {
           // 사용자가 결제창을 닫은 경우
           return;
         }
@@ -55,17 +55,31 @@ export function usePayment(): UsePaymentReturn {
           return alert(issueResponse.message);
         }
 
-        // 서버에 빌링 키 전달 코드
-        // await fetch("", {
-        //   method: "POST",
-        //   headers: {
-        //     "Content-Type": "application/json",
-        //   },
-        //   body: JSON.stringify({
-        //     billingKey: issueResponse.billingKey,
-        //   })
-        // })
-        
+        // 서버에 빌링 키 전달
+        const response = issueResponse as { billingKey?: string; customerUid?: string };
+        if (!response.billingKey || !response.customerUid) {
+          throw new Error("빌링키 발급 정보가 올바르지 않습니다");
+        }
+
+        const saveRes = await fetch("/api/membership/billing_key", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            billingKey: response.billingKey,
+            customer_uid: response.customerUid,
+          }),
+        });
+
+        if (!saveRes.ok) {
+          const err = await saveRes.json().catch(() => ({}));
+          throw new Error(err.error ?? "빌링키 저장에 실패했습니다");
+        }
+
+        toast({ message: "결제 수단이 등록되었습니다", variant: "success" });
+        router.refresh();
+
       } catch (e) {
         const message = e instanceof Error ? e.message : "결제 처리 중 오류가 발생했습니다";
         toast({ message, variant: "error" });
