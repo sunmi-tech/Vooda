@@ -54,12 +54,12 @@ export default function RibbonBannerEditor({
         <label className="mb-2 block text-xs font-medium text-slate-600">
           문구
         </label>
-        <input
-          type="text"
+        <textarea
           value={config.text}
           onChange={(e) => onChange({ ...config, text: e.target.value })}
           placeholder="띠배너 문구를 입력하세요"
-          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400"
+          rows={3}
+          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400 resize-none"
         />
       </div>
 
