@@ -20,7 +20,7 @@ export default function LinkPreview({ config, blockId }: LinkPreviewProps) {
 
   const buttonContent = (
     <div
-      className={`w-full rounded-lg flex items-center font-medium text-sm transition-opacity hover:opacity-90 relative ${hasImage ? 'min-h-16 justify-start pl-4 py-2' : 'h-12 justify-center'}`}
+      className={`w-full rounded-lg flex items-center font-medium text-sm transition-opacity hover:opacity-90 ${hasImage ? 'min-h-16 justify-start pl-4 py-2' : 'h-12 justify-center'}`}
       style={{
         backgroundColor: bgColor,
         borderColor: borderColor,
@@ -29,27 +29,23 @@ export default function LinkPreview({ config, blockId }: LinkPreviewProps) {
         color: textColor,
       } as React.CSSProperties}
     >
-      {hasImage && (
-        <div className="relative shrink-0 flex items-center">
-          <img
-            src={config.linkButtonImage!}
-            alt=""
-            style={{ 
-              display: 'block',
-              maxHeight: '80px',
-              maxWidth: '80px',
-              height: 'auto',
-              width: 'auto',
-              objectFit: 'contain'
-            }}
-          />
-        </div>
-      )}
-      {hasImage ? (
-        <span className="absolute left-1/2 -translate-x-1/2">{linkName}</span>
-      ) : (
-        <span>{linkName}</span>
-      )}
+<div className="relative flex items-center w-full px-4 min-h-[64px]">
+  {hasImage && (
+    <div className="absolute left-4 flex items-center">
+      <img
+        src={config.linkButtonImage!}
+        alt=""
+        className="max-h-[50px] max-w-[50px] object-contain"
+      />
+    </div>
+  )}
+
+  <div className="flex-1 flex justify-center px-16">
+    <span className="text-center break-words line-clamp-2">
+      {linkName}
+    </span>
+  </div>
+</div>
     </div>
   );
 
