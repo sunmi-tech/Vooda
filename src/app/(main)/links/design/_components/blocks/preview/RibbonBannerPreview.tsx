@@ -39,7 +39,7 @@ export default function RibbonBannerPreview({ config }: RibbonBannerPreviewProps
 
   return (
     <div
-      className="w-full h-auto flex items-center justify-start gap-2 px-4 py-2"
+      className="w-full h-auto flex items-center justify-start gap-2 px-4 py-3"
       style={{ backgroundColor: bannerColor }}
     >
       <BannerIcon className="h-4 w-4 text-white shrink-0" />
