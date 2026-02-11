@@ -116,7 +116,7 @@ export default function MobilePreview({
                 {blocks.map((blockId, index) => (
                   <div 
                     key={`${blockId}-${index}`} 
-                    className={index > 0 ? "pt-2" : ""}
+                    className="pt-2"
                   >
                     {renderBlockPreview(blockId, blockConfigs[index])}
                   </div>

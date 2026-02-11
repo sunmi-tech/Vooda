@@ -70,7 +70,7 @@ export default function VideoPreview({ config }: VideoPreviewProps) {
   }
 
   return (
-    <div className="px-4 py-2">
+    <div className="px-4">
       <div className="w-full aspect-video bg-gradient-to-br from-red-100 to-red-200 flex items-center justify-center rounded-lg border border-slate-200">
         <span className="text-red-600 text-xs font-medium">올바른 동영상 URL을 입력하세요</span>
       </div>

@@ -63,7 +63,7 @@ export default function LinkPreview({ config, blockId }: LinkPreviewProps) {
   }
 
   return (
-    <div className="px-4 py-2" data-searchable="true">
+    <div className="px-4" data-searchable="true">
       {buttonContent}
     </div>
   );
