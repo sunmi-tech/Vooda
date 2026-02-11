@@ -78,8 +78,47 @@ export function usePayment(): UsePaymentReturn {
           throw new Error(err.error ?? "빌링키 저장에 실패했습니다");
         }
 
+        const { payment_id } = await saveRes.json();
+        if (!payment_id) {
+          throw new Error("결제 ID를 받지 못했습니다");
+        }
+
+        // 결제 상태 폴링
         toast({ message: "결제 확인 중…", variant: "success" });
-        router.refresh();
+
+        const pollPaymentStatus = async (): Promise<void> => {
+          const maxAttempts = 30; // 최대 30번 시도 (약 30초)
+          const pollInterval = 1000; // 1초마다 폴링
+
+          for (let attempt = 0; attempt < maxAttempts; attempt++) {
+            await new Promise((resolve) => setTimeout(resolve, pollInterval));
+
+            const statusRes = await fetch(`/api/membership/payment-status?payment_id=${payment_id}`);
+            if (!statusRes.ok) {
+              continue; // 에러면 계속 폴링
+            }
+
+            const statusData = await statusRes.json();
+
+            if (statusData.payment_status === "paid") {
+              toast({ message: "결제가 완료되었습니다", variant: "success" });
+              router.refresh();
+              return;
+            }
+
+            if (statusData.payment_status === "failed") {
+              toast({ message: "결제에 실패했습니다", variant: "error" });
+              return;
+            }
+
+            // pending이면 계속 폴링
+          }
+
+          // 타임아웃
+          toast({ message: "결제 확인 시간이 초과되었습니다. 잠시 후 다시 확인해주세요.", variant: "error" });
+        };
+
+        await pollPaymentStatus();
 
       } catch (e) {
         const message = e instanceof Error ? e.message : "결제 처리 중 오류가 발생했습니다";
