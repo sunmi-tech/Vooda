@@ -96,93 +96,36 @@ export async function POST(req: Request) {
         user_id: userId,
         payment_id: paymentId,
         order_id: orderId,
+        item_id: plan_id,
         amount_expected: plan.price,
         currency: plan.currency,
         status: "pending",
     });
 
-    const portoneRes = await fetch(
-        `https://api.portone.io/payments/${encodeURIComponent(paymentId)}/billing-key`,
-        {
-            method: "POST",
-            headers: {
-                Authorization: `PortOne ${PORTONE_API_SECRET}`,
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-                billingKey,
-                orderName: plan.name,
-                customer: { id: customer_uid },
-                amount: { total: plan.price },
-                currency: plan.currency,
-            }),
-        }
-    );
+    // PortOne에 결제 요청 (비동기로 보내고 응답은 기다리지 않음)
+    // 결제 확정은 웹훅에서 처리
+    fetch(`https://api.portone.io/payments/${encodeURIComponent(paymentId)}/billing-key`, {
+        method: "POST",
+        headers: {
+            Authorization: `PortOne ${PORTONE_API_SECRET}`,
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+            billingKey,
+            orderName: plan.name,
+            customer: { id: customer_uid },
+            amount: { total: plan.price },
+            currency: plan.currency,
+        }),
+    }).catch((err) => {
+        // 에러 로깅만 하고 응답은 기다리지 않음
+        console.error("PortOne payment request error:", err);
+    });
 
-    const portoneJson = await portoneRes.json().catch(() => ({}));
-
-    if (!portoneRes.ok) {
-        // 결제 실패 기록
-        await supabaseAdmin
-            .from("payments")
-            .update({
-                status: "failed",
-                raw: portoneJson,
-            })
-            .eq("payment_id", paymentId);
-
-        return NextResponse.json(
-            { error: "PAYMENT_FAILED", detail: portoneJson },
-            { status: 400 }
-        );
-    }
-
-    // 결제 성공 기록
-    await supabaseAdmin
-        .from("payments")
-        .update({
-            status: "paid",
-            raw: portoneJson,
-            paid_at: new Date().toISOString(),
-        })
-        .eq("payment_id", paymentId);
-
-    // 결제 성공 이후 구독 활성화 (월간 +1개월)
-    const now = new Date();
-    const periodStart = now.toISOString();
-
-    const periodEnd = new Date(now);
-    // JS에서 1개월 더하기(말일 이슈가 싫으면 서버/DB에서 interval로 계산하는 방식도 가능)
-    periodEnd.setMonth(periodEnd.getMonth() + 1);
-
-    const { error: subErr } = await supabaseAdmin
-        .from("subscriptions")
-        .upsert(
-            {
-                user_id: userId,
-                plan_id, // 프론트에서 받은 plan_id
-                status: "active",
-                current_period_start: periodStart,
-                current_period_end: periodEnd.toISOString(),
-                updated_at: new Date().toISOString(),
-                // created_at은 insert 시 default now()로 들어가면 굳이 안 넣어도 됨
-            },
-            { onConflict: "user_id" }
-        );
-
-    if (subErr) {
-        // 결제는 성공했는데 구독 저장이 실패한 경우라서 운영상 치명적
-        // 최소한 로그/알람 대상. 응답은 500으로 반환 권장.
-        return NextResponse.json(
-            { error: "SUBSCRIPTION_UPSERT_FAILED", detail: subErr.message, payment_id: paymentId },
-            { status: 500 }
-        );
-    }
-
+    // payment_id만 반환 (결제 확정은 웹훅에서 처리)
     return NextResponse.json({
         ok: true,
         billing_method_id: bm.id,
         payment_id: paymentId,
-        plan_id,
     });
 }

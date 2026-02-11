@@ -78,7 +78,7 @@ export function usePayment(): UsePaymentReturn {
           throw new Error(err.error ?? "빌링키 저장에 실패했습니다");
         }
 
-        toast({ message: "결제 수단이 등록되었습니다", variant: "success" });
+        toast({ message: "결제 확인 중…", variant: "success" });
         router.refresh();
 
       } catch (e) {
