@@ -98,8 +98,8 @@ export default function LoginPage() {
             <Link href="/terms" target="_blank" rel="noopener noreferrer" className="hover:text-slate-600">
               이용약관
             </Link>
-            <Link href="/faq" className="hover:text-slate-600">
-              FAQ
+            <Link href="https://vooda.gitbook.io/vooda-docs/" target="_blank" rel="noopener noreferrer" className="hover:text-slate-600">
+              고객지원
             </Link>
           </div>
 
