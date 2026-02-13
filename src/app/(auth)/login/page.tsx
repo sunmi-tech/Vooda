@@ -92,10 +92,10 @@ export default function LoginPage() {
         {/* 하단 푸터 */}
         <div className="px-10 pb-6">
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-slate-400">
-            <Link href="/privacy" className="hover:text-slate-600">
+            <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="hover:text-slate-600">
               개인정보처리방침
             </Link>
-            <Link href="/terms" className="hover:text-slate-600">
+            <Link href="/terms" target="_blank" rel="noopener noreferrer" className="hover:text-slate-600">
               이용약관
             </Link>
             <Link href="/faq" className="hover:text-slate-600">
