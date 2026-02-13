@@ -116,6 +116,13 @@ export const BLOCK_CATEGORIES: BlockCategory[] = [
         icon: "/block/info.png",
         color: "gray",
       },
+      {
+        id: "map",
+        title: "지도",
+        desc: "주소를 기반으로 지도를 표시합니다.",
+        icon: "/block/map-pin.png",
+        color: "gray",
+      },
     ],
   },
 ];
