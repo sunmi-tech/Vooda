@@ -85,6 +85,8 @@ export default function Footer() {
             <li>
               <Link
                 href="/terms"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="
                   inline-flex items-center justify-center
                   rounded-full px-3 py-1.5
@@ -101,6 +103,8 @@ export default function Footer() {
             <li>
               <Link
                 href="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="
                   inline-flex items-center justify-center
                   rounded-full px-3 py-1.5

@@ -185,8 +185,8 @@ export default function PrivacyPage() {
               개인정보를 계속 보존하여야 하는 경우에는, 해당 개인정보를 별도의 데이터베이스(DB)로 옮기거나 보관장소를
               달리하여 보관합니다.
             </p>
-            <p>
-              파기절차 및 방법은 다음과 같습니다.
+            <div>
+              <p>파기절차 및 방법은 다음과 같습니다.</p>
               <ul className="list-disc pl-5">
                 <li>
                   1. 회사는 개인정보 유효기간제에 따라 1년간 서비스를 이용하지 않은 회원의 개인정보를 별도로 분리 보관하여
@@ -202,7 +202,7 @@ export default function PrivacyPage() {
                   출력물 등은 분쇄하거나 소각하는 방식 등으로 파기합니다.
                 </li>
               </ul>
-            </p>
+            </div>
           </section>
 
           <section className="space-y-2">
@@ -329,7 +329,7 @@ export default function PrivacyPage() {
               - 개인정보 처리 정지 요구<br /><br />
 
               [권리 행사 방법]<br />
-              - aseonmi220@gmail.com로 이메일을 보내 권리를 행사할 수 있으며, 본인 확인 후 이에 대해 
+              - {SUPPORT_EMAIL}로 이메일을 보내 권리를 행사할 수 있으며, 본인 확인 후 이에 대해 
               지체없이 조치하겠습니다. <br />
               - 정보주체는 언제든지 계정 관리에서 자신의 개인정보를 수정하거나 탈퇴할 수 있으며, 자신의 개인정보에 대한
               열람을 요청할 수 있습니다. <br />
@@ -347,7 +347,7 @@ export default function PrivacyPage() {
 
               [개인정보 보호 책임자]<br />
               - 이름 : 안선미<br />
-              - 이메일 : aseonmi220@gmail.com<br />
+              - 이메일 : {SUPPORT_EMAIL}<br />
               - 연락처 : 070-8821-8888<br /><br />
             </p>
           </section>
