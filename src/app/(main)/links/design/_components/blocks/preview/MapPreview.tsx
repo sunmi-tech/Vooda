@@ -18,6 +18,8 @@ type MapPreviewProps = {
 };
 
 export default function MapPreview({ config }: MapPreviewProps) {
+  const title = config?.mapTitle || "";
+  const description = config?.mapDescription || "";
   const address = config?.mapAddress || "";
   const lat = config?.mapLat;
   const lng = config?.mapLng;
@@ -140,10 +142,24 @@ export default function MapPreview({ config }: MapPreviewProps) {
 
   return (
     <div className="px-4">
+      {/* 타이틀 */}
+      {title && (
+        <div className="mb-2">
+          <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+        </div>
+      )}
+
+      {/* 설명 */}
+      {description && (
+        <div className="mb-1">
+          <p className="text-sm text-slate-600 whitespace-pre-line">{description}</p>
+        </div>
+      )}
+
       {/* 주소 표시 */}
       {address && (
         <div className="mb-3">
-          <p className="text-sm font-medium text-slate-900">{address}</p>
+          <p className="text-xs text-slate-500">{address}</p>
         </div>
       )}
 

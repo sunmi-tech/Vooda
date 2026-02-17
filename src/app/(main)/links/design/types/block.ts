@@ -62,6 +62,8 @@ export type BlockConfig = {
     a: string; // 답변
   }>; // FAQ 아이템 배열
   // 지도 블록 설정
+  mapTitle?: string; // 타이틀
+  mapDescription?: string; // 설명
   mapAddress?: string; // 주소
   mapLat?: number; // 위도
   mapLng?: number; // 경도

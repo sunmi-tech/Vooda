@@ -18,6 +18,8 @@ type MapEditorProps = {
 };
 
 export default function MapEditor({ config, onChange }: MapEditorProps) {
+  const [title, setTitle] = useState(config?.mapTitle || "");
+  const [description, setDescription] = useState(config?.mapDescription || "");
   const [address, setAddress] = useState(config?.mapAddress || "");
   const [isSearching, setIsSearching] = useState(false);
   const [isApiReady, setIsApiReady] = useState(false);
@@ -161,6 +163,37 @@ export default function MapEditor({ config, onChange }: MapEditorProps) {
 
   return (
     <div className="space-y-4">
+      <div>
+        <label className="mb-2 block text-xs font-medium text-slate-600">
+          타이틀
+        </label>
+        <input
+          value={title}
+          onChange={(e) => {
+            setTitle(e.target.value);
+            onChange({ ...config, mapTitle: e.target.value });
+          }}
+          placeholder="예: 오시는 길"
+          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400"
+        />
+      </div>
+
+      <div>
+        <label className="mb-2 block text-xs font-medium text-slate-600">
+          설명
+        </label>
+        <textarea
+          value={description}
+          onChange={(e) => {
+            setDescription(e.target.value);
+            onChange({ ...config, mapDescription: e.target.value });
+          }}
+          placeholder="예: 지하철 2호선 강남역 3번 출구에서 도보 5분"
+          rows={3}
+          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400 resize-none"
+        />
+      </div>
+
       <div>
         <label className="mb-2 block text-xs font-medium text-slate-600">
           주소
