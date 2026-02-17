@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Map, MapMarker, MapTypeControl, ZoomControl } from "react-kakao-maps-sdk";
 import { BlockConfig } from "@/app/(main)/links/design/types/block";
 
@@ -21,29 +21,65 @@ export default function MapPreview({ config }: MapPreviewProps) {
   const address = config?.mapAddress || "";
   const lat = config?.mapLat;
   const lng = config?.mapLng;
+  const [isSDKReady, setIsSDKReady] = useState(false);
 
   useEffect(() => {
     if (!lat || !lng) return;
 
+    const checkSDK = () => {
+      if (window.kakao?.maps?.Map) {
+        setIsSDKReady(true);
+        return true;
+      }
+      return false;
+    };
+
     const loadSDK = () => {
       if (window.kakao?.maps?.load) {
         window.kakao.maps.load(() => {
-          window.dispatchEvent(new Event("kakao-maps-loaded"));
+          if (checkSDK()) {
+            window.dispatchEvent(new Event("kakao-maps-loaded"));
+          } else {
+            setTimeout(() => {
+              if (checkSDK()) {
+                window.dispatchEvent(new Event("kakao-maps-loaded"));
+              }
+            }, 500);
+          }
         });
         return true;
       }
       return false;
     };
 
+    if (checkSDK()) return;
+
+    const handleKakaoMapLoaded = () => {
+      checkSDK();
+    };
+    window.addEventListener("kakao-maps-loaded", handleKakaoMapLoaded);
+
     const existingScript = document.querySelector(`script[src*="dapi.kakao.com/v2/maps/sdk.js"]`);
     if (existingScript) {
       if (loadSDK()) return;
-      if (window.kakao?.maps) return;
+      if (checkSDK()) return;
+      
+      let retryCount = 0;
+      const retryInterval = setInterval(() => {
+        retryCount++;
+        if (checkSDK() || retryCount >= 50) {
+          clearInterval(retryInterval);
+        }
+      }, 100);
+      return () => {
+        clearInterval(retryInterval);
+        window.removeEventListener("kakao-maps-loaded", handleKakaoMapLoaded);
+      };
     }
 
     if (window.kakao?.maps) {
       if (loadSDK()) return;
-      return;
+      if (checkSDK()) return;
     }
 
     const script = document.createElement("script");
@@ -62,6 +98,19 @@ export default function MapPreview({ config }: MapPreviewProps) {
     };
 
     document.head.appendChild(script);
+
+    let retryCount = 0;
+    const interval = setInterval(() => {
+      retryCount++;
+      if (checkSDK() || retryCount >= 100) {
+        clearInterval(interval);
+      }
+    }, 100);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("kakao-maps-loaded", handleKakaoMapLoaded);
+    };
   }, [lat, lng]);
 
   if (!lat || !lng) {
@@ -71,6 +120,18 @@ export default function MapPreview({ config }: MapPreviewProps) {
           <div className="text-center">
             <p className="text-sm text-slate-500 mb-2">주소를 입력해주세요</p>
             <p className="text-xs text-slate-400">지도가 여기에 표시됩니다</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isSDKReady) {
+    return (
+      <div className="px-4 py-8">
+        <div className="w-full h-64 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-center">
+          <div className="text-center">
+            <p className="text-sm text-slate-500 mb-2">지도 로딩 중...</p>
           </div>
         </div>
       </div>
