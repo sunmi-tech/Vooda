@@ -48,7 +48,7 @@ export async function GET(req: Request) {
     // 2) profile (1:1)
     const { data: profile, error: profErr } = await supabaseAdmin
         .from("page_profile")
-        .select("page_name, bio, profile_image_url, updated_at")
+        .select("page_name, bio, profile_image_url, profile_type, updated_at")
         .eq("page_id", pageId)
         .maybeSingle();
 

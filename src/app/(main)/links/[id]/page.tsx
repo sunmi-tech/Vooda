@@ -16,6 +16,7 @@ type PageData = {
         page_name: string;
         bio: string | null;
         profile_image_url: string | null;
+        profile_type: string | null;
     } | null;
     social: Array<{
         type: string;
@@ -49,7 +50,7 @@ async function fetchPageData(handle: string): Promise<PageData | null> {
     // 2) profile 조회
     const { data: profile, error: profErr } = await supabaseAdmin
         .from("page_profile")
-        .select("page_name, bio, profile_image_url")
+        .select("page_name, bio, profile_image_url, profile_type")
         .eq("page_id", pageId)
         .maybeSingle();
 
@@ -147,10 +148,12 @@ export default async function LinkPage({
 
     // profile 변환
     if (data.profile) {
+        const profileTypeValue = data.profile.profile_type;
         profile = {
             name: data.profile.page_name || "",
             bio: data.profile.bio || "",
             imageUrl: data.profile.profile_image_url || null,
+            profileType: (profileTypeValue === "image" ? "image" : "default") as "default" | "image",
         };
 
         // social을 snsUrls로 변환
@@ -196,7 +199,7 @@ export default async function LinkPage({
             if (block.data) {
                 try {
                     const config = typeof block.data === "string" ? JSON.parse(block.data) : block.data;
-                    
+
                     // 텍스트 블록의 경우 title을 heading으로 변환 (호환성)
                     if (block.type === "text") {
                         configs[index] = {

@@ -83,7 +83,7 @@ export default function LinkPageContent({
     <div className="w-full max-w-[575px] mx-auto bg-white min-h-screen">
       {/* 프로필 영역 */}
       {profile && (
-        <div className="pt-8">
+        <div className={profile.profileType === "image" ? "" : "pt-8"}>
           <ProfilePreview profile={profile} />
         </div>
       )}

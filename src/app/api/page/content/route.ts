@@ -154,14 +154,16 @@ export async function PUT(req: Request) {
   });
 
   // RPC 호출(트랜잭션)
+  const profilePayload = {
+    page_name,
+    bio: profile.bio ?? null,
+    profile_image_url: profile.profile_image_url ?? null,
+    profile_type: profile.profile_type ?? "default",
+  };
   const { error } = await supabaseAdmin.rpc("save_page_content", {
     p_user_id: userId,
     p_page_id: pageId,
-    p_profile: {
-      page_name,
-      bio: profile.bio ?? null,
-      profile_image_url: profile.profile_image_url ?? null,
-    },
+    p_profile: profilePayload,
     p_social: socialClean,
     p_blocks: blocksClean,
   });

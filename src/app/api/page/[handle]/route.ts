@@ -32,7 +32,7 @@ export async function GET(
   // 2) profile 조회
   const { data: profile, error: profErr } = await supabaseAdmin
     .from("page_profile")
-    .select("page_name, bio, profile_image_url")
+    .select("page_name, bio, profile_image_url, profile_type")
     .eq("page_id", pageId)
     .maybeSingle();
 

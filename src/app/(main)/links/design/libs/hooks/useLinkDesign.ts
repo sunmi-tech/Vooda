@@ -63,6 +63,7 @@ export function useLinkDesign(initialLinkId: string) {
             name: data.profile.page_name || "",
             bio: data.profile.bio || "",
             imageUrl: data.profile.profile_image_url || null,
+            profileType: (data.profile.profile_type as "default" | "image") || "default",
           };
 
           // social을 snsUrls로 변환
@@ -148,19 +149,19 @@ export function useLinkDesign(initialLinkId: string) {
       const { fromIndex, toIndex } = pendingReorder;
       setBlockConfigs((prevConfigs) => {
         const newConfigs: Record<number, BlockConfig> = {};
-        
+
         // 현재 selectedBlocks의 순서대로 config 배열 생성
         const configArray = selectedBlocks.map((_, idx) => prevConfigs[idx] || {});
-        
+
         // configs도 같은 순서로 재정렬
         const [movedConfig] = configArray.splice(fromIndex, 1);
         configArray.splice(toIndex, 0, movedConfig);
-        
+
         // 새로운 인덱스로 재할당
         configArray.forEach((config, idx) => {
           newConfigs[idx] = config;
         });
-        
+
         return newConfigs;
       });
       setPendingReorder(null);
@@ -257,6 +258,7 @@ export function useLinkDesign(initialLinkId: string) {
         page_name: profile.name || "",
         bio: profile.bio || null,
         profile_image_url: profile.imageUrl || null,
+        profile_type: profile.profileType || "default",
       };
 
       // social 변환 (snsUrls -> social 배열)

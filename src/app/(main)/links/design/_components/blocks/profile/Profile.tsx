@@ -19,7 +19,10 @@ export default function Profile({ value, onSave }: ProfileProps) {
   const [isUploading, setIsUploading] = useState(false);
 
   // 편집용 draft
-  const [draft, setDraft] = useState<ProfileValue>(value);
+  const [draft, setDraft] = useState<ProfileValue>({
+    ...value,
+    profileType: value.profileType || "default",
+  });
 
   // SNS 순서를 배열로 관리
   const snsEntries = draft.snsUrls
@@ -28,8 +31,11 @@ export default function Profile({ value, onSave }: ProfileProps) {
 
   // value가 바뀌면 draft도 동기화(로그인 유저 변경 등)
   useEffect(() => {
-    setDraft(value);
-  }, [value.name, value.bio, value.imageUrl, value.email, value.snsUrls]);
+    setDraft({
+      ...value,
+      profileType: value.profileType || "default",
+    });
+  }, [value.name, value.bio, value.imageUrl, value.email, value.snsUrls, value.profileType]);
 
   const handleToggle = () => setOpen((v) => !v);
 
@@ -86,8 +92,9 @@ export default function Profile({ value, onSave }: ProfileProps) {
       newEntries.splice(toIndex, 0, removed);
 
       const reorderedSnsUrls = Object.fromEntries(newEntries) as Partial<Record<SNSPlatform, string>>;
-      setDraft((p) => ({ ...p, snsUrls: reorderedSnsUrls }));
-      onSave?.({ ...draft, snsUrls: reorderedSnsUrls });
+      const updatedDraft = { ...draft, snsUrls: reorderedSnsUrls };
+      setDraft(updatedDraft);
+      onSave?.(updatedDraft);
     }
     setDraggedIndex(null);
     setDragOverIndex(null);
@@ -124,6 +131,42 @@ export default function Profile({ value, onSave }: ProfileProps) {
         <div className="overflow-hidden">
           <div className="px-5 pb-5 pt-5">
             <div className="grid gap-6">
+              {/* 프로필 유형 선택 탭 */}
+              <Field label="프로필 유형">
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const updatedDraft = { ...draft, profileType: "default" };
+                      setDraft(updatedDraft);
+                      onSave?.(updatedDraft);
+                    }}
+                    className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                      draft.profileType === "default"
+                        ? "bg-blue-600 text-white"
+                        : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                    }`}
+                  >
+                    기본형
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const updatedDraft = { ...draft, profileType: "image" };
+                      setDraft(updatedDraft);
+                      onSave?.(updatedDraft);
+                    }}
+                    className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                      draft.profileType === "image"
+                        ? "bg-blue-600 text-white"
+                        : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                    }`}
+                  >
+                    이미지형
+                  </button>
+                </div>
+              </Field>
+
               {/* 프로필 이미지 업로드 */}
               <Field label="프로필 이미지">
                 <button
@@ -148,8 +191,9 @@ export default function Profile({ value, onSave }: ProfileProps) {
                 <input
                   value={draft.name}
                   onChange={(e) => {
-                    setDraft((p) => ({ ...p, name: e.target.value }));
-                    onSave?.({ ...draft, name: e.target.value });
+                    const updatedDraft = { ...draft, name: e.target.value };
+                    setDraft(updatedDraft);
+                    onSave?.(updatedDraft);
                   }}
                   placeholder="페이지명을 입력하세요"
                   className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400"
@@ -163,8 +207,9 @@ export default function Profile({ value, onSave }: ProfileProps) {
                     onChange={(e) => {
                       const value = e.target.value;
                       if (value.length <= 50) {
-                        setDraft((p) => ({ ...p, bio: value }));
-                        onSave?.({ ...draft, bio: value });
+                        const updatedDraft = { ...draft, bio: value };
+                        setDraft(updatedDraft);
+                        onSave?.(updatedDraft);
                       }
                     }}
                     placeholder="소개글을 입력하세요"
@@ -204,8 +249,9 @@ export default function Profile({ value, onSave }: ProfileProps) {
                           onClick={() => {
                             const updatedSnsUrls = { ...draft.snsUrls };
                             delete updatedSnsUrls[platformKey];
-                            setDraft((p) => ({ ...p, snsUrls: updatedSnsUrls }));
-                            onSave?.({ ...draft, snsUrls: updatedSnsUrls });
+                            const updatedDraft = { ...draft, snsUrls: updatedSnsUrls };
+                            setDraft(updatedDraft);
+                            onSave?.(updatedDraft);
                           }}
                           className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-red-500 text-white opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center z-10"
                           aria-label={`${platform.label} 삭제`}
@@ -240,8 +286,9 @@ export default function Profile({ value, onSave }: ProfileProps) {
               ...draft.snsUrls,
               [platform]: url,
             };
-            setDraft((p) => ({ ...p, snsUrls: updatedSnsUrls }));
-            onSave?.({ ...draft, snsUrls: updatedSnsUrls });
+            const updatedDraft = { ...draft, snsUrls: updatedSnsUrls };
+            setDraft(updatedDraft);
+            onSave?.(updatedDraft);
             setIsSNSModalOpen(false);
           }}
         />
