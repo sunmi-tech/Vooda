@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { ChevronDown, X, Plus } from "lucide-react";
-import { ProfileProps, ProfileValue, SNSPlatform } from "../../../types/profile";
+import { ProfileProps, ProfileValue, ProfileType, SNSPlatform } from "../../../types/profile";
 import { SNS_PLATFORMS } from "@/app/(main)/links/design/libs/constants/profile";
 import { uploadImage } from "@/app/(main)/links/design/libs/utils/upload";
 import Avatar from "./Avatar";
@@ -137,7 +137,7 @@ export default function Profile({ value, onSave }: ProfileProps) {
                   <button
                     type="button"
                     onClick={() => {
-                      const updatedDraft = { ...draft, profileType: "default" };
+                      const updatedDraft: ProfileValue = { ...draft, profileType: "default" as ProfileType };
                       setDraft(updatedDraft);
                       onSave?.(updatedDraft);
                     }}
@@ -152,7 +152,7 @@ export default function Profile({ value, onSave }: ProfileProps) {
                   <button
                     type="button"
                     onClick={() => {
-                      const updatedDraft = { ...draft, profileType: "image" };
+                      const updatedDraft: ProfileValue = { ...draft, profileType: "image" as ProfileType };
                       setDraft(updatedDraft);
                       onSave?.(updatedDraft);
                     }}
