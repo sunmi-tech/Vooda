@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: "Vooda 서비스 이용약관",
 };
 
-const LAST_UPDATED = "2026-01-07";
+const LAST_UPDATED = "2026-02-13";
 
 export default function TermsPage() {
   return (
@@ -17,64 +17,82 @@ export default function TermsPage() {
       <div className="mx-auto max-w-3xl px-5 py-12">
         {/* Title */}
         <header className="mb-10">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Vooda 이용약관</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">서비스 이용약관</h1>
           <p className="mt-2 text-sm text-slate-500">최종 개정일: {LAST_UPDATED}</p>
         </header>
 
         {/* Body (글만) */}
         <article className="space-y-8 text-[15px] leading-7 text-slate-800">
           <section>
-            <h2 className="mb-2 text-base font-semibold text-slate-900">제1조 (목적)</h2>
+            <h1 className="text-[22px] font-semibold text-slate-900 mb-2">제1조 (목적)</h1>
             <p>
-              본 약관은 Vooda(이하 “회사”)가 제공하는 Vooda 서비스(이하 “서비스”)의 이용과 관련하여 회사와 회원 간의 권리,
-              의무 및 책임사항, 기타 필요한 사항을 규정함을 목적으로 합니다.
+              vooda 이용약관은 (이하 “약관”이라 함)은 부다랩스(이하 “회사”라 함)가 제공하는 서비스와 
+              관련하여 회사와 이용 고객 (또는 회원)간의 서비스 이용 조건 및 절차, 권리, 의무 및 책임사항, 기타
+              필요한 사항을 규정함을 목적으로 합니다. 
             </p>
           </section>
 
           <section>
-            <h2 className="mb-2 text-base font-semibold text-slate-900">제2조 (용어의 정의)</h2>
-            <p>① “서비스”란 회사가 제공하는 YouTube API 기반의 영상 검색, 채널 검색, 데이터 분석 및 관련 부가 기능을 의미합니다.</p>
-            <p>② “회원”이란 본 약관에 동의하고 서비스를 이용하는 자를 의미합니다.</p>
-            <p>③ “유료서비스”란 회사가 제공하는 서비스 중 회원이 이용요금을 결제하고 이용하는 구독형 서비스를 의미합니다.</p>
-            <p>④ “API Key”란 회원이 Google에서 직접 발급받아 서비스 이용을 위해 입력하는 YouTube Data API Key를 의미합니다.</p>
+            <h1 className="text-[22px] font-semibold text-slate-900 mb-2">제2조 (용어의 정의)</h1>
+            <p>
+              본 약관에서 사용하는 용어의 정의는 다음과 같습니다. 정의되지 않은 용어에 대한 해석은 과계법령 및 
+              서비스 별 안내에서 정하는 바에 따릅니다.<br /><br />
+
+              <ul className="list-disc pl-5">
+                <li>“서비스”란 회사가 제공하는 “vooda” 웹 서비스와 웹 어플리케이션을 말하며, 이와 함께 회사가 제공하는 모든 제반 기능을 말합니다.</li>
+                <li>“회원”이란 서비스 이용약관에 따라 회사와 이용계약을 체결하고 회사에서 제공하는 서비스를 이용하는 자를 말합니다.</li>
+                <li>“회원정보”란 회사의 서비스를 이용하기 위해 회사가 정한 필수 내지 선택 입력 정보로서 서비스 내 
+                  설정 화면을 통해 정보 확인, 변경 처리 등을 회원이 직접 관리할 수 있는 개인정보를 의미합니다.
+                </li>
+                <li>“개시물”이란 회원이 회사가 제공하는 서비스에 등록하는 부호 (URL 포함), 문자, 이미지(사진 포함), 파일 등 일체의 정보를 말합니다.</li>
+                <li>“API Key”란 회원이 Google에서 직접 발급받아 서비스 이용을 위해 입력하는 YouTube Data API Key를 의미합니다.</li>
+                <li>“유료서비스”란 회사가 제공하는 서비스 중 회원이 이용요금을 결제하고 이용하는 구독형 서비스를 의미합니다.</li>
+                <li>“맴버십 회원”이란 유료 서비스를 이용 중인 회원을 의미합니다. 회사는 회원과 맴버십 회원에게 제공하는 서비스에 차별을 두어 제공할 수 있습니다.</li>
+                <li>“정기구독”이란 회원이 유료 서비스를 이용하기 위해 미리 등록한 결제 수단을 통하여 월 단위로 이용 요금이 정기적으로 결제되고,
+                  이용 기간이 자동 갱신되는 유료 서비스 방식을 말합니다.
+                </li>
+                <li>“구독해지”란 회원이 정기 구독을 통한 유료 서비스의 이용을 중단하는 것을 의미합니다. 구독해지에 따른 환불은 본 이용약관의 규정에 따릅니다.</li>
+              </ul>
+            </p>
           </section>
 
           <section>
-            <h2 className="mb-2 text-base font-semibold text-slate-900">제3조 (약관의 효력 및 변경)</h2>
+            <h1 className="text-[22px] font-semibold text-slate-900 mb-2">제3조 (약관의 효력 및 변경)</h1>
             <p>① 본 약관은 회원이 서비스 이용에 동의함으로써 효력이 발생합니다.</p>
             <p>② 회사는 관련 법령을 위반하지 않는 범위에서 본 약관을 변경할 수 있습니다.</p>
-            <p>③ 약관이 변경되는 경우 회사는 적용일자 및 변경 내용을 서비스 화면 또는 공지사항을 통해 사전에 공지합니다.</p>
+            <p>③ 약관이 변경되는 경우, 개정 약관의 적용 일자와 개정이유를 명시하여 현행 약관과 함께 적용일자 7일 전부터 전일까지
+              제 1항의 동의 과정을 거쳐 공지합니다.</p>
             <p>④ 회원이 변경된 약관에 동의하지 않는 경우 서비스 이용을 중단하고 이용계약을 해지할 수 있습니다.</p>
             <p>⑤ 변경된 약관 공지 이후에도 서비스를 계속 이용하는 경우 변경 약관에 동의한 것으로 간주합니다.</p>
-          </section>
-
-          <section>
-            <h2 className="mb-2 text-base font-semibold text-slate-900">제4조 (서비스의 내용)</h2>
-            <p>① 회사가 제공하는 서비스의 내용은 다음과 같습니다.</p>
-            <ul className="mt-2 list-disc pl-5">
-              <li>YouTube 영상 검색 및 분석 서비스</li>
-              <li>YouTube 채널 검색 및 분석 서비스</li>
-              <li>트렌드 영상·채널 탐색 기능</li>
-              <li>기타 회사가 정하는 부가 서비스</li>
-            </ul>
-            <p className="mt-2">
-              ② 회사는 서비스의 내용, 이용방법, 제공 범위를 변경할 수 있으며, 변경 시 사전에 공지합니다.
+            <p>⑥ 본 약관에 동의하는 것은 서비스를 정기적으로 방문하여 약관의 변경사항을 확인하는 것에 동의함을 의미합니다. 
+              변경된 약관에 대한 정보를 알지 못하여 발생하는 회원의 피해에 대하여 회사는 책임을 지지 않습니다.
             </p>
           </section>
 
           <section>
-            <h2 className="mb-2 text-base font-semibold text-slate-900">제5조 (이용계약의 성립)</h2>
+            <h1 className="text-[22px] font-semibold text-slate-900 mb-2">제4조 (약관 외 준칙과 해석)</h1>
+            <p>
+              ① 본 약관에 명시되지 않은 사항에 대해서는 관련법령 또는 회사가 정한 서비스의 세부이용지침 등의 규정에 따릅니다.
+            </p>
+            <p>② 본 약관의 내용 해석상의 이견이 있을 경우에는 일반상관습에서 따르기도 합니다.</p>
+          </section>
+
+          <section>
+            <h1 className="text-[22px] font-semibold text-slate-900 mb-2">제5조 (이용계약의 성립)</h1>
             <p>① 이용계약은 회원이 본 약관에 동의하고 서비스를 이용하는 시점에 성립됩니다.</p>
             <p>② 회사는 다음 각 호에 해당하는 경우 이용을 제한하거나 계약을 해지할 수 있습니다.</p>
             <ul className="mt-2 list-disc pl-5">
               <li>허위 정보를 입력한 경우</li>
               <li>타인의 권리 또는 관련 법령을 침해한 경우</li>
-              <li>서비스 운영을 방해하거나 부정한 방법으로 이용한 경우</li>
+              <li>형법에서 규정한 범죄 혹은 미풍약속을 저해하는 부적절한 행위를 할 우려가 있는 등
+                서비스를 정상적으로 이용할 수 없다고 합리적으로 판단되는 경우
+              </li>
+              
             </ul>
           </section>
 
           <section>
-            <h2 className="mb-2 text-base font-semibold text-slate-900">제6조 (YouTube API 기반 서비스 고지)</h2>
+            <h2 className="mb-2 text-base font-semibold text-slate-900">제6조 (서비스 내용)</h2>
             <p>① 본 서비스는 YouTube API를 활용하여 공개된 데이터를 분석·제공하는 서비스입니다.</p>
             <p>② 본 서비스는 Google LLC 또는 YouTube와 제휴, 승인, 보증을 받은 서비스가 아닙니다.</p>
             <p>③ YouTube API 정책 변경, 서비스 제한, 쿼터 변경 등에 따라 서비스 내용이 변경되거나 중단될 수 있습니다.</p>
