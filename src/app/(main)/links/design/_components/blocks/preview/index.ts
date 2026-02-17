@@ -10,4 +10,5 @@ export { default as IconPreview } from "./IconPreview";
 export { default as DividerPreview } from "./DividerPreview";
 export { default as SchedulePreview } from "./SchedulePreview";
 export { default as FaqPreview } from "./FaqPreview";
+export { default as MapPreview } from "./MapPreview";
 export { default as ProfilePreview } from "./ProfilePreview";

@@ -9,3 +9,4 @@ export { default as DividerEditor } from "./DividerEditor";
 export { default as ScheduleEditor } from "./ScheduleEditor";
 export { default as SearchEditor } from "./SearchEditor";
 export { default as FaqEditor } from "./FaqEditor";
+export { default as MapEditor } from "./MapEditor";

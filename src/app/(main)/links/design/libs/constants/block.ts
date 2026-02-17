@@ -30,6 +30,7 @@ export function getDefaultBlockConfig(
     "purchase-link": undefined,
     icon: undefined,
     schedule: undefined,
+    map: undefined,
   };
 
   return configs[blockId];

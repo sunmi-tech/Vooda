@@ -18,6 +18,7 @@ import {
   DividerPreview,
   SchedulePreview,
   FaqPreview,
+  MapPreview,
 } from "../../design/_components/blocks/preview";
 import ProfilePreview from "../../design/_components/blocks/preview/ProfilePreview";
 
@@ -65,6 +66,8 @@ export default function LinkPageContent({
         return <SchedulePreview config={config} blockId={blockDbId} />;
       case "faq":
         return <FaqPreview config={config} />;
+      case "map":
+        return <MapPreview config={config} />;
       default:
         return (
           <div className="px-4 py-2">

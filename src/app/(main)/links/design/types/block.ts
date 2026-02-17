@@ -61,6 +61,10 @@ export type BlockConfig = {
     q: string; // 질문
     a: string; // 답변
   }>; // FAQ 아이템 배열
+  // 지도 블록 설정
+  mapAddress?: string; // 주소
+  mapLat?: number; // 위도
+  mapLng?: number; // 경도
   // 블록 노출 설정
   visible?: boolean; // 블록 노출 여부 (기본값: true)
   // 예약 노출 설정

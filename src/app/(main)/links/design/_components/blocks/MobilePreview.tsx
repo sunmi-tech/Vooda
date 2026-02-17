@@ -15,6 +15,7 @@ import {
   DividerPreview,
   SchedulePreview,
   FaqPreview,
+  MapPreview,
 } from "./preview";
 import ProfilePreview from "./preview/ProfilePreview";
 
@@ -58,6 +59,8 @@ export default function MobilePreview({
         return <SchedulePreview config={config} />;
       case "faq":
         return <FaqPreview config={config} />;
+      case "map":
+        return <MapPreview config={config} />;
       default:
         return (
           <div className="px-4 py-2">
