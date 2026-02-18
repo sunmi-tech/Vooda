@@ -22,7 +22,9 @@ export type BlockConfig = {
   description?: string; // 설명
   badges?: Array<{ text: string; color: BlockColor | string }>; // 뱃지 배열
   // 이미지 블록 설정
-  images?: Array<{ imageUrl: string; title?: string; linkUrl?: string }>; // 이미지 배열 (최대 2개)
+  images?: Array<{ imageUrl: string; title?: string; linkUrl?: string }>; // 이미지 배열
+  imageType?: "default" | "slide" | "more"; // 이미지 유형 (기본형, 슬라이드형, 더보기형)
+  imageGridCols?: 1 | 2 | 3; // 이미지 그리드 열 수 (기본형, 슬라이드형, 더보기형 공통)
   // 텍스트 블록 설정
   heading?: string; // 제목
   content?: string; // 본문

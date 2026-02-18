@@ -10,8 +10,9 @@ type ImageEditorProps = {
 
 export default function ImageEditor({ config, onChange }: ImageEditorProps) {
   const images = config.images || [];
-  const maxImages = 2;
   const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
+  const imageType = config.imageType || "default";
+  const imageGridCols = config.imageGridCols || 2;
 
   const handleImageChange = async (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -56,42 +57,153 @@ export default function ImageEditor({ config, onChange }: ImageEditorProps) {
   };
 
   const handleAddImage = () => {
-    if (images.length < maxImages) {
-      onChange({ ...config, images: [...images, { imageUrl: "", title: "", linkUrl: "" }] });
-    }
+    onChange({ ...config, images: [...images, { imageUrl: "", title: "", linkUrl: "" }] });
   };
-
-  // 표시할 이미지 슬롯 개수: 최소 1개, 최대 maxImages개
-  const displayCount = Math.min(Math.max(images.length, 1), maxImages);
 
   return (
     <div className="space-y-4">
-      {/* 이미지 그리드 (최대 2개) */}
+      {/* 이미지 유형 선택 탭 */}
+      <div>
+        <label className="block text-xs font-medium text-slate-600 mb-2">
+          이미지 유형
+        </label>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => onChange({ ...config, imageType: "default" })}
+            className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              imageType === "default"
+                ? "bg-blue-600 text-white"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+            }`}
+          >
+            기본형
+          </button>
+          <button
+            type="button"
+            onClick={() => onChange({ ...config, imageType: "slide" })}
+            className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              imageType === "slide"
+                ? "bg-blue-600 text-white"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+            }`}
+          >
+            슬라이드형
+          </button>
+          <button
+            type="button"
+            onClick={() => onChange({ ...config, imageType: "more" })}
+            className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              imageType === "more"
+                ? "bg-blue-600 text-white"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+            }`}
+          >
+            더보기형
+          </button>
+        </div>
+      </div>
+
+      {/* 그리드 설정 */}
+      <div>
+        <label className="block text-xs font-medium text-slate-600 mb-2">
+          그리드 열 수
+        </label>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => onChange({ ...config, imageGridCols: 1 })}
+            className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              imageGridCols === 1
+                ? "bg-blue-600 text-white"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+            }`}
+          >
+            1열
+          </button>
+          <button
+            type="button"
+            onClick={() => onChange({ ...config, imageGridCols: 2 })}
+            className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              imageGridCols === 2
+                ? "bg-blue-600 text-white"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+            }`}
+          >
+            2열
+          </button>
+          <button
+            type="button"
+            onClick={() => onChange({ ...config, imageGridCols: 3 })}
+            className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+              imageGridCols === 3
+                ? "bg-blue-600 text-white"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+            }`}
+          >
+            3열
+          </button>
+        </div>
+      </div>
+
+      {/* 이미지 그리드 */}
       <div>
         <div className="mb-2 flex items-center justify-between">
           <label className="block text-xs font-medium text-slate-600">
-            이미지 (최대 {maxImages}개)
+            이미지 ({images.length}개)
           </label>
-          {images.length < maxImages && (
-            <button
-              type="button"
-              onClick={handleAddImage}
-              className="text-xs text-slate-600 hover:text-slate-900 underline"
-            >
-              + 이미지 추가
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={handleAddImage}
+            className="text-xs text-slate-600 hover:text-slate-900 underline"
+          >
+            + 이미지 추가
+          </button>
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          {Array.from({ length: displayCount }).map((_, index) => {
-            const image = images[index];
+        <div className="grid grid-cols-2 gap-3 max-h-[600px] overflow-y-auto">
+          {images.length === 0 ? (
+            // 이미지가 없을 때 빈 슬롯 1개 표시
+            <div className="relative space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <label className="flex cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-white aspect-square hover:border-slate-400 transition-colors">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => handleImageChange(0, e)}
+                  className="hidden"
+                  disabled={uploadingIndex === 0}
+                />
+                <span className="text-xs text-slate-600">
+                  {uploadingIndex === 0 ? "업로드 중..." : "이미지 업로드"}
+                </span>
+              </label>
+              <div>
+                <input
+                  type="text"
+                  value=""
+                  onChange={(e) => handleImageUpdate(0, "title", e.target.value)}
+                  placeholder="제목"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400"
+                />
+              </div>
+              <div>
+                <input
+                  type="url"
+                  value=""
+                  onChange={(e) => handleImageUpdate(0, "linkUrl", e.target.value)}
+                  placeholder="링크 URL"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400"
+                />
+              </div>
+            </div>
+          ) : (
+            images.map((image, index) => {
             return (
               <div
                 key={index}
                 className="relative space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3"
               >
-                {/* 슬롯 제거 버튼 - 2개 이상일 때만 표시 */}
-                {displayCount > 1 && (
+                {/* 슬롯 제거 버튼 - 1개 이상일 때만 표시 */}
+                {images.length > 0 && (
                   <button
                     type="button"
                     onClick={() => handleImageDelete(index)}
@@ -151,7 +263,7 @@ export default function ImageEditor({ config, onChange }: ImageEditorProps) {
                 <div>
                   <input
                     type="text"
-                    value={image?.title || ""}
+                    value={image.title || ""}
                     onChange={(e) => handleImageUpdate(index, "title", e.target.value)}
                     placeholder="제목"
                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400"
@@ -162,7 +274,7 @@ export default function ImageEditor({ config, onChange }: ImageEditorProps) {
                 <div>
                   <input
                     type="url"
-                    value={image?.linkUrl || ""}
+                    value={image.linkUrl || ""}
                     onChange={(e) => handleImageUpdate(index, "linkUrl", e.target.value)}
                     placeholder="링크 URL"
                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400"
@@ -170,7 +282,8 @@ export default function ImageEditor({ config, onChange }: ImageEditorProps) {
                 </div>
               </div>
             );
-          })}
+            })
+          )}
         </div>
       </div>
     </div>
