@@ -188,25 +188,28 @@ export default function ImagePreview({ config, blockId }: ImagePreviewProps) {
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
-              {/* 인디케이터 */}
-              <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
-                {Array.from({ length: totalPages }).map((_, pageIdx) => (
-                  <button
-                    key={pageIdx}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      goToPage(pageIdx);
-                    }}
-                    className={`h-1.5 rounded-full transition-all ${
-                      pageIdx === currentPage ? "bg-white w-6" : "bg-white/50 w-1.5"
-                    }`}
-                    aria-label={`페이지 ${pageIdx + 1}로 이동`}
-                  />
-                ))}
-              </div>
             </>
           )}
         </div>
+        
+        {/* 인디케이터 - 그리드 아래에 배치 */}
+        {hasMultiplePages && (
+          <div className="flex justify-center gap-1.5 mt-3">
+            {Array.from({ length: totalPages }).map((_, pageIdx) => (
+              <button
+                key={pageIdx}
+                onClick={(e) => {
+                  e.preventDefault();
+                  goToPage(pageIdx);
+                }}
+                className={`h-1.5 rounded-full transition-all ${
+                  pageIdx === currentPage ? "bg-slate-600 w-6" : "bg-slate-300 w-1.5"
+                }`}
+                aria-label={`페이지 ${pageIdx + 1}로 이동`}
+              />
+            ))}
+          </div>
+        )}
       </div>
     );
   }
