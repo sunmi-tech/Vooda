@@ -162,13 +162,13 @@ export default function AccountDeletingPage() {
                 </button>
               )}
               
-              <button
+              {/* <button
                 onClick={handleCompleteDeletion}
                 disabled={isCompleting}
                 className="w-full px-6 py-3 bg-slate-200 text-slate-700 rounded-md font-medium hover:bg-slate-300 transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isCompleting ? "처리 중..." : "완전 탈퇴하기"}
-              </button>
+              </button> */}
             </div>
 
             <p className="text-xs text-slate-500 mt-6">
