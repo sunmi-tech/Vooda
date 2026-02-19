@@ -403,7 +403,7 @@ export default function NavBar({ bannerVisible = true }: NavBarProps) {
                   <button
                     type="button"
                     onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
-                    className="flex items-center gap-2 hover:opacity-80 transition-opacity rounded-full p-1 hover:bg-slate-100"
+                    className="flex items-center gap-2 hover:opacity-80 transition-opacity rounded-lg p-1 hover:bg-slate-100"
                     aria-haspopup="true"
                     aria-expanded={isProfileDropdownOpen}
                   >
