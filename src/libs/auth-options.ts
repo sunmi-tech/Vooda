@@ -54,95 +54,19 @@ export const authOptions: NextAuthOptions = {
             null;
         }
 
-        // 먼저 기존 사용자 확인 (deleted_at 포함)
-        const { data: existingUser, error: findError } = await supabaseAdmin
-          .from("users")
-          .select("*")
-          .eq("provider", provider)
-          .eq("provider_account_id", providerAccountId)
-          .maybeSingle();
-
-        if (findError) {
-          console.error("FIND USER ERROR:", findError);
-        }
-
-        // 기존 사용자가 있는 경우
-        if (existingUser) {
-          const deletedAtValue = (existingUser as any)?.deleted_at;
-          // deleted_at이 있고 7일이 지났으면 실제 삭제 처리
-          if (deletedAtValue) {
-            const deletedAt = new Date(deletedAtValue);
-            const now = new Date();
-            if (now > deletedAt) {
-              // 7일이 지났으면 실제 삭제 처리
-              await supabaseAdmin.from("users").delete().eq("id", existingUser.id);
-              // 삭제 후 새로 생성하도록 아래로 진행
-            } else {
-              // 7일이 지나지 않았으면 deleted_at 유지하면서 업데이트
-              const { data, error } = await supabaseAdmin
-                .from("users")
-                .update({
-                  email,
-                  name,
-                  avatar_url: avatarUrl,
-                  updated_at: new Date().toISOString(),
-                  // deleted_at은 명시적으로 업데이트하지 않음 (유지됨)
-                })
-                .eq("id", existingUser.id)
-                .select("*")
-                .single();
-
-              if (error) {
-                console.error("SUPABASE UPDATE ERROR:", error);
-                return token;
-              }
-
-              (token as any).userId = data.id;
-              // avatarUrl을 token에 저장
-              if (avatarUrl) {
-                (token as any).avatarUrl = avatarUrl;
-              }
-              return token;
-            }
-          } else {
-            // deleted_at이 없는 경우 일반 업데이트
-            const { data, error } = await supabaseAdmin
-              .from("users")
-              .update({
-                email,
-                name,
-                avatar_url: avatarUrl,
-                updated_at: new Date().toISOString(),
-              })
-              .eq("id", existingUser.id)
-              .select("*")
-              .single();
-
-            if (error) {
-              console.error("SUPABASE UPDATE ERROR:", error);
-              return token;
-            }
-
-            (token as any).userId = data.id;
-            // avatarUrl을 token에 저장
-            if (avatarUrl) {
-              (token as any).avatarUrl = avatarUrl;
-            }
-            return token;
-          }
-        }
-
-        // 기존 사용자가 없거나 삭제된 경우 새로 생성
         const { data, error } = await supabaseAdmin
           .from("users")
-          .insert({
-            email,
-            name,
-            avatar_url: avatarUrl,
-            provider,
-            provider_account_id: providerAccountId,
-            updated_at: new Date().toISOString(),
-          })
+          .upsert(
+            {
+              email,
+              name,
+              avatar_url: avatarUrl,
+              provider,
+              provider_account_id: providerAccountId,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: "provider,provider_account_id" }
+          )
           .select("*")
           .single();
 
