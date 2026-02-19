@@ -16,7 +16,6 @@ export default function ProfilePage() {
     plan_name: string | null;
     current_period_end: string | null;
   } | null>(null);
-  const [showWithdrawConfirm, setShowWithdrawConfirm] = useState(false);
 
   useEffect(() => {
     if (status === "authenticated") {
@@ -43,13 +42,8 @@ export default function ProfilePage() {
   }, [status]);
 
   const handleWithdraw = () => {
-    if (!showWithdrawConfirm) {
-      setShowWithdrawConfirm(true);
-      return;
-    }
     // 실제 탈퇴 로직은 여기에 추가
     alert("회원탈퇴 기능은 준비 중입니다.");
-    setShowWithdrawConfirm(false);
   };
 
   if (status === "loading") {
@@ -149,58 +143,31 @@ export default function ProfilePage() {
                   <span className="text-sm text-slate-600">현재 플랜</span>
                   <span className="text-sm font-medium text-slate-400">무료 플랜</span>
                 </div>
-                <div className="pt-3 flex justify-center">
-                  <Link
-                    href="/membership"
-                    className="inline-flex items-center justify-center px-6 py-3 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-hover transition-colors"
-                  >
-                    멤버십 구독하기 →
-                  </Link>
-                </div>
               </div>
             )}
           </div>
         </div>
 
-        {/* 회원탈퇴 카드 */}
-        <div className="rounded-2xl bg-white shadow-sm border border-slate-100 overflow-hidden">
-          <div className="px-6 py-6">
-            <div className="flex flex-col items-center text-center">
-              {showWithdrawConfirm ? (
-                <div className="space-y-3 w-full">
-                  <p className="text-sm text-slate-500">
-                    정말로 탈퇴하시겠습니까? 이 작업은 되돌릴 수 없습니다.
-                  </p>
-                  <div className="flex items-center justify-center gap-3">
-                    <button
-                      onClick={handleWithdraw}
-                      className="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors"
-                    >
-                      탈퇴 확인
-                    </button>
-                    <button
-                      onClick={() => setShowWithdrawConfirm(false)}
-                      className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors"
-                    >
-                      취소
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <p className="text-sm text-slate-500 mb-4">
-                    회원탈퇴 시 모든 데이터가 삭제되며 복구할 수 없습니다.
-                  </p>
-                  <button
-                    onClick={() => setShowWithdrawConfirm(true)}
-                    className="px-4 py-2 text-sm font-medium text-slate-400 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors"
-                  >
-                    회원탈퇴
-                  </button>
-                </>
-              )}
-            </div>
+        {/* 멤버십 구독하기 버튼 */}
+        {(!subscriptionInfo?.status || subscriptionInfo.status !== "active") && (
+          <div className="flex flex-col items-center text-center mt-8">
+            <Link
+              href="/membership"
+              className="px-4 py-2 text-sm font-medium text-primary hover:text-primary-hover transition-colors"
+            >
+              멤버십 구독하기
+            </Link>
           </div>
+        )}
+
+        {/* 회원탈퇴 */}
+        <div className="flex flex-col items-center text-center mt-4">
+          <button
+            onClick={handleWithdraw}
+            className="px-4 py-2 text-sm font-medium text-slate-400 rounded-lg hover:bg-slate-100 transition-colors"
+          >
+            회원탈퇴
+          </button>
         </div>
       </div>
     </main>

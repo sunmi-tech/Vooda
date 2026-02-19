@@ -204,9 +204,10 @@ export const authOptions: NextAuthOptions = {
       (session as any).provider = (token as any).provider;
       (session as any).consentComplete = (token as any).consentComplete ?? false;
       (session as any).avatarUrl = (token as any).avatarUrl ?? null;
-      // session.user에도 avatarUrl 추가 (표시용)
+      // session.user에도 avatarUrl과 provider 추가 (표시용)
       if (session.user) {
         (session.user as any).avatarUrl = (token as any).avatarUrl ?? null;
+        (session.user as any).provider = (token as any).provider;
       }
       return session;
     },
