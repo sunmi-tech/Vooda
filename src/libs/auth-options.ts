@@ -17,7 +17,54 @@ export const authOptions: NextAuthOptions = {
 
   session: { strategy: "jwt" },
 
+  pages: {
+    error: "/auth-error", // 재가입 차단 등 에러 발생 시 이동할 페이지
+  },
+
   callbacks: {
+    async signIn({ user }) {
+      const email = user.email;
+      if (!email) return true; // email이 없으면 통과 (일부 provider는 email이 없을 수 있음)
+
+      try {
+        const { data: existing } = await supabaseAdmin
+          .from("users")
+          .select("deleted_at, restore_until, rejoin_block_until")
+          .eq("email", email)
+          .maybeSingle();
+
+        if (existing?.deleted_at) {
+          const now = new Date();
+          const restoreUntil = existing.restore_until ? new Date(existing.restore_until) : null;
+          const rejoinBlockUntil = existing.rejoin_block_until ? new Date(existing.rejoin_block_until) : null;
+
+          // 0~5일: 로그인 허용 (복구 가능)
+          if (restoreUntil && now < restoreUntil) {
+            return true; // 로그인 허용, 이후 middleware에서 탈퇴 진행중 화면으로 리다이렉트
+          }
+
+          // 6~30일: 로그인 차단 (재가입 불가)
+          if (rejoinBlockUntil && restoreUntil && restoreUntil <= now && now < rejoinBlockUntil) {
+            const daysRemaining = Math.ceil((rejoinBlockUntil.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+            throw new Error(`REJOIN_BLOCKED:${daysRemaining}`);
+          }
+
+          // 30일 이후: 삭제되어서 로그인하면 새로 생성 가능 (기존 레코드가 있으면 upsert에서 처리)
+          // 여기서는 통과
+        }
+
+        return true;
+      } catch (error) {
+        // REJOIN_BLOCKED 에러는 그대로 throw (에러 페이지로 전달)
+        if (error instanceof Error && error.message.startsWith("REJOIN_BLOCKED")) {
+          throw error;
+        }
+        // 다른 에러는 로그만 남기고 통과 (DB 에러 등)
+        console.error("SignIn callback error:", error);
+        return true;
+      }
+    },
+
     async jwt({ token, account, profile, trigger, session }) {
       // ✅ provider를 토큰에 저장 (로그아웃 분기/표시용)
       if (account?.provider) {
@@ -80,6 +127,29 @@ export const authOptions: NextAuthOptions = {
         if (avatarUrl) {
           (token as any).avatarUrl = avatarUrl;
         }
+        
+        // 탈퇴 관련 정보를 토큰에 저장 (middleware에서 사용)
+        if (data.deleted_at) {
+          (token as any).deletedAt = data.deleted_at;
+        }
+        if (data.restore_until) {
+          (token as any).restoreUntil = data.restore_until;
+        }
+      }
+
+      // ✅ userId가 있으면 탈퇴 관련 정보도 갱신
+      const userIdForDeletion = (token as any).userId as string | undefined;
+      if (userIdForDeletion) {
+        const { data: userData } = await supabaseAdmin
+          .from("users")
+          .select("deleted_at, restore_until")
+          .eq("id", userIdForDeletion)
+          .single();
+        
+        if (userData) {
+          (token as any).deletedAt = userData.deleted_at ?? null;
+          (token as any).restoreUntil = userData.restore_until ?? null;
+        }
       }
 
       // ✅ userId가 있지만 avatarUrl이 없으면 DB에서 조회
@@ -128,6 +198,8 @@ export const authOptions: NextAuthOptions = {
       (session as any).provider = (token as any).provider;
       (session as any).consentComplete = (token as any).consentComplete ?? false;
       (session as any).avatarUrl = (token as any).avatarUrl ?? null;
+      (session as any).deletedAt = (token as any).deletedAt ?? null;
+      (session as any).restoreUntil = (token as any).restoreUntil ?? null;
       // session.user에도 avatarUrl과 provider 추가 (표시용)
       if (session.user) {
         (session.user as any).avatarUrl = (token as any).avatarUrl ?? null;

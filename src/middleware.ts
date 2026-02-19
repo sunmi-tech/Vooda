@@ -28,6 +28,8 @@ export async function middleware(req: NextRequest) {
 
   const isLoggedIn = !!token;
   const isConsentPage = pathname.startsWith("/signup/consent");
+  const isDeletingPage = pathname.startsWith("/account/deleting");
+  const isAuthErrorPage = pathname.startsWith("/auth-error");
 
   // 로그인 안 했으면: consent 페이지는 로그인 후에만 가능하므로 로그인으로 보냄
   if (!isLoggedIn) {
@@ -39,12 +41,39 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
+  // 탈퇴 진행중 체크 (로그인한 사용자만)
+  if (isLoggedIn && token) {
+    const deletedAt = (token as any).deletedAt;
+    const restoreUntil = (token as any).restoreUntil;
+
+    // 탈퇴 진행중이고 복구 가능 기간 내라면
+    if (deletedAt && restoreUntil) {
+      const now = new Date();
+      const restoreDate = new Date(restoreUntil);
+
+      // 복구 가능 기간 내 (0~5일)
+      if (now < restoreDate) {
+        // 탈퇴 진행중 페이지가 아니면 리다이렉트
+        if (!isDeletingPage && !isAuthErrorPage) {
+          const url = req.nextUrl.clone();
+          url.pathname = "/account/deleting";
+          return NextResponse.redirect(url);
+        }
+      }
+    } else if (!deletedAt && isDeletingPage) {
+      // 탈퇴 진행중이 아닌데 탈퇴 진행중 페이지에 있으면 홈으로
+      const url = req.nextUrl.clone();
+      url.pathname = "/";
+      return NextResponse.redirect(url);
+    }
+  }
+
   // 4️⃣ consent 체크
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const consentComplete = (token as any).consentComplete === true;
 
   // 동의 미완료면 consent 페이지만 허용
-  if (!consentComplete && !isConsentPage) {
+  if (!consentComplete && !isConsentPage && !isDeletingPage) {
     const url = req.nextUrl.clone();
     url.pathname = "/signup/consent";
     return NextResponse.redirect(url);

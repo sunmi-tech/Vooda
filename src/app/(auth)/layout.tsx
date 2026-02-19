@@ -22,11 +22,12 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // login 페이지와 signup/consent 페이지는 NavBar/Footer 없이 전체 화면 사용
+  // login 페이지와 signup/consent 페이지, account/deleting 페이지는 NavBar/Footer 없이 전체 화면 사용
   const isLoginPage = pathname === "/login";
   const isConsentPage = pathname?.startsWith("/signup/consent");
+  const isDeletingPage = pathname?.startsWith("/account/deleting");
 
-  if (isLoginPage || isConsentPage) {
+  if (isLoginPage || isConsentPage || isDeletingPage) {
     return <>{children}</>;
   }
 

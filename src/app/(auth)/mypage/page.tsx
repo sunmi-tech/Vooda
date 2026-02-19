@@ -41,9 +41,29 @@ export default function ProfilePage() {
     }
   }, [status]);
 
-  const handleWithdraw = () => {
-    // 실제 탈퇴 로직은 여기에 추가
-    alert("회원탈퇴 기능은 준비 중입니다.");
+  const handleWithdraw = async () => {
+    if (!confirm("정말로 탈퇴하시겠습니까? 이 작업은 되돌릴 수 없습니다.")) {
+      return;
+    }
+
+    try {
+      const response = await fetch("/api/users/withdraw", {
+        method: "POST",
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        alert(error.message || error.detail || "회원탈퇴 처리 중 오류가 발생했습니다.");
+        return;
+      }
+
+      // 성공 시 로그아웃
+      await signOut({ redirect: true, callbackUrl: "/" });
+    } catch (error) {
+      console.error("Withdraw error:", error);
+      alert("회원탈퇴 처리 중 오류가 발생했습니다.");
+    }
   };
 
   if (status === "loading") {
