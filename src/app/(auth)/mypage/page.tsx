@@ -156,10 +156,10 @@ export default function ProfilePage() {
                     </span>
                   </div>
                 )}
-                <div className="pt-3">
+                <div className="pt-3 flex justify-center">
                   <Link
                     href="/membership"
-                    className="inline-flex items-center px-4 py-2 text-sm font-medium text-primary hover:text-primary-hover transition-colors"
+                    className="inline-flex items-center justify-center px-6 py-3 text-sm font-semibold text-white bg-primary rounded-lg hover:bg-primary-hover transition-colors"
                   >
                     멤버십 관리 →
                   </Link>
@@ -171,10 +171,10 @@ export default function ProfilePage() {
                   <span className="text-sm text-slate-600">현재 플랜</span>
                   <span className="text-sm font-medium text-slate-400">무료 플랜</span>
                 </div>
-                <div className="pt-3">
+                <div className="pt-3 flex justify-center">
                   <Link
                     href="/membership"
-                    className="inline-flex items-center px-4 py-2 text-sm font-medium text-primary hover:text-primary-hover transition-colors"
+                    className="inline-flex items-center justify-center px-6 py-3 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-hover transition-colors"
                   >
                     멤버십 구독하기 →
                   </Link>
