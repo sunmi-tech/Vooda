@@ -76,19 +76,36 @@ export const authOptions: NextAuthOptions = {
         }
 
         (token as any).userId = data.id;
+        // avatarUrl을 token에 저장
+        if (avatarUrl) {
+          (token as any).avatarUrl = avatarUrl;
+        }
+      }
+
+      // ✅ userId가 있지만 avatarUrl이 없으면 DB에서 조회
+      const userId = (token as any).userId as string | undefined;
+      if (userId && !(token as any).avatarUrl) {
+        const { data: userData } = await supabaseAdmin
+          .from("users")
+          .select("avatar_url")
+          .eq("id", userId)
+          .single();
+        if (userData?.avatar_url) {
+          (token as any).avatarUrl = userData.avatar_url;
+        }
       }
 
       // ✅ consentComplete는 최초 로그인(account) 또는 주기 갱신에서만 RPC로 갱신
-      const userId = (token as any).userId as string | undefined;
+      const userIdForConsent = (token as any).userId as string | undefined;
       const now = Date.now();
       const lastCheckedAt = (token as any).consentCheckedAt as number | undefined;
 
       const shouldRefreshConsent =
         !!account || !lastCheckedAt || now - lastCheckedAt > 10 * 60 * 1000;
 
-      if (userId && shouldRefreshConsent) {
+      if (userIdForConsent && shouldRefreshConsent) {
         const { data, error } = await supabaseAdmin
-          .rpc("get_consent_status", { p_user_id: userId })
+          .rpc("get_consent_status", { p_user_id: userIdForConsent })
           .single();
 
         if (error) {
@@ -99,7 +116,7 @@ export const authOptions: NextAuthOptions = {
         }
 
         (token as any).consentCheckedAt = now;
-      } else if (!userId) {
+      } else if (!userIdForConsent) {
         (token as any).consentComplete = false;
       }
 
@@ -110,6 +127,11 @@ export const authOptions: NextAuthOptions = {
       (session as any).userId = (token as any).userId;
       (session as any).provider = (token as any).provider;
       (session as any).consentComplete = (token as any).consentComplete ?? false;
+      (session as any).avatarUrl = (token as any).avatarUrl ?? null;
+      // session.user에도 avatarUrl 추가 (표시용)
+      if (session.user) {
+        (session.user as any).avatarUrl = (token as any).avatarUrl ?? null;
+      }
       return session;
     },
   },

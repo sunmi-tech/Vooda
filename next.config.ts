@@ -27,6 +27,20 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "*.s3.amazonaws.com",
       },
+      // Google 프로필 이미지
+      {
+        protocol: "https",
+        hostname: "lh3.googleusercontent.com",
+      },
+      // 카카오 프로필 이미지
+      {
+        protocol: "https",
+        hostname: "k.kakaocdn.net",
+      },
+      {
+        protocol: "https",
+        hostname: "dn.kakaocdn.net",
+      },
     ],
   },
 };

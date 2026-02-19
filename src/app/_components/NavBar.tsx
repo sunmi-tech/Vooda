@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { useSession, signOut } from "next-auth/react";
-import { ChevronDown, ChevronUp } from "lucide-react";
 import HoverSwapText from "./ui/HoverSwapText";
 import { NavItem } from "@/types/nav";
 import { User } from "next-auth";
@@ -106,6 +105,7 @@ function MobileMenu({
   onClose,
   isAuthed,
   userName,
+  avatarUrl,
   onLogout,
   onAnalyticsClick,
 }: {
@@ -114,6 +114,7 @@ function MobileMenu({
   onClose: () => void;
   isAuthed: boolean;
   userName: string | null | undefined;
+  avatarUrl: string | null | undefined;
   onLogout: () => void;
   onAnalyticsClick?: () => void;
 }) {
@@ -196,6 +197,30 @@ function MobileMenu({
           <div className="p-4 space-y-2">
             {isAuthed ? (
               <>
+                <Link
+                  href="/mypage"
+                  onClick={onClose}
+                  className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50 rounded-lg transition-colors"
+                >
+                  {avatarUrl ? (
+                    <Image
+                      src={avatarUrl}
+                      alt="프로필"
+                      width={40}
+                      height={40}
+                      className="rounded-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center">
+                      <span className="text-sm text-slate-500">
+                        {userName?.[0]?.toUpperCase() ?? "U"}
+                      </span>
+                    </div>
+                  )}
+                  <span className="text-base font-medium text-slate-900">
+                    {userName ?? "사용자"}
+                  </span>
+                </Link>
                 <button
                   onClick={() => {
                     onLogout();
@@ -239,8 +264,40 @@ export default function NavBar({ bannerVisible = true }: NavBarProps) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const provider = (session?.user as any)?.provider;
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
+  const [subscriptionInfo, setSubscriptionInfo] = useState<{
+    status: string | null;
+    plan_name: string | null;
+  } | null>(null);
 
   const isAuthed = status === "authenticated";
+
+  // 구독 정보 가져오기
+  useEffect(() => {
+    if (!isAuthed) {
+      setSubscriptionInfo(null);
+      return;
+    }
+
+    const fetchSubscription = async () => {
+      try {
+        const response = await fetch("/api/membership/subscription", {
+          credentials: "include",
+        });
+        if (response.ok) {
+          const data = await response.json();
+          setSubscriptionInfo({
+            status: data.status,
+            plan_name: data.plan_name,
+          });
+        }
+      } catch (error) {
+        console.error("Failed to fetch subscription:", error);
+      }
+    };
+
+    fetchSubscription();
+  }, [isAuthed]);
 
   // 링크 분석 클릭 핸들러
   const handleAnalyticsClick = async (e?: React.MouseEvent) => {
@@ -297,12 +354,28 @@ export default function NavBar({ bannerVisible = true }: NavBarProps) {
     else window.location.href = "/";
   };
 
-  // pathname 변경 시 모바일 메뉴 닫기
+  // pathname 변경 시 모바일 메뉴 및 프로필 드롭다운 닫기
   // Note: pathname 변경 시 메뉴를 자동으로 닫는 것은 일반적인 UX 패턴
   useEffect(() => {
     setIsMobileMenuOpen(false);
+    setIsProfileDropdownOpen(false);
     // eslint-disable-next-line react-compiler/react-compiler
   }, [pathname]);
+
+  // 외부 클릭 시 프로필 드롭다운 닫기
+  useEffect(() => {
+    if (!isProfileDropdownOpen) return;
+
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (!target.closest('[data-profile-dropdown]')) {
+        setIsProfileDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [isProfileDropdownOpen]);
 
   return (
     <nav
@@ -325,16 +398,143 @@ export default function NavBar({ bannerVisible = true }: NavBarProps) {
           <div className="hidden md:flex items-center gap-3">
             {isAuthed ? (
               <>
-                <span className="text-sm text-slate-600">
-                  {(session?.user as User)?.name ?? "사용자"}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="px-4 py-2 text-sm font-semibold text-primary hover:text-primary-hover transition-colors"
-                >
-                  로그아웃
-                </button>
+                {/* 프로필 드롭다운 */}
+                <div className="relative" data-profile-dropdown>
+                  <button
+                    type="button"
+                    onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
+                    className="flex items-center gap-2 hover:opacity-80 transition-opacity rounded-full p-1 hover:bg-slate-100"
+                    aria-haspopup="true"
+                    aria-expanded={isProfileDropdownOpen}
+                  >
+                    {(session?.user as any)?.avatarUrl ? (
+                      <Image
+                        src={(session?.user as any).avatarUrl}
+                        alt="프로필"
+                        width={32}
+                        height={32}
+                        className="rounded-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center">
+                        <span className="text-xs text-slate-500">
+                          {(session?.user as User)?.name?.[0]?.toUpperCase() ?? "U"}
+                        </span>
+                      </div>
+                    )}
+                    <span className="text-sm text-slate-600">
+                      {(session?.user as User)?.name ?? "사용자"}
+                    </span>
+                  </button>
+
+                  {/* 드롭다운 메뉴 */}
+                  {isProfileDropdownOpen && (
+                    <div className="absolute right-0 top-full mt-2 w-72 rounded-2xl shadow-lg bg-white overflow-hidden z-50">
+                      {/* 프로필 정보 섹션 */}
+                      <div className="px-4 py-4">
+                        <div className="flex items-center gap-3 mb-3">
+                          {(session?.user as any)?.avatarUrl ? (
+                            <Image
+                              src={(session?.user as any).avatarUrl}
+                              alt="프로필"
+                              width={48}
+                              height={48}
+                              className="rounded-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-12 h-12 rounded-full bg-slate-200 flex items-center justify-center shrink-0">
+                              <span className="text-base text-slate-500">
+                                {(session?.user as User)?.name?.[0]?.toUpperCase() ?? "U"}
+                              </span>
+                            </div>
+                          )}
+                          <div className="flex-1 min-w-0">
+                            <div className="text-sm text-slate-500 mb-1">안녕하세요</div>
+                            <div className="text-base font-semibold text-slate-900 truncate">
+                              {(session?.user as User)?.name ?? "사용자"}님
+                            </div>
+                            {(session?.user as User)?.email && (
+                              <div className="text-xs text-slate-500 truncate mt-1">
+                                {(session?.user as User).email}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        {/* 구독 정보 */}
+                        {subscriptionInfo?.status === "active" && subscriptionInfo.plan_name ? (
+                          <div className="mt-3 pt-3">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs text-slate-500">구독 정보</span>
+                              <span className="text-xs font-medium text-slate-900">
+                                {subscriptionInfo.plan_name}
+                              </span>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="mt-3 pt-3">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs text-slate-500">구독 정보</span>
+                              <span className="text-xs font-medium text-slate-400">무료 플랜</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* 메뉴 항목 */}
+                      <div className="py-1">
+                        <Link
+                          href="/mypage"
+                          onClick={() => setIsProfileDropdownOpen(false)}
+                          className="flex items-center gap-3 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
+                        >
+                          <svg
+                            className="w-4 h-4 text-slate-500"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
+                            />
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                            />
+                          </svg>
+                          설정
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsProfileDropdownOpen(false);
+                            handleLogout();
+                          }}
+                          className="w-full flex items-center gap-3 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 transition-colors text-left"
+                        >
+                          <svg
+                            className="w-4 h-4 text-slate-500"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+                            />
+                          </svg>
+                          로그아웃
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </>
             ) : (
               <Link
@@ -375,6 +575,7 @@ export default function NavBar({ bannerVisible = true }: NavBarProps) {
         onClose={() => setIsMobileMenuOpen(false)}
         isAuthed={isAuthed}
         userName={(session?.user as User)?.name}
+        avatarUrl={(session?.user as any)?.avatarUrl}
         onLogout={handleLogout}
         onAnalyticsClick={handleAnalyticsClick}
       />
