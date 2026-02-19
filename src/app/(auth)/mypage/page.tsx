@@ -16,7 +16,6 @@ export default function ProfilePage() {
     plan_name: string | null;
     current_period_end: string | null;
   } | null>(null);
-  const [isWithdrawing, setIsWithdrawing] = useState(false);
   const [showWithdrawConfirm, setShowWithdrawConfirm] = useState(false);
 
   useEffect(() => {
@@ -43,35 +42,14 @@ export default function ProfilePage() {
     }
   }, [status]);
 
-  const handleWithdraw = async () => {
+  const handleWithdraw = () => {
     if (!showWithdrawConfirm) {
       setShowWithdrawConfirm(true);
       return;
     }
-
-    setIsWithdrawing(true);
-    try {
-      const response = await fetch("/api/user/withdraw", {
-        method: "POST",
-        credentials: "include",
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        alert(error.detail || "회원탈퇴 처리 중 오류가 발생했습니다.");
-        setIsWithdrawing(false);
-        return;
-      }
-
-      // 로그아웃 처리
-      await signOut({ redirect: false });
-      alert("회원탈퇴가 완료되었습니다.");
-      router.push("/");
-    } catch (error) {
-      console.error("Withdraw error:", error);
-      alert("회원탈퇴 처리 중 오류가 발생했습니다.");
-      setIsWithdrawing(false);
-    }
+    // 실제 탈퇴 로직은 여기에 추가
+    alert("회원탈퇴 기능은 준비 중입니다.");
+    setShowWithdrawConfirm(false);
   };
 
   if (status === "loading") {
@@ -185,7 +163,7 @@ export default function ProfilePage() {
         </div>
 
         {/* 회원탈퇴 카드 */}
-        <div className="rounded-2xl bg-white border border-slate-200 overflow-hidden">
+        <div className="rounded-2xl bg-white shadow-sm border border-slate-100 overflow-hidden">
           <div className="px-6 py-6">
             <div className="flex flex-col items-center text-center">
               {showWithdrawConfirm ? (
@@ -196,18 +174,13 @@ export default function ProfilePage() {
                   <div className="flex items-center justify-center gap-3">
                     <button
                       onClick={handleWithdraw}
-                      disabled={isWithdrawing}
-                      className="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors"
                     >
-                      {isWithdrawing ? "처리 중..." : "탈퇴 확인"}
+                      탈퇴 확인
                     </button>
                     <button
-                      onClick={() => {
-                        setShowWithdrawConfirm(false);
-                        setIsWithdrawing(false);
-                      }}
-                      disabled={isWithdrawing}
-                      className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors disabled:opacity-50"
+                      onClick={() => setShowWithdrawConfirm(false)}
+                      className="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors"
                     >
                       취소
                     </button>

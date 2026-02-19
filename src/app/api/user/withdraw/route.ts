@@ -4,8 +4,8 @@ import { supabaseAdmin } from "@/libs/supabase-admin";
 
 /**
  * POST /api/user/withdraw
- * - 회원 탈퇴 처리
- * - 사용자 데이터 삭제 및 계정 비활성화
+ * - 회원 탈퇴 요청 처리
+ * - deleted_at을 7일 후로 설정 (7일 동안 복구 가능)
  */
 export async function POST(req: Request) {
   // 1) 인증(NextAuth)
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    // 2) 구독이 있으면 먼저 취소 처리 (필요시)
+    // 2) 구독이 있으면 먼저 취소 처리
     const { data: subscription } = await supabaseAdmin
       .from("subscriptions")
       .select("id, status")
@@ -28,7 +28,7 @@ export async function POST(req: Request) {
       .maybeSingle();
 
     if (subscription?.status === "active") {
-      // 구독 취소 처리 (필요시 빌링키도 취소)
+      // 구독 취소 처리
       await supabaseAdmin
         .from("subscriptions")
         .update({ status: "cancelled" })
@@ -42,29 +42,35 @@ export async function POST(req: Request) {
         .eq("status", "active");
     }
 
-    // 3) 사용자 관련 데이터 삭제 (CASCADE로 자동 삭제되는 것들도 있음)
-    // - pages (CASCADE로 page_profile, page_social_links, page_blocks 삭제)
-    // - user_saved_channels
-    // - payments
-    // - subscriptions
-    // - billing_methods
+    // 3) deleted_at을 7일 후로 설정
+    const deletedAt = new Date();
+    deletedAt.setDate(deletedAt.getDate() + 7);
+    const deletedAtISO = deletedAt.toISOString();
 
-    // 4) users 테이블에서 삭제 또는 비활성화
-    // 실제 삭제 대신 deleted_at을 설정하는 것이 더 안전할 수 있음
-    const { error: deleteErr } = await supabaseAdmin
+    console.log("Setting deleted_at:", deletedAtISO, "for user:", userId);
+
+    const { data: updatedUser, error: updateErr } = await supabaseAdmin
       .from("users")
-      .delete()
-      .eq("id", userId);
+      .update({ deleted_at: deletedAtISO })
+      .eq("id", userId)
+      .select("*")
+      .single();
 
-    if (deleteErr) {
-      console.error("USER DELETE ERROR:", deleteErr);
+    if (updateErr) {
+      console.error("USER WITHDRAW ERROR:", updateErr);
       return NextResponse.json(
-        { error: "DELETE_FAILED", detail: deleteErr.message },
+        { error: "UPDATE_FAILED", detail: updateErr.message },
         { status: 500 }
       );
     }
 
-    return NextResponse.json({ ok: true });
+    console.log("Updated user deleted_at:", (updatedUser as any)?.deleted_at);
+
+    return NextResponse.json({ 
+      ok: true,
+      deleted_at: deletedAtISO,
+      message: "탈퇴 요청이 완료되었습니다. 7일 내에 복구할 수 있습니다."
+    });
   } catch (error) {
     console.error("WITHDRAW ERROR:", error);
     return NextResponse.json(
