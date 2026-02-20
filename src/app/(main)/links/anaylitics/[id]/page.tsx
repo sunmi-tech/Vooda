@@ -93,24 +93,23 @@ async function fetchAnalyticsData(pageId: string, handle: string): Promise<Analy
   }
   const raw: RawAnalyticsData = await response.json();
   
-  // 디버깅: API 응답 확인
-  console.log("Raw analytics data:", raw);
-  console.log("Daily7 data:", raw.daily7);
-  console.log("Monthly data:", raw.monthly);
-  
   // topLinks의 block_id로 블록 정보 가져오기
   const blockIds = raw.topLinks.map((link) => link.block_id);
   let blockMap = new Map<string, { id: string; type: string; data: any }>();
   
   if (blockIds.length > 0) {
-    // /api/page/[handle]에서 블록 정보 가져오기
-    const pageResponse = await fetch(`/api/page/${handle}`);
-    if (pageResponse.ok) {
-      const pageData: { blocks?: Array<{ id: string; type: string; data: any }> } = await pageResponse.json();
-      if (pageData.blocks) {
-        const relevantBlocks = pageData.blocks.filter((b) => blockIds.includes(b.id));
-        blockMap = new Map(relevantBlocks.map((b) => [b.id, b]));
+    try {
+      // /api/page/[handle]에서 블록 정보 가져오기
+      const pageResponse = await fetch(`/api/page/${handle}`);
+      if (pageResponse.ok) {
+        const pageData: { blocks?: Array<{ id: string; type: string; data: any }> } = await pageResponse.json();
+        if (pageData.blocks) {
+          const relevantBlocks = pageData.blocks.filter((b) => blockIds.includes(b.id));
+          blockMap = new Map(relevantBlocks.map((b) => [b.id, b]));
+        }
       }
+    } catch (error) {
+      // 블록 정보 가져오기 실패 시 무시
     }
   }
   
@@ -128,32 +127,52 @@ async function fetchAnalyticsData(pageId: string, handle: string): Promise<Analy
       let href: string | undefined = undefined;
       
       if (block) {
-        const data = typeof block.data === "string" ? JSON.parse(block.data) : block.data;
-        
-        if (block.type === "link") {
-          title = data.title || data.heading || title;
-          href = data.linkUrl || data.url || data.href;
-        } else if (block.type === "purchase-link") {
-          const items = data.purchaseItems || [];
-          const item = items[link.item_index];
-          if (item) {
-            title = item.title || item.name || title;
-            href = item.linkUrl || item.url || item.href;
+        try {
+          const data = typeof block.data === "string" ? JSON.parse(block.data) : block.data;
+          
+          if (block.type === "link") {
+            title = data.title || data.heading || data.label || title;
+            href = data.linkUrl || data.url || data.href;
+          } else if (block.type === "purchase-link") {
+            const items = data.purchaseItems || [];
+            const itemIndex = link.item_index ?? 0;
+            const item = items[itemIndex];
+            if (item) {
+              title = item.title || item.name || item.label || title;
+              href = item.linkUrl || item.url || item.href;
+            } else {
+              // 아이템이 없으면 블록 자체의 title 사용
+              title = data.title || data.heading || title;
+            }
+          } else if (block.type === "image") {
+            const images = data.images || [];
+            const itemIndex = link.item_index ?? 0;
+            const item = images[itemIndex];
+            if (item) {
+              title = item.title || item.alt || item.label || title;
+              href = item.linkUrl || item.url || item.href;
+            } else {
+              // 이미지가 없으면 블록 자체의 title 사용
+              title = data.title || data.heading || title;
+            }
+          } else if (block.type === "schedule") {
+            const items = data.scheduleItems || [];
+            const itemIndex = link.item_index ?? 0;
+            const item = items[itemIndex];
+            if (item) {
+              title = item.title || item.name || item.label || title;
+              href = item.linkUrl || item.url || item.href;
+            } else {
+              // 아이템이 없으면 블록 자체의 title 사용
+              title = data.title || data.heading || title;
+            }
+          } else {
+            // 알 수 없는 타입이면 블록 데이터에서 title 찾기
+            title = data.title || data.heading || data.label || title;
+            href = data.linkUrl || data.url || data.href;
           }
-        } else if (block.type === "image") {
-          const images = data.images || [];
-          const item = images[link.item_index];
-          if (item) {
-            title = item.title || item.alt || title;
-            href = item.linkUrl || item.url || item.href;
-          }
-        } else if (block.type === "schedule") {
-          const items = data.scheduleItems || [];
-          const item = items[link.item_index];
-          if (item) {
-            title = item.title || item.name || title;
-            href = item.linkUrl || item.url || item.href;
-          }
+        } catch (error) {
+          // 블록 데이터 파싱 실패 시 기본값 사용
         }
       }
       
@@ -168,7 +187,6 @@ async function fetchAnalyticsData(pageId: string, handle: string): Promise<Analy
       // RPC 함수가 visitors를 반환하지 않을 수 있으므로 안전하게 처리
       const visitors = (item as any).visitors ?? 0;
       const views = item.views ?? 0;
-      console.log("Daily item:", item, "visitors:", visitors, "views:", views);
       return {
         date: item.day,
         views,
@@ -180,7 +198,6 @@ async function fetchAnalyticsData(pageId: string, handle: string): Promise<Analy
       // RPC 함수가 visitors를 반환하지 않을 수 있으므로 안전하게 처리
       const visitors = (item as any).visitors ?? 0;
       const views = item.views ?? 0;
-      console.log("Monthly item:", item, "visitors:", visitors, "views:", views);
       return {
         date: item.month,
         views,
