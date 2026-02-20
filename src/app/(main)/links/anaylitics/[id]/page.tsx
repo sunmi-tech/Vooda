@@ -17,7 +17,8 @@ type PageData = {
 
 type RawAnalyticsData = {
   kpi: {
-    views: number;
+    views: number; // 누적 조회수
+    visitors: number; // 누적 방문자 (is_visitor=true인 레코드 수)
     clicks: number;
     ctr: number;
   };
@@ -32,19 +33,22 @@ type RawAnalyticsData = {
   }>;
   daily7: Array<{
     day: string;
-    views: number;
+    views: number; // 일별 조회수
+    visitors: number; // 일별 방문자
     clicks: number;
   }>;
   monthly: Array<{
     month: string;
-    views: number;
+    views: number; // 월별 조회수
+    visitors: number; // 월별 방문자
     clicks: number;
   }>;
 };
 
 type AnalyticsData = {
   kpi: {
-    views: number;
+    views: number; // 누적 조회수
+    visitors: number; // 누적 방문자
     clicks: number;
     ctr: number;
   };
@@ -59,11 +63,13 @@ type AnalyticsData = {
   }>;
   daily7: Array<{
     date: string;
+    views: number; // 일별 조회수
     visitors: number;
     clicks: number;
   }>;
   monthly: Array<{
     date: string;
+    views: number; // 월별 조회수
     visitors: number;
     clicks: number;
   }>;
@@ -87,6 +93,11 @@ async function fetchAnalyticsData(pageId: string, handle: string): Promise<Analy
   }
   const raw: RawAnalyticsData = await response.json();
   
+  // 디버깅: API 응답 확인
+  console.log("Raw analytics data:", raw);
+  console.log("Daily7 data:", raw.daily7);
+  console.log("Monthly data:", raw.monthly);
+  
   // topLinks의 block_id로 블록 정보 가져오기
   const blockIds = raw.topLinks.map((link) => link.block_id);
   let blockMap = new Map<string, { id: string; type: string; data: any }>();
@@ -105,7 +116,12 @@ async function fetchAnalyticsData(pageId: string, handle: string): Promise<Analy
   
   // 데이터 변환
   return {
-    kpi: raw.kpi,
+    kpi: {
+      views: raw.kpi.views ?? 0,
+      visitors: raw.kpi.visitors ?? 0,
+      clicks: raw.kpi.clicks ?? 0,
+      ctr: raw.kpi.ctr ?? 0,
+    },
     topLinks: raw.topLinks.map((link) => {
       const block = blockMap.get(link.block_id);
       let title = `블록 ${link.block_id.slice(0, 8)}...`;
@@ -148,16 +164,30 @@ async function fetchAnalyticsData(pageId: string, handle: string): Promise<Analy
       };
     }),
     deviceRank: raw.deviceRank,
-    daily7: raw.daily7.map((item) => ({
-      date: item.day,
-      visitors: item.views,
-      clicks: item.clicks,
-    })),
-    monthly: raw.monthly.map((item) => ({
-      date: item.month,
-      visitors: item.views,
-      clicks: item.clicks,
-    })),
+    daily7: raw.daily7.map((item) => {
+      // RPC 함수가 visitors를 반환하지 않을 수 있으므로 안전하게 처리
+      const visitors = (item as any).visitors ?? 0;
+      const views = item.views ?? 0;
+      console.log("Daily item:", item, "visitors:", visitors, "views:", views);
+      return {
+        date: item.day,
+        views,
+        visitors,
+        clicks: item.clicks ?? 0,
+      };
+    }),
+    monthly: raw.monthly.map((item) => {
+      // RPC 함수가 visitors를 반환하지 않을 수 있으므로 안전하게 처리
+      const visitors = (item as any).visitors ?? 0;
+      const views = item.views ?? 0;
+      console.log("Monthly item:", item, "visitors:", visitors, "views:", views);
+      return {
+        date: item.month,
+        views,
+        visitors,
+        clicks: item.clicks ?? 0,
+      };
+    }),
   };
 }
 

@@ -4,6 +4,7 @@ import { getClientIp, hashIp, isUuid, getDevice } from "@/libs/track";
 
 type Body = {
   pageId: string;
+  isVisitor?: boolean; // 방문자 여부 (24시간 내 첫 방문인지)
 };
 
 export async function POST(req: Request) {
@@ -29,6 +30,7 @@ export async function POST(req: Request) {
 
     const device = getDevice(userAgent);
 
+    // 조회수는 항상 카운트, 방문자는 isVisitor가 true일 때만 카운트
     const { error } = await supabaseAdmin.from("page_views").insert({
       page_id: body.pageId,
       ip_hash: ipHash,
@@ -36,6 +38,7 @@ export async function POST(req: Request) {
       referrer,
       country,
       device,
+      is_visitor: body.isVisitor ?? false, // 방문자 여부 (24시간 내 첫 방문인 경우만 true)
     });
 
     if (error) {

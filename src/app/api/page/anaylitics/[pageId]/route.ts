@@ -49,7 +49,7 @@ export async function GET(
   }
 
   return NextResponse.json({
-    kpi: kpiRes.data?.[0] ?? { views: 0, clicks: 0, ctr: 0 },
+    kpi: kpiRes.data?.[0] ?? { views: 0, visitors: 0, clicks: 0, ctr: 0 },
     topLinks: topRes.data ?? [],
     deviceRank: devRes.data ?? [],
     daily7: dailyRes.data ?? [],

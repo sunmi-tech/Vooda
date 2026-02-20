@@ -1,6 +1,6 @@
 "use client";
 
-import { Users, MousePointer2, Percent, BadgeCheck } from "lucide-react";
+import { Users, MousePointer2, Percent, BadgeCheck, Eye } from "lucide-react";
 
 type Metric = {
     label: string;
@@ -10,7 +10,8 @@ type Metric = {
 
 type SummaryCardProps = {
     kpi?: {
-        views: number;
+        views: number; // 누적 조회수
+        visitors: number; // 누적 방문자
         clicks: number;
         ctr: number;
     };
@@ -19,7 +20,8 @@ type SummaryCardProps = {
 
 export default function SummaryCard({ kpi, isLoading }: SummaryCardProps) {
     const metrics: Metric[] = [
-        { label: "누적 방문자", value: isLoading ? "..." : (kpi?.views ?? 0), Icon: Users },
+        { label: "누적 조회수", value: isLoading ? "..." : (kpi?.views ?? 0), Icon: Eye },
+        { label: "누적 방문자", value: isLoading ? "..." : (kpi?.visitors ?? 0), Icon: Users },
         { label: "누적 클릭", value: isLoading ? "..." : (kpi?.clicks ?? 0), Icon: MousePointer2 },
         { label: "클릭 전환율", value: isLoading ? "..." : `${(kpi?.ctr ?? 0).toFixed(1)}%`, Icon: Percent },
         // { label: "가입 및 구독", value: 0, Icon: BadgeCheck },

@@ -11,12 +11,14 @@ type PeriodType = "daily" | "monthly";
 type AnalyticsChartProps = {
   dailyData?: Array<{
     date: string;
-    visitors: number;
+    views: number; // 일별 조회수
+    visitors: number; // 일별 방문자
     clicks: number;
   }>;
   monthlyData?: Array<{
     date: string;
-    visitors: number;
+    views: number; // 월별 조회수
+    visitors: number; // 월별 방문자
     clicks: number;
   }>;
   isLoading?: boolean;
@@ -92,7 +94,7 @@ export default function AnalyticsChart({ dailyData, monthlyData, isLoading }: An
         color: "#E5E7EB",
       },
     },
-    colors: ["rgba(123,123,124,0.8)", "#0035AA"],
+    colors: ["rgba(123,123,124,0.8)", "#0035AA", "#10B981"],
     legend: {
       position: "top" as const,
       horizontalAlign: "right" as const,
@@ -115,14 +117,19 @@ export default function AnalyticsChart({ dailyData, monthlyData, isLoading }: An
 
   const series = useMemo(() => [
     {
+      name: "조회수",
+      type: "column" as const,
+      data: chartData.map((d) => d.views ?? 0),
+    },
+    {
       name: "방문자",
       type: "column" as const,
-      data: chartData.map((d) => d.visitors),
+      data: chartData.map((d) => d.visitors ?? 0),
     },
     {
       name: "클릭",
       type: "line" as const,
-      data: chartData.map((d) => d.clicks),
+      data: chartData.map((d) => d.clicks ?? 0),
     },
   ], [chartData]);
 
