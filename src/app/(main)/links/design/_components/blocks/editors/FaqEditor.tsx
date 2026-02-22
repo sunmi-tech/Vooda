@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { Plus, X } from "lucide-react";
 import { BlockConfig } from "@/app/(main)/links/design/types/block";
 
@@ -11,34 +12,36 @@ type FaqEditorProps = {
 export default function FaqEditor({ config, onChange }: FaqEditorProps) {
   const items = config.faqItems || [];
 
-  // 항목이 없으면 자동으로 하나 추가
-  const displayItems = items.length === 0 ? [{ q: "", a: "" }] : items;
+  // 기본 항목이 없으면 자동으로 하나 추가
+  useEffect(() => {
+    if (items.length === 0) {
+      onChange({
+        ...config,
+        faqItems: [{ q: "", a: "" }],
+      });
+    }
+  }, []); // 마운트 시 한 번만 실행
 
   const handleItemUpdate = (
     index: number,
     field: "q" | "a",
     value: string
   ) => {
-    const currentItems = items.length === 0 ? [] : items;
-    const newItems = [...currentItems];
+    const newItems = [...items];
     
-    // 항목이 없었던 경우 새로 추가
-    if (newItems.length === 0) {
-      newItems.push({ q: "", a: "" });
-    }
-    
-    if (newItems[index]) {
-      newItems[index] = { ...newItems[index], [field]: value };
-    } else {
+    if (!newItems[index]) {
       newItems[index] = { q: "", a: "" };
-      newItems[index][field] = value;
     }
+    
+    newItems[index] = { ...newItems[index], [field]: value };
     onChange({ ...config, faqItems: newItems });
   };
 
   const handleItemDelete = (index: number) => {
     const newItems = items.filter((_, i) => i !== index);
-    onChange({ ...config, faqItems: newItems });
+    // 마지막 항목을 삭제하면 빈 배열이 되므로, 빈 항목 하나를 유지
+    const finalItems = newItems.length === 0 ? [{ q: "", a: "" }] : newItems;
+    onChange({ ...config, faqItems: finalItems });
   };
 
   const handleAddItem = () => {
@@ -62,13 +65,12 @@ export default function FaqEditor({ config, onChange }: FaqEditorProps) {
       </div>
 
       <div className="space-y-4">
-        {displayItems.map((item, index) => (
-          <div
-            key={index}
-            className="rounded-lg bg-gray-50 p-3"
-          >
-            <div className="flex justify-end">
-              {items.length > 0 && (
+        {items.map((item, index) => (
+            <div
+              key={index}
+              className="rounded-lg bg-gray-50 p-3"
+            >
+              <div className="flex justify-end">
                 <button
                   type="button"
                   onClick={() => handleItemDelete(index)}
@@ -77,8 +79,7 @@ export default function FaqEditor({ config, onChange }: FaqEditorProps) {
                 >
                   <X className="h-4 w-4" />
                 </button>
-              )}
-            </div>
+              </div>
 
             {/* 질문 */}
             <div className="mb-3">
