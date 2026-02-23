@@ -28,23 +28,54 @@ export function usePayment(): UsePaymentReturn {
 
       setPayingPlanKey(plan.key);
       try {
-        // 빌링키 발급에 필요한 설정 정보 가져오기
-        const configRes = await fetch("/api/membership/billing-config");
+        // 빌링키 발급에 필요한 설정 정보 가져오기 (plan_id 포함하여 플랜별 offerPeriod 조회)
+        const configRes = await fetch(`/api/membership/billing-config${plan.id ? `?plan_id=${plan.id}` : ""}`);
         if (!configRes.ok) {
           const err = await configRes.json().catch(() => ({}));
           throw new Error(err.error ?? "결제 설정을 가져오는데 실패했습니다");
         }
 
-        const { storeId, channelKey } = await configRes.json();
+        const config = await configRes.json();
+        const { storeId, channelKey, issueName, offerPeriod } = config;
+        
         if (!storeId || !channelKey) {
           throw new Error("결제 설정이 올바르지 않습니다");
         }
 
-        const issueResponse = await PortOne.requestIssueBillingKey({
+        // 빌링키 발급 파라미터 구성
+        const billingKeyParams: any = {
           storeId,
           channelKey,
           billingKeyMethod: "CARD",
-        });
+        };
+
+        // issueId: 빌링키 발급 건마다 고유한 ID 생성
+        // crypto.randomUUID() 사용 (브라우저 환경)
+        const generateIssueId = () => {
+          if (typeof crypto !== "undefined" && crypto.randomUUID) {
+            return `issue_${crypto.randomUUID()}`;
+          }
+          // fallback: 타임스탬프 + 랜덤 문자열
+          return `issue_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
+        };
+        billingKeyParams.issueId = generateIssueId();
+
+        // issueName: 결제창에 표시되는 제목 (플랜별로 다르게 표시)
+        // 환경변수 issueName이 있으면 접두사로 사용, 없으면 plan.name만 사용
+        if (issueName && plan.name) {
+          billingKeyParams.issueName = `${issueName} - ${plan.name}`;
+        } else if (plan.name) {
+          billingKeyParams.issueName = plan.name;
+        } else if (issueName) {
+          billingKeyParams.issueName = issueName;
+        }
+
+        // offerPeriod: API에서 받은 값 사용 (없으면 생략)
+        if (offerPeriod !== undefined && offerPeriod !== null) {
+          billingKeyParams.offerPeriod = offerPeriod;
+        }
+
+        const issueResponse = await PortOne.requestIssueBillingKey(billingKeyParams);
 
         if (!issueResponse) {
           // 사용자가 결제창을 닫은 경우

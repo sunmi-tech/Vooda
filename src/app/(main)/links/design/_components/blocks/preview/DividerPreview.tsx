@@ -22,8 +22,8 @@ export default function DividerPreview({ config }: DividerPreviewProps) {
         {lineStyle !== "none" && (
           <div
             style={{
-              height: `${lineWidth}px`,
-              backgroundColor: lineColor,
+              height: lineStyle === "dashed" ? "0" : `${lineWidth}px`,
+              backgroundColor: lineStyle === "dashed" ? "transparent" : lineColor,
               borderStyle: getBorderStyle(),
               borderWidth: lineStyle === "dashed" ? `0 0 ${lineWidth}px 0` : "0",
               borderColor: lineColor,
