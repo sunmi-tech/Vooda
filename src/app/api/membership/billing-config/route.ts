@@ -30,8 +30,7 @@ export async function GET(req: Request) {
 
     // 빌링키 발급 시 필요한 추가 파라미터들 (선택적)
     // issueId는 클라이언트에서 매번 고유하게 생성하므로 서버에서 제공하지 않음
-    // issueName: 결제창 제목 접두사 (선택, 예: "Vooda" → "Vooda - 프로 플랜")
-    const issueName = process.env.PORTONE_ISSUE_NAME;
+    // issueName은 클라이언트에서 plan.name을 사용하므로 서버에서 제공하지 않음
 
     // plan_id가 제공되면 해당 플랜의 offer_period 조회
     const { searchParams } = new URL(req.url);
@@ -61,7 +60,6 @@ export async function GET(req: Request) {
     return NextResponse.json({ 
       storeId, 
       channelKey,
-      ...(issueName && { issueName }),
       ...(offerPeriod !== undefined && { offerPeriod }),
     });
   } catch (e: unknown) {

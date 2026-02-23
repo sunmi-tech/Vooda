@@ -36,7 +36,7 @@ export function usePayment(): UsePaymentReturn {
         }
 
         const config = await configRes.json();
-        const { storeId, channelKey, issueName, offerPeriod } = config;
+        const { storeId, channelKey, offerPeriod } = config;
         
         if (!storeId || !channelKey) {
           throw new Error("결제 설정이 올바르지 않습니다");
@@ -60,14 +60,9 @@ export function usePayment(): UsePaymentReturn {
         };
         billingKeyParams.issueId = generateIssueId();
 
-        // issueName: 결제창에 표시되는 제목 (플랜별로 다르게 표시)
-        // 환경변수 issueName이 있으면 접두사로 사용, 없으면 plan.name만 사용
-        if (issueName && plan.name) {
-          billingKeyParams.issueName = `${issueName} - ${plan.name}`;
-        } else if (plan.name) {
+        // issueName: 결제창에 표시되는 제목 (plan.name 사용)
+        if (plan.name) {
           billingKeyParams.issueName = plan.name;
-        } else if (issueName) {
-          billingKeyParams.issueName = issueName;
         }
 
         // offerPeriod: API에서 받은 값 사용 (없으면 생략)
