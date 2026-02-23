@@ -49,7 +49,7 @@ export async function POST(req: Request) {
     // 2-1) Portone API로 실제 결제 정보 조회 (보안 검증)
     let paymentResponse;
     try {
-      const portone = PortOneClient({ apiSecret: PORTONE_API_SECRET });
+      const portone = PortOneClient({ secret: PORTONE_API_SECRET });
       paymentResponse = await portone.payment.getPayment({ paymentId });
     } catch (error) {
       console.error("PortOne payment.getPayment error:", error);
