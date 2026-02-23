@@ -5,7 +5,6 @@ import { supabaseAdmin } from "@/libs/supabase-admin";
 export const runtime = "nodejs";
 const SECRET = process.env.PORTONE_WEBHOOK_SECRET!;
 const PORTONE_API_SECRET = process.env.PORTONE_API_SECRET!;
-const portone = PortOneClient(PORTONE_API_SECRET);
 
 export async function POST(req: Request) {
   const payload = await req.text();
@@ -50,6 +49,7 @@ export async function POST(req: Request) {
     // 2-1) Portone API로 실제 결제 정보 조회 (보안 검증)
     let paymentResponse;
     try {
+      const portone = PortOneClient({ apiSecret: PORTONE_API_SECRET });
       paymentResponse = await portone.payment.getPayment({ paymentId });
     } catch (error) {
       console.error("PortOne payment.getPayment error:", error);
