@@ -62,7 +62,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, ignored: true, reason: "payment_not_found" });
     }
 
-    const { status, amount } = paymentResponse;
+    // PortOne SDK의 Payment 타입에 맞게 속성 접근
+    const payment = paymentResponse as any;
+    const status = payment.status;
+    const amount = payment.amount || { total: payment.totalAmount, currency: payment.currency };
 
     // 2-3) DB에서 결제 정보 조회
     const { data: pay, error: payErr } = await supabaseAdmin
