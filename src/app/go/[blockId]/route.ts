@@ -82,6 +82,8 @@ export async function GET(
     const items: any[] = data.scheduleItems ?? [];
     const idx = itemIndex ?? 0; // item 없으면 0번 fallback (원치 않으면 제거)
     rawUrl = pickFirstUrl(items[idx] ?? {}, ["linkUrl", "url", "href"]);
+  } else if (block.type === "event-banner") {
+    rawUrl = pickFirstUrl(data, ["linkUrl", "url", "href"]);
   }
 
   if (!rawUrl) {

@@ -11,10 +11,10 @@ export default function EventBannerPreview({ config, blockId }: EventBannerPrevi
   const eventTitle = config?.title || "";
   const eventDescription = config?.description || "";
   const eventBadges = config?.badges || [];
+  const eventLinkUrl = config?.linkUrl || "";
 
-  return (
-    <div className="px-4" data-searchable={eventTitle ? "true" : undefined}>
-      <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-slate-200">
+  const bannerContent = (
+    <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-slate-200">
         {/* 이미지 */}
         {eventImageUrl ? (
           <>
@@ -64,6 +64,25 @@ export default function EventBannerPreview({ config, blockId }: EventBannerPrevi
           )}
         </div>
       </div>
+  );
+
+  // 링크가 있으면 클릭 가능하도록 감싸기
+  if (eventLinkUrl && blockId) {
+    return (
+      <div className="px-4" data-searchable={eventTitle ? "true" : undefined}>
+        <a
+          href={`/go/${blockId}`}
+          className="block w-full cursor-pointer"
+        >
+          {bannerContent}
+        </a>
+      </div>
+    );
+  }
+
+  return (
+    <div className="px-4" data-searchable={eventTitle ? "true" : undefined}>
+      {bannerContent}
     </div>
   );
 }

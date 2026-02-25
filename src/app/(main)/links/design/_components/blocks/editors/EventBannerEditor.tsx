@@ -131,6 +131,23 @@ export default function EventBannerEditor({
         />
       </div>
 
+      {/* 링크 URL */}
+      <div>
+        <label className="mb-2 block text-xs font-medium text-slate-600">
+          링크 URL
+        </label>
+        <input
+          type="text"
+          value={config.linkUrl || ""}
+          onChange={(e) => onChange({ ...config, linkUrl: e.target.value })}
+          placeholder="https://example.com 또는 example.com"
+          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400"
+        />
+        <p className="mt-1 text-xs text-slate-500">
+          배너 클릭 시 이동할 링크를 입력하세요
+        </p>
+      </div>
+
       {/* 뱃지 */}
       <div>
         <div className="mb-2 flex items-center justify-between">
