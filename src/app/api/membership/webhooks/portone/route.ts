@@ -131,6 +131,13 @@ export async function POST(req: Request) {
       const apiStatus = String(portonePayment.status ?? "").toUpperCase();
       if (apiStatus !== "PAID") {
         console.error("PortOne API status not PAID:", apiStatus);
+        // 웹훅은 Paid인데 API가 CANCELLED/FAILED → 실제 취소/실패 상태로 DB 반영
+        if (["CANCELLED", "FAILED"].includes(apiStatus) && pay.status === "pending") {
+          await supabaseAdmin
+            .from("payments")
+            .update({ status: "failed" })
+            .eq("payment_id", matchedPaymentId);
+        }
         return NextResponse.json({ ok: true, ignored: true, reason: `portone_status: ${apiStatus}` });
       }
       if (apiAmount != null && payWithAmount.amount_expected !== apiAmount) {
@@ -152,7 +159,6 @@ export async function POST(req: Request) {
       .update({
         status: "paid",
         paid_at: new Date().toISOString(),
-        raw_webhook: body,
       })
       .eq("payment_id", matchedPaymentId)
       .select("payment_id");
@@ -212,7 +218,6 @@ export async function POST(req: Request) {
         .from("payments")
         .update({
           status: "failed",
-          raw_webhook: body,
         })
         .eq("payment_id", dbPaymentId);
     }
