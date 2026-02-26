@@ -79,15 +79,28 @@ export async function POST(req: Request) {
     type PortonePayment = { status?: string; amount?: { total?: number }; totalAmount?: number };
     let portonePayment: PortonePayment | null = null;
     try {
-      const res = await fetch(
-        `https://api.portone.io/payments/${encodeURIComponent(paymentId)}`,
-        { headers: { Authorization: `PortOne ${PORTONE_API_SECRET}` } },
-      );
+      const url = `https://api.portone.io/payments/${encodeURIComponent(paymentId)}`;
+      console.log("[webhook] PortOne 결제조회 요청:", url);
+      const res = await fetch(url, {
+        headers: { Authorization: `PortOne ${PORTONE_API_SECRET}` },
+      });
+      const bodyText = await res.text();
+      console.log("[webhook] PortOne 결제조회 응답:", {
+        ok: res.ok,
+        status: res.status,
+        body: bodyText?.slice(0, 500),
+      });
       if (res.ok) {
-        portonePayment = (await res.json()) as PortonePayment;
+        try {
+          portonePayment = JSON.parse(bodyText) as PortonePayment;
+        } catch {
+          console.error("[webhook] PortOne 응답 JSON 파싱 실패");
+        }
+      } else {
+        console.error("[webhook] PortOne API 실패:", res.status, bodyText);
       }
     } catch (e) {
-      console.error("PortOne 결제조회 API 실패:", e);
+      console.error("[webhook] PortOne 결제조회 API 예외:", e);
     }
 
     // 2-1) DB에서 결제 정보 조회 (payment_id 또는 dbPaymentId로 시도)
