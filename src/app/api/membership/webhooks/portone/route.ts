@@ -185,14 +185,25 @@ export async function POST(req: Request) {
     const end = new Date(now);
     end.setMonth(end.getMonth() + 1);
 
-    await supabaseAdmin.from("subscriptions").upsert({
-      user_id: pay.user_id,
-      plan_id: pay.item_id,
-      status: "active",
-      current_period_start: now.toISOString(),
-      current_period_end: end.toISOString(),
-      updated_at: new Date().toISOString(),
-    }, { onConflict: "user_id" });
+    const { error: subErr } = await supabaseAdmin.from("subscriptions").upsert(
+      {
+        user_id: pay.user_id,
+        plan_id: pay.item_id,
+        status: "active",
+        current_period_start: now.toISOString(),
+        current_period_end: end.toISOString(),
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id" }
+    );
+
+    if (subErr) {
+      console.error("[webhook] subscriptions upsert 실패:", subErr);
+      return NextResponse.json(
+        { error: "SUBSCRIPTION_UPSERT_FAILED", detail: subErr.message },
+        { status: 500 }
+      );
+    }
 
     if (webhookId) {
       await supabaseAdmin.from("webhook_events").update({
