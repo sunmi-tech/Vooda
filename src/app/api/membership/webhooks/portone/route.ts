@@ -71,15 +71,24 @@ export async function POST(req: Request) {
 
   // 2) 결제 성공 처리 (웹훅 payload status가 Paid면 바로 처리)
   if (isPaid) {
-    // 2-1) DB에서 결제 정보 조회 (payment-xxx → pay_xxx 변환 후 조회)
-    const { data: pay, error: payErr } = await supabaseAdmin
-      .from("payments")
-      .select("user_id, item_id, status, amount_expected, currency")
-      .eq("payment_id", dbPaymentId)
-      .single();
+    // 2-1) DB에서 결제 정보 조회 (payment_id 또는 dbPaymentId로 시도)
+    let pay: { user_id: string; item_id: string; status: string } | null = null;
+    let matchedPaymentId: string | null = null;
+    for (const pid of [dbPaymentId, paymentId]) {
+      const { data, error } = await supabaseAdmin
+        .from("payments")
+        .select("user_id, item_id, status, amount_expected, currency")
+        .eq("payment_id", pid)
+        .maybeSingle();
+      if (!error && data) {
+        pay = data;
+        matchedPaymentId = pid;
+        break;
+      }
+    }
 
-    if (payErr || !pay) {
-      console.error("Payment not found in DB:", { webhookPaymentId: paymentId, dbPaymentId });
+    if (!pay || !matchedPaymentId) {
+      console.error("Payment not found in DB:", { paymentId, dbPaymentId });
       return NextResponse.json({ ok: true, ignored: true, reason: "payment_not_in_db" });
     }
 
@@ -88,12 +97,21 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, duplicated: true });
     }
 
-    // 2-3) 결제 확정 처리
-    await supabaseAdmin.from("payments").update({
-      status: "paid",
-      paid_at: new Date().toISOString(),
-      raw_webhook: body,
-    }).eq("payment_id", dbPaymentId);
+    // 2-3) 결제 확정 처리 (매칭된 payment_id로 업데이트)
+    const { error: updateErr } = await supabaseAdmin
+      .from("payments")
+      .update({
+        status: "paid",
+        paid_at: new Date().toISOString(),
+        raw_webhook: body,
+      })
+      .eq("payment_id", matchedPaymentId);
+
+    if (updateErr) {
+      console.error("Payment update failed:", updateErr);
+      return NextResponse.json({ error: "UPDATE_FAILED", detail: updateErr.message }, { status: 500 });
+    }
+    console.log("[webhook] payment 업데이트 완료", { payment_id: matchedPaymentId });
 
     // 2-8) subscriptions 활성화
     const now = new Date();
