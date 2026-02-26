@@ -2,10 +2,12 @@
 
 import { useMembership } from "@/hooks/useMembership";
 import { usePayment } from "@/hooks/usePayment";
+import { useSubscription } from "@/hooks/useSubscription";
 import { PlanCard } from "./_components/PlanCard";
 
 export default function Pricing3PlansWhite() {
   const { data: plans = [], isPending: loading, error } = useMembership();
+  const { data: subscription } = useSubscription();
   const { payingPlanKey, handleSubscribe } = usePayment();
 
   if (loading) {
@@ -40,6 +42,7 @@ export default function Pricing3PlansWhite() {
               plan={p}
               onSubscribe={handleSubscribe}
               isPaying={payingPlanKey === p.key}
+              isSubscribed={subscription?.status === "active" && subscription?.plan_id === p.id}
             />
           ))}
         </div>

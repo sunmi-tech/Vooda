@@ -8,11 +8,12 @@ interface PlanCardProps {
   plan: Plan;
   onSubscribe: (plan: Plan) => void;
   isPaying: boolean;
+  isSubscribed?: boolean;
 }
 
-export function PlanCard({ plan, onSubscribe, isPaying }: PlanCardProps) {
+export function PlanCard({ plan, onSubscribe, isPaying, isSubscribed = false }: PlanCardProps) {
   const theme = THEME_STYLES[plan.theme];
-  const isDisabled = !!plan.cta.disabled || isPaying;
+  const isDisabled = !!plan.cta.disabled || isPaying || isSubscribed;
 
   const ctaBase = "mt-5 w-full rounded-xl py-3 text-sm font-semibold transition cursor-pointer";
   const cta =
@@ -58,7 +59,7 @@ export function PlanCard({ plan, onSubscribe, isPaying }: PlanCardProps) {
         onClick={() => onSubscribe(plan)}
         className={`${ctaBase} ${cta} ${isDisabled ? ctaDisabled : ""}`}
       >
-        {isPaying ? "결제 중..." : plan.cta.label}
+        {isPaying ? "결제 중..." : isSubscribed ? "구독 중" : plan.cta.label}
       </button>
 
       <p className="mt-2 text-center text-[11px] text-slate-400">

@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import PortOne from "@portone/browser-sdk/v2";
 import { useToast } from "@/app/_components/ui/toast";
 import type { Plan } from "@/types/membership";
@@ -11,6 +12,7 @@ interface UsePaymentReturn {
 
 export function usePayment(): UsePaymentReturn {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
   const [payingPlanKey, setPayingPlanKey] = useState<string | null>(null);
 
@@ -138,6 +140,7 @@ export function usePayment(): UsePaymentReturn {
 
             if (statusData.payment_status === "paid") {
               toast({ message: "결제가 완료되었습니다", variant: "success" });
+              queryClient.invalidateQueries({ queryKey: ["membership", "subscription"] });
               router.refresh();
               return;
             }
@@ -173,7 +176,7 @@ export function usePayment(): UsePaymentReturn {
         setPayingPlanKey(null);
       }
     },
-    [router, toast],
+    [router, toast, queryClient],
   );
 
   return { payingPlanKey, handleSubscribe };
