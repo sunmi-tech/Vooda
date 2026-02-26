@@ -98,22 +98,34 @@ export async function POST(req: Request) {
     }
 
     // 2-3) 결제 확정 처리 (매칭된 payment_id로 업데이트)
-    const { error: updateErr } = await supabaseAdmin
+    const { data: updatedRows, error: updateErr } = await supabaseAdmin
       .from("payments")
       .update({
         status: "paid",
         paid_at: new Date().toISOString(),
         raw_webhook: body,
       })
-      .eq("payment_id", matchedPaymentId);
+      .eq("payment_id", matchedPaymentId)
+      .select("payment_id");
 
     if (updateErr) {
       console.error("Payment update failed:", updateErr);
+      if (webhookId) {
+        await supabaseAdmin.from("webhook_events").update({ status: "failed" })
+          .eq("provider", "portone").eq("webhook_id", webhookId);
+      }
       return NextResponse.json({ error: "UPDATE_FAILED", detail: updateErr.message }, { status: 500 });
     }
-    console.log("[webhook] payment 업데이트 완료", { payment_id: matchedPaymentId });
+    if (!updatedRows?.length) {
+      console.error("Payment update: 0 rows affected", { matchedPaymentId });
+      if (webhookId) {
+        await supabaseAdmin.from("webhook_events").update({ status: "failed" })
+          .eq("provider", "portone").eq("webhook_id", webhookId);
+      }
+      return NextResponse.json({ error: "UPDATE_NO_ROWS" }, { status: 500 });
+    }
 
-    // 2-8) subscriptions 활성화
+    // 2-4) subscriptions 활성화
     const now = new Date();
     const end = new Date(now);
     end.setMonth(end.getMonth() + 1);
