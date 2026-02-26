@@ -4,6 +4,10 @@ import { supabaseAdmin } from "@/libs/supabase-admin";
 
 export const runtime = "nodejs";
 const SECRET = process.env.PORTONE_WEBHOOK_SECRET!;
+const PORTONE_API_SECRET =
+  process.env.PORTONE_API_SECRET && !process.env.PORTONE_API_SECRET.startsWith("whsec_")
+    ? process.env.PORTONE_API_SECRET
+    : process.env.PORTONE_CHANNEL_KEY ?? process.env.PORTONE_API_SECRET ?? "";
 
 export async function POST(req: Request) {
   const payload = await req.text();
@@ -69,8 +73,23 @@ export async function POST(req: Request) {
 
   console.log("[webhook] 수신", { type: webhookType, paymentId, dbPaymentId, status: webhookStatus, isPaid });
 
-  // 2) 결제 성공 처리 (웹훅 payload status가 Paid면 바로 처리)
+  // 2) 결제 성공 처리 (웹훅 payload status가 Paid면 PortOne API로 검증 후 처리)
   if (isPaid) {
+    // 2-0) PortOne 결제내역 단건조회 API로 검증 (위/변조 방지)
+    type PortonePayment = { status?: string; amount?: { total?: number }; totalAmount?: number };
+    let portonePayment: PortonePayment | null = null;
+    try {
+      const res = await fetch(
+        `https://api.portone.io/payments/${encodeURIComponent(paymentId)}`,
+        { headers: { Authorization: `PortOne ${PORTONE_API_SECRET}` } },
+      );
+      if (res.ok) {
+        portonePayment = (await res.json()) as PortonePayment;
+      }
+    } catch (e) {
+      console.error("PortOne 결제조회 API 실패:", e);
+    }
+
     // 2-1) DB에서 결제 정보 조회 (payment_id 또는 dbPaymentId로 시도)
     let pay: { user_id: string; item_id: string; status: string } | null = null;
     let matchedPaymentId: string | null = null;
@@ -92,12 +111,29 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, ignored: true, reason: "payment_not_in_db" });
     }
 
-    // 2-2) 이미 처리된 결제인지 확인
+    // 2-2) PortOne API 검증: status·금액 확인 (API 성공 시)
+    const payWithAmount = pay as { amount_expected?: number; currency?: string };
+    if (portonePayment) {
+      const apiAmount = portonePayment.amount?.total ?? portonePayment.totalAmount;
+      const apiStatus = String(portonePayment.status ?? "").toUpperCase();
+      if (apiStatus !== "PAID") {
+        console.error("PortOne API status not PAID:", apiStatus);
+        return NextResponse.json({ ok: true, ignored: true, reason: `portone_status: ${apiStatus}` });
+      }
+      if (apiAmount != null && payWithAmount.amount_expected !== apiAmount) {
+        console.error("Amount mismatch:", { expected: payWithAmount.amount_expected, actual: apiAmount });
+        return NextResponse.json({ error: "AMOUNT_MISMATCH" }, { status: 400 });
+      }
+    } else {
+      console.warn("[webhook] PortOne 결제조회 API 미실행/실패 - 웹훅만 신뢰하고 진행");
+    }
+
+    // 2-3) 이미 처리된 결제인지 확인
     if (pay.status === "paid") {
       return NextResponse.json({ ok: true, duplicated: true });
     }
 
-    // 2-3) 결제 확정 처리 (매칭된 payment_id로 업데이트)
+    // 2-4) 결제 확정 처리 (매칭된 payment_id로 업데이트)
     const { data: updatedRows, error: updateErr } = await supabaseAdmin
       .from("payments")
       .update({
@@ -125,7 +161,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "UPDATE_NO_ROWS" }, { status: 500 });
     }
 
-    // 2-4) subscriptions 활성화
+    // 2-5) subscriptions 활성화
     const now = new Date();
     const end = new Date(now);
     end.setMonth(end.getMonth() + 1);
