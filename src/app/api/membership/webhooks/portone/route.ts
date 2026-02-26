@@ -204,6 +204,7 @@ export async function POST(req: Request) {
         { status: 500 }
       );
     }
+    console.log("[webhook] 구독 활성화 성공", { user_id: pay.user_id, plan_id: pay.item_id, period_end: end.toISOString() });
 
     if (webhookId) {
       await supabaseAdmin.from("webhook_events").update({
