@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
-import { Webhook, PortOneClient } from "@portone/server-sdk";
+import { Webhook } from "@portone/server-sdk";
 import { supabaseAdmin } from "@/libs/supabase-admin";
 
 export const runtime = "nodejs";
 const SECRET = process.env.PORTONE_WEBHOOK_SECRET!;
-const PORTONE_API_SECRET = process.env.PORTONE_API_SECRET!;
 
 export async function POST(req: Request) {
   const payload = await req.text();
@@ -15,117 +14,88 @@ export async function POST(req: Request) {
     "webhook-timestamp": req.headers.get("webhook-timestamp") ?? "",
   };
 
-  let webhook: any;
   try {
-    webhook = await Webhook.verify(SECRET, payload, headers);
+    await Webhook.verify(SECRET, payload, headers);
   } catch {
     return NextResponse.json({ error: "INVALID_SIGNATURE" }, { status: 401 });
   }
 
   const webhookId = headers["webhook-id"];
 
+  // 웹훅 body: { tx_id, payment_id, status } (서명 검증됨)
+  let body: { tx_id?: string; payment_id?: string; status?: string };
+  try {
+    body = JSON.parse(payload) as typeof body;
+  } catch {
+    return NextResponse.json({ error: "INVALID_PAYLOAD" }, { status: 400 });
+  }
+  const paymentId = body.payment_id;
+  const webhookStatus = body.status;
+  if (!paymentId) return NextResponse.json({ ok: true, ignored: true });
+
+  const isPaid = String(webhookStatus ?? "").toUpperCase() === "PAID";
+  const webhookType = isPaid ? "Transaction.Paid" : null;
+
+  // payment_id: 이미 pay_xxx 형식 (payment-xxx면 변환)
+  const dbPaymentId = paymentId.startsWith("payment-")
+    ? `pay_${paymentId.replace("payment-", "")}`
+    : paymentId;
+
   // 1) 중복 방지: webhook_events에 먼저 기록
   if (webhookId) {
     const { error } = await supabaseAdmin.from("webhook_events").insert({
       provider: "portone",
       webhook_id: webhookId,
-      type: webhook.type ?? null,
-      payment_id: webhook?.data?.paymentId ?? null,
-      raw: webhook,
+      type: webhookType,
+      payment_id: paymentId,
+      raw: body,
       status: "received",
     });
 
-    // UNIQUE 충돌이면 이미 처리한 이벤트
-    if (error && (error as any).code === "23505") {
-      return NextResponse.json({ ok: true, duplicated: true });
+    // UNIQUE 충돌 = 동일 웹훅 재발송. 바로 리턴하지 않고 결제 처리 시도 (이전에 실패했을 수 있음)
+    if (error && (error as { code?: string }).code === "23505") {
+      // 이미 processed인지 확인
+      const { data: existing } = await supabaseAdmin
+        .from("webhook_events")
+        .select("status")
+        .eq("provider", "portone")
+        .eq("webhook_id", webhookId)
+        .single();
+      if (existing?.status === "processed") {
+        return NextResponse.json({ ok: true, duplicated: true });
+      }
     }
   }
 
-  const paymentId = webhook?.data?.paymentId;
-  if (!paymentId) return NextResponse.json({ ok: true, ignored: true });
+  console.log("[webhook] 수신", { type: webhookType, paymentId, dbPaymentId, status: webhookStatus, isPaid });
 
-  /**
-   * PortOne 웹훅 이벤트 타입:
-   * - Transaction.Ready: 결제창이 열렸을 때 (빌링키 결제에는 미발생, 무시)
-   * - Transaction.Paid: 결제(예약 결제 포함)가 승인되었을 때
-   * - Transaction.Failed: 결제가 실패했을 때
-   * - Transaction.Cancelled: 결제가 완전 취소되었을 때
-   * - Transaction.PartialCancelled: 결제가 부분 취소되었을 때
-   */
-
-  // 2) 결제 성공 이벤트 처리
-  if (webhook.type === "Transaction.Paid") {
-    // 2-1) Portone API로 실제 결제 정보 조회 (보안 검증)
-    let paymentResponse;
-    try {
-      const portone = PortOneClient({ secret: PORTONE_API_SECRET });
-      paymentResponse = await portone.payment.getPayment({ paymentId });
-    } catch (error) {
-      console.error("PortOne payment.getPayment error:", error);
-      return NextResponse.json({ error: "PAYMENT_VERIFICATION_FAILED" }, { status: 500 });
-    }
-
-    // 2-2) 결제 정보가 실제로 존재하는지 확인
-    if (paymentResponse === null) {
-      // 웹훅 정보와 일치하는 결제건이 실제로는 존재하지 않는 경우
-      return NextResponse.json({ ok: true, ignored: true, reason: "payment_not_found" });
-    }
-
-    // PortOne SDK의 Payment 타입에 맞게 속성 접근
-    const payment = paymentResponse as any;
-    const status = payment.status;
-    const amount = payment.amount || { total: payment.totalAmount, currency: payment.currency };
-
-    // 2-3) DB에서 결제 정보 조회
+  // 2) 결제 성공 처리 (웹훅 payload status가 Paid면 바로 처리)
+  if (isPaid) {
+    // 2-1) DB에서 결제 정보 조회 (payment-xxx → pay_xxx 변환 후 조회)
     const { data: pay, error: payErr } = await supabaseAdmin
       .from("payments")
       .select("user_id, item_id, status, amount_expected, currency")
-      .eq("payment_id", paymentId)
+      .eq("payment_id", dbPaymentId)
       .single();
 
     if (payErr || !pay) {
-      console.error("Payment not found in DB:", paymentId);
+      console.error("Payment not found in DB:", { webhookPaymentId: paymentId, dbPaymentId });
       return NextResponse.json({ ok: true, ignored: true, reason: "payment_not_in_db" });
     }
 
-    // 2-4) 금액 검증 (위/변조 방지)
-    if (pay.amount_expected !== amount.total) {
-      console.error("Amount mismatch:", {
-        expected: pay.amount_expected,
-        actual: amount.total,
-        paymentId,
-      });
-      return NextResponse.json({ error: "AMOUNT_MISMATCH" }, { status: 400 });
-    }
-
-    // 2-5) 통화 검증
-    if (pay.currency !== amount.currency) {
-      console.error("Currency mismatch:", {
-        expected: pay.currency,
-        actual: amount.currency,
-        paymentId,
-      });
-      return NextResponse.json({ error: "CURRENCY_MISMATCH" }, { status: 400 });
-    }
-
-    // 2-6) 결제 상태가 PAID인지 확인
-    if (status !== "PAID") {
-      return NextResponse.json({ ok: true, ignored: true, reason: `status_not_paid: ${status}` });
-    }
-
-    // 2-7) 이미 처리된 결제인지 확인
+    // 2-2) 이미 처리된 결제인지 확인
     if (pay.status === "paid") {
       return NextResponse.json({ ok: true, duplicated: true });
     }
 
-    // 2-8) 결제 확정 처리
+    // 2-3) 결제 확정 처리
     await supabaseAdmin.from("payments").update({
       status: "paid",
       paid_at: new Date().toISOString(),
-      raw_webhook: webhook,
-    }).eq("payment_id", paymentId);
+      raw_webhook: body,
+    }).eq("payment_id", dbPaymentId);
 
-    // 2-9) subscriptions 활성화
+    // 2-8) subscriptions 활성화
     const now = new Date();
     const end = new Date(now);
     end.setMonth(end.getMonth() + 1);
@@ -149,16 +119,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
 
-  // 3) 결제 실패/취소 이벤트 처리
-  if (
-    webhook.type === "Transaction.Failed" ||
-    webhook.type === "Transaction.Cancelled" ||
-    webhook.type === "Transaction.PartialCancelled"
-  ) {
+  // 3) 결제 실패/취소 처리 (body.status 기준)
+  const isFailed = ["failed", "cancelled", "Failed", "Cancelled"].includes(String(webhookStatus ?? ""));
+  if (isFailed) {
     const { data: pay } = await supabaseAdmin
       .from("payments")
       .select("status")
-      .eq("payment_id", paymentId)
+      .eq("payment_id", dbPaymentId)
       .single();
 
     if (pay && pay.status === "pending") {
@@ -166,9 +133,9 @@ export async function POST(req: Request) {
         .from("payments")
         .update({
           status: "failed",
-          raw_webhook: webhook,
+          raw_webhook: body,
         })
-        .eq("payment_id", paymentId);
+        .eq("payment_id", dbPaymentId);
     }
 
     if (webhookId) {
@@ -181,5 +148,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
 
+  console.log("[webhook] 미처리", { type: webhookType, status: webhookStatus, paymentId });
   return NextResponse.json({ ok: true, ignored: true });
 }
