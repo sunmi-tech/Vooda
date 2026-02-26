@@ -1,7 +1,13 @@
 export default function TestPage() {
     return (
         <>
-            {/* 웹훅  */}
+            {/* 
+            1. 결제 테스트
+            2. 구독 테스트
+            3. 예약결제 == 이벤트할때사용
+            4. 한달에 한번 결제가 되는지 여부 확인
+            5. 구독 권한별 middleware 수정
+            */}
         </>
     )
 }
