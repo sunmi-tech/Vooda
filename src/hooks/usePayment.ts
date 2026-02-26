@@ -28,10 +28,10 @@ export function usePayment(): UsePaymentReturn {
 
       setPayingPlanKey(plan.key);
       try {
-        const configRes = await fetch(`/api/membership/billing-config`);
+        const configRes = await fetch(`/api/membership/billing-config`, { credentials: "include" });
         if (!configRes.ok) {
           const err = await configRes.json().catch(() => ({}));
-          throw new Error(err.error ?? "결제 설정을 가져오는데 실패했습니다");
+          throw new Error(err.message ?? err.detail ?? err.error ?? "결제 설정을 가져오는데 실패했습니다");
         }
 
         const config = await configRes.json();
@@ -57,14 +57,15 @@ export function usePayment(): UsePaymentReturn {
           // fallback: 타임스탬프 + 랜덤 문자열
           return `issue_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
         };
-        billingKeyParams.issueId = generateIssueId();
+        const issueId = generateIssueId();
+        billingKeyParams.issueId = issueId;
 
         // issueName: 결제창에 표시되는 제목 (plan.name 사용)
         if (plan.name) {
           billingKeyParams.issueName = plan.name;
         }
 
-        // 결제창 열기, portone 빌링키 발급 결제창 sdk 호출  
+        // 결제창 열기, portone 빌링키 발급 결제창 sdk 호출
         const issueResponse = await PortOne.requestIssueBillingKey(billingKeyParams);
 
         if (!issueResponse) {
@@ -73,30 +74,44 @@ export function usePayment(): UsePaymentReturn {
         }
 
         if (issueResponse.code !== undefined) {
+          // PortOne 에러 (터미널에서 확인용)
+          fetch("/api/membership/client-error", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              step: "PortOne 빌링키 발급 실패",
+              message: issueResponse.message ?? String(issueResponse.code),
+              data: issueResponse,
+            }),
+          }).catch(() => {});
           return alert(issueResponse.message);
         }
 
         // 서버에 빌링 키 전달
-        const response = issueResponse as { billingKey?: string; customerUid?: string };
-        if (!response.billingKey || !response.customerUid) {
+        // PortOne v2 응답: billingKey, transactionType만 반환. customer_uid는 요청 시 전달한 issueId 사용
+        const response = issueResponse as { billingKey?: string; customerUid?: string; customer_uid?: string };
+        const customerUid = response.customerUid ?? response.customer_uid ?? issueId;
+        if (!response.billingKey) {
           throw new Error("빌링키 발급 정보가 올바르지 않습니다");
         }
         // 서버에 빌링키 저장
         const saveRes = await fetch("/api/membership/billing_key", {
           method: "POST",
+          credentials: "include",
           headers: {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
             billingKey: response.billingKey,
-            customer_uid: response.customerUid,
+            customer_uid: customerUid,
             plan_id: plan.id,
           }),
         });
 
         if (!saveRes.ok) {
           const err = await saveRes.json().catch(() => ({}));
-          throw new Error(err.error ?? "빌링키 저장에 실패했습니다");
+          const detail = err.detail ?? err.error ?? "빌링키 저장에 실패했습니다";
+          throw new Error(typeof detail === "string" ? detail : "빌링키 저장에 실패했습니다");
         }
 
         const { payment_id } = await saveRes.json();
@@ -114,7 +129,7 @@ export function usePayment(): UsePaymentReturn {
           for (let attempt = 0; attempt < maxAttempts; attempt++) {
             await new Promise((resolve) => setTimeout(resolve, pollInterval));
 
-            const statusRes = await fetch(`/api/membership/payment-status?payment_id=${payment_id}`);
+            const statusRes = await fetch(`/api/membership/payment-status?payment_id=${payment_id}`, { credentials: "include" });
             if (!statusRes.ok) {
               continue; // 에러면 계속 폴링
             }
@@ -143,6 +158,16 @@ export function usePayment(): UsePaymentReturn {
 
       } catch (e) {
         const message = e instanceof Error ? e.message : "결제 처리 중 오류가 발생했습니다";
+        // 터미널에서 확인 가능하도록 에러 로깅 (개발자도구 없이 디버깅용)
+        fetch("/api/membership/client-error", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            step: "handleSubscribe catch",
+            message,
+            data: e instanceof Error ? { name: e.name, stack: e.stack?.slice(0, 300) } : String(e),
+          }),
+        }).catch(() => {});
         toast({ message, variant: "error" });
       } finally {
         setPayingPlanKey(null);

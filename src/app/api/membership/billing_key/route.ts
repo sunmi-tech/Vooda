@@ -11,7 +11,13 @@ type Body = {
 
 const PORTONE_API_SECRET = process.env.PORTONE_API_SECRET!;
 
+const log = (msg: string, data?: unknown) => {
+    console.error(`[billing_key] ${msg}`, data ?? "");
+};
+
 export async function POST(req: Request) {
+    log("POST 요청 수신");
+
     // 1) 인증(NextAuth)
     const token = await getToken({
         req: req as Parameters<typeof getToken>[0]["req"],
@@ -20,15 +26,17 @@ export async function POST(req: Request) {
     const userId = (token as { userId?: string } | null)?.userId;
 
     if (!userId || typeof userId !== "string") {
-        return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+        log("인증 실패: userId 없음", { token: token ? "있음" : "없음" });
+        return NextResponse.json({ error: "UNAUTHORIZED", detail: "로그인이 필요합니다" }, { status: 401 });
     }
 
     // 2) Body 파싱/검증
     let body: Body;
     try {
         body = (await req.json()) as Body;
-    } catch {
-        return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
+    } catch (e) {
+        log("JSON 파싱 실패", e);
+        return NextResponse.json({ error: "INVALID_JSON", detail: "요청 본문이 올바른 JSON이 아닙니다" }, { status: 400 });
     }
 
     const billingKey = body.billingKey?.trim();
@@ -36,6 +44,7 @@ export async function POST(req: Request) {
     const plan_id = body.plan_id?.trim();
 
     if (!billingKey || !customer_uid || !plan_id) {
+        log("필수 파라미터 누락", { billingKey: !!billingKey, customer_uid: !!customer_uid, plan_id });
         return NextResponse.json(
             { error: "BAD_REQUEST", detail: "billingKey, customer_uid, plan_id are required" },
             { status: 400 }
@@ -50,10 +59,12 @@ export async function POST(req: Request) {
         .single();
 
     if (planErr || !plan) {
-        return NextResponse.json({ error: "Plan not found" }, { status: 404 });
+        log("플랜 조회 실패", { plan_id, planErr: planErr?.message });
+        return NextResponse.json({ error: "Plan not found", detail: planErr?.message ?? "플랜을 찾을 수 없습니다" }, { status: 404 });
     }
     if (!plan.is_active) {
-        return NextResponse.json({ error: "Plan is not active" }, { status: 400 });
+        log("비활성 플랜", { plan_id });
+        return NextResponse.json({ error: "Plan is not active", detail: "해당 플랜은 현재 구독할 수 없습니다" }, { status: 400 });
     }
 
     // 4) 기존 active revoke
@@ -64,6 +75,7 @@ export async function POST(req: Request) {
         .eq("status", "active");
 
     if (revokeErr) {
+        log("기존 빌링메서드 revoke 실패", revokeErr);
         return NextResponse.json({ error: "DB_REVOKE_FAILED", detail: revokeErr.message }, { status: 500 });
     }
 
@@ -81,6 +93,7 @@ export async function POST(req: Request) {
         .single();
 
     if (insertErr) {
+        log("billing_methods insert 실패", insertErr);
         return NextResponse.json({ error: "DB_INSERT_FAILED", detail: insertErr.message }, { status: 500 });
     }
 
@@ -120,13 +133,15 @@ export async function POST(req: Request) {
     })
         .then(async (paymentResponse) => {
             if (!paymentResponse.ok) {
-                throw new Error(`paymentResponse: ${await paymentResponse.json()}`);
+                const errBody = await paymentResponse.json().catch(() => ({}));
+                log("PortOne 결제 요청 실패", { status: paymentResponse.status, body: errBody });
+                throw new Error(`paymentResponse: ${JSON.stringify(errBody)}`);
             }
         })
         .catch((err) => {
-            // 에러 로깅만 하고 응답은 기다리지 않음
-            console.error("PortOne payment request error:", err);
+            log("PortOne payment request error:", err);
         });
+    log("빌링키 저장 및 첫 결제 요청 완료", { billing_method_id: bm.id, payment_id: paymentId });
     return NextResponse.json({
         ok: true,
         billing_method_id: bm.id,
