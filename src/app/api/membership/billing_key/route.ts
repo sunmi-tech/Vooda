@@ -117,12 +117,16 @@ export async function POST(req: Request) {
             amount: { total: plan.price },
             currency: plan.currency,
         }),
-    }).catch((err) => {
-        // 에러 로깅만 하고 응답은 기다리지 않음
-        console.error("PortOne payment request error:", err);
-    });
-
-    // payment_id만 반환 (결제 확정은 웹훅에서 처리)
+    })
+        .then(async (paymentResponse) => {
+            if (!paymentResponse.ok) {
+                throw new Error(`paymentResponse: ${await paymentResponse.json()}`);
+            }
+        })
+        .catch((err) => {
+            // 에러 로깅만 하고 응답은 기다리지 않음
+            console.error("PortOne payment request error:", err);
+        });
     return NextResponse.json({
         ok: true,
         billing_method_id: bm.id,

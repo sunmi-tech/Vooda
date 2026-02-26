@@ -28,15 +28,14 @@ export function usePayment(): UsePaymentReturn {
 
       setPayingPlanKey(plan.key);
       try {
-        // 빌링키 발급에 필요한 설정 정보 가져오기 (plan_id 포함하여 플랜별 offerPeriod 조회)
-        const configRes = await fetch(`/api/membership/billing-config${plan.id ? `?plan_id=${plan.id}` : ""}`);
+        const configRes = await fetch(`/api/membership/billing-config`);
         if (!configRes.ok) {
           const err = await configRes.json().catch(() => ({}));
           throw new Error(err.error ?? "결제 설정을 가져오는데 실패했습니다");
         }
 
         const config = await configRes.json();
-        const { storeId, channelKey, offerPeriod } = config;
+        const { storeId, channelKey } = config;
         
         if (!storeId || !channelKey) {
           throw new Error("결제 설정이 올바르지 않습니다");
@@ -65,11 +64,7 @@ export function usePayment(): UsePaymentReturn {
           billingKeyParams.issueName = plan.name;
         }
 
-        // offerPeriod: API에서 받은 값 사용 (없으면 생략)
-        if (offerPeriod !== undefined && offerPeriod !== null) {
-          billingKeyParams.offerPeriod = offerPeriod;
-        }
-
+        // 결제창 열기, portone 빌링키 발급 결제창 sdk 호출  
         const issueResponse = await PortOne.requestIssueBillingKey(billingKeyParams);
 
         if (!issueResponse) {
@@ -86,7 +81,7 @@ export function usePayment(): UsePaymentReturn {
         if (!response.billingKey || !response.customerUid) {
           throw new Error("빌링키 발급 정보가 올바르지 않습니다");
         }
-
+        // 서버에 빌링키 저장
         const saveRes = await fetch("/api/membership/billing_key", {
           method: "POST",
           headers: {
@@ -110,7 +105,7 @@ export function usePayment(): UsePaymentReturn {
         }
 
         // 결제 상태 폴링
-        toast({ message: "결제 확인 중…", variant: "success" });
+        toast({ message: "결제 확인 중", variant: "success" });
 
         const pollPaymentStatus = async (): Promise<void> => {
           const maxAttempts = 30; // 최대 30번 시도 (약 30초)

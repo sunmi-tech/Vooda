@@ -44,7 +44,16 @@ export async function POST(req: Request) {
   const paymentId = webhook?.data?.paymentId;
   if (!paymentId) return NextResponse.json({ ok: true, ignored: true });
 
-  // 2) 결제 성공 이벤트 처리 (type 값은 PortOne 이벤트명에 맞춰)
+  /**
+   * PortOne 웹훅 이벤트 타입:
+   * - Transaction.Ready: 결제창이 열렸을 때 (빌링키 결제에는 미발생, 무시)
+   * - Transaction.Paid: 결제(예약 결제 포함)가 승인되었을 때
+   * - Transaction.Failed: 결제가 실패했을 때
+   * - Transaction.Cancelled: 결제가 완전 취소되었을 때
+   * - Transaction.PartialCancelled: 결제가 부분 취소되었을 때
+   */
+
+  // 2) 결제 성공 이벤트 처리
   if (webhook.type === "Transaction.Paid") {
     // 2-1) Portone API로 실제 결제 정보 조회 (보안 검증)
     let paymentResponse;
@@ -70,7 +79,7 @@ export async function POST(req: Request) {
     // 2-3) DB에서 결제 정보 조회
     const { data: pay, error: payErr } = await supabaseAdmin
       .from("payments")
-      .select("user_id, plan_id, status, amount_expected, currency")
+      .select("user_id, item_id, status, amount_expected, currency")
       .eq("payment_id", paymentId)
       .single();
 
@@ -123,7 +132,7 @@ export async function POST(req: Request) {
 
     await supabaseAdmin.from("subscriptions").upsert({
       user_id: pay.user_id,
-      plan_id: pay.plan_id,
+      plan_id: pay.item_id,
       status: "active",
       current_period_start: now.toISOString(),
       current_period_end: end.toISOString(),
@@ -140,8 +149,37 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
 
-  // 3) 결제 실패/취소 이벤트도 필요하면 여기서 payments.failed/cancelled 처리
-  // (정확한 실패 이벤트명은 PortOne 문서/실제 payload 기준으로 매핑)
+  // 3) 결제 실패/취소 이벤트 처리
+  if (
+    webhook.type === "Transaction.Failed" ||
+    webhook.type === "Transaction.Cancelled" ||
+    webhook.type === "Transaction.PartialCancelled"
+  ) {
+    const { data: pay } = await supabaseAdmin
+      .from("payments")
+      .select("status")
+      .eq("payment_id", paymentId)
+      .single();
+
+    if (pay && pay.status === "pending") {
+      await supabaseAdmin
+        .from("payments")
+        .update({
+          status: "failed",
+          raw_webhook: webhook,
+        })
+        .eq("payment_id", paymentId);
+    }
+
+    if (webhookId) {
+      await supabaseAdmin.from("webhook_events").update({
+        status: "processed",
+        processed_at: new Date().toISOString(),
+      }).eq("provider", "portone").eq("webhook_id", webhookId);
+    }
+
+    return NextResponse.json({ ok: true });
+  }
 
   return NextResponse.json({ ok: true, ignored: true });
 }

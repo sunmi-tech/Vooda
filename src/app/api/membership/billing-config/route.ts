@@ -33,34 +33,34 @@ export async function GET(req: Request) {
     // issueName은 클라이언트에서 plan.name을 사용하므로 서버에서 제공하지 않음
 
     // plan_id가 제공되면 해당 플랜의 offer_period 조회
-    const { searchParams } = new URL(req.url);
-    const planId = searchParams.get("plan_id");
-    let offerPeriod: number | undefined = undefined;
+    // const { searchParams } = new URL(req.url);
+    // const planId = searchParams.get("plan_id");
+    // let offerPeriod: number | undefined = undefined;
 
-    if (planId) {
-      const { data: plan, error: planErr } = await supabaseAdmin
-        .from("items")
-        .select("offer_period")
-        .eq("id", planId)
-        .maybeSingle();
+    // if (planId) {
+    //   const { data: plan, error: planErr } = await supabaseAdmin
+    //     .from("items")
+    //     .select("offer_period")
+    //     .eq("id", planId)
+    //     .maybeSingle();
 
-      if (!planErr && plan?.offer_period !== null && plan?.offer_period !== undefined) {
-        offerPeriod = plan.offer_period;
-      }
-    }
+    //   if (!planErr && plan?.offer_period !== null && plan?.offer_period !== undefined) {
+    //     offerPeriod = plan.offer_period;
+    //   }
+    // }
 
     // plan_id가 없거나 offer_period가 없으면 환경변수에서 가져오기 (fallback)
-    if (offerPeriod === undefined) {
-      const envOfferPeriod = process.env.PORTONE_OFFER_PERIOD;
-      if (envOfferPeriod) {
-        offerPeriod = parseInt(envOfferPeriod, 10);
-      }
-    }
+    // if (offerPeriod === undefined) {
+    //   const envOfferPeriod = process.env.PORTONE_OFFER_PERIOD;
+    //   if (envOfferPeriod) {
+    //     offerPeriod = parseInt(envOfferPeriod, 10);
+    //   }
+    // }
 
     return NextResponse.json({ 
       storeId, 
       channelKey,
-      ...(offerPeriod !== undefined && { offerPeriod }),
+      // ...(offerPeriod !== undefined && { offerPeriod }),
     });
   } catch (e: unknown) {
     const message = e instanceof Error ? e.message : String(e);
