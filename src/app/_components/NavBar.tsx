@@ -272,7 +272,7 @@ export default function NavBar({ bannerVisible = true }: NavBarProps) {
 
   const isAuthed = status === "authenticated";
 
-  // 구독 정보 가져오기
+  // 구독 정보 가져오기 (로그인 시 + 페이지 이동 시 갱신 - 결제 후 반영)
   useEffect(() => {
     if (!isAuthed) {
       setSubscriptionInfo(null);
@@ -297,7 +297,7 @@ export default function NavBar({ bannerVisible = true }: NavBarProps) {
     };
 
     fetchSubscription();
-  }, [isAuthed]);
+  }, [isAuthed, pathname]);
 
   // 링크 분석 클릭 핸들러
   const handleAnalyticsClick = async (e?: React.MouseEvent) => {
