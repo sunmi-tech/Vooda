@@ -125,11 +125,14 @@ export async function POST(req: Request) {
       .eq("payment_id", payment_id);
 
     // 구독 비활성화
+    const now = new Date();
     await supabaseAdmin
       .from("subscriptions")
       .update({
         status: "cancelled",
-        updated_at: new Date().toISOString(),
+        canceled_at: now.toISOString(),
+        ended_at: now.toISOString(),
+        updated_at: now.toISOString(),
       })
       .eq("user_id", userId)
       .eq("status", "active");
