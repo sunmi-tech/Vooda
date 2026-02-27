@@ -57,8 +57,8 @@ export async function GET(req: Request) {
     //   }
     // }
 
-    return NextResponse.json({ 
-      storeId, 
+    return NextResponse.json({
+      storeId,
       channelKey,
       // ...(offerPeriod !== undefined && { offerPeriod }),
     });
