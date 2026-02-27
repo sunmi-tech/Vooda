@@ -372,9 +372,7 @@ export async function POST(req: Request) {
   }
 
   // 3) 결제 실패/취소 처리 (body.status 기준)
-  const isFailed = webhookStatusUpper === "FAILED" || isCancelled;
-  
-  if (isFailed) {
+  if (isFailed || isCancelled) {
     // 3-0) PortOne 결제내역 단건조회 API로 검증 (위/변조 방지)
     type PortonePayment = { status?: string; amount?: { total?: number }; totalAmount?: number };
     let portonePayment: PortonePayment | null = null;
