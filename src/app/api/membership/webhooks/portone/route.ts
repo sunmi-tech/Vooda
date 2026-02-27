@@ -11,19 +11,20 @@ const PORTONE_API_SECRET =
     : process.env.PORTONE_CHANNEL_KEY ?? process.env.PORTONE_API_SECRET ?? "";
 
 export async function POST(req: Request) {
-  const payload = await req.text();
-
-  const headers = {
-    "webhook-id": req.headers.get("webhook-id") ?? "",
-    "webhook-signature": req.headers.get("webhook-signature") ?? "",
-    "webhook-timestamp": req.headers.get("webhook-timestamp") ?? "",
-  };
-
   try {
-    await Webhook.verify(SECRET, payload, headers);
-  } catch {
-    return NextResponse.json({ error: "INVALID_SIGNATURE" }, { status: 401 });
-  }
+    const payload = await req.text();
+
+    const headers = {
+      "webhook-id": req.headers.get("webhook-id") ?? "",
+      "webhook-signature": req.headers.get("webhook-signature") ?? "",
+      "webhook-timestamp": req.headers.get("webhook-timestamp") ?? "",
+    };
+
+    try {
+      await Webhook.verify(SECRET, payload, headers);
+    } catch {
+      return NextResponse.json({ error: "INVALID_SIGNATURE" }, { status: 401 });
+    }
 
   const webhookId = headers["webhook-id"];
 
@@ -165,18 +166,24 @@ export async function POST(req: Request) {
       .select("payment_id");
 
     if (updateErr) {
-      console.error("Payment update failed:", updateErr);
+      console.error("[webhook] Payment update failed:", updateErr);
       if (webhookId) {
-        await supabaseAdmin.from("webhook_events").update({ status: "failed" })
+        const { error: eventUpdateErr } = await supabaseAdmin.from("webhook_events").update({ status: "failed" })
           .eq("provider", "portone").eq("webhook_id", webhookId);
+        if (eventUpdateErr) {
+          console.error("[webhook] webhook_events 업데이트 실패:", eventUpdateErr);
+        }
       }
       return NextResponse.json({ error: "UPDATE_FAILED", detail: updateErr.message }, { status: 500 });
     }
     if (!updatedRows?.length) {
-      console.error("Payment update: 0 rows affected", { matchedPaymentId });
+      console.error("[webhook] Payment update: 0 rows affected", { matchedPaymentId });
       if (webhookId) {
-        await supabaseAdmin.from("webhook_events").update({ status: "failed" })
+        const { error: eventUpdateErr } = await supabaseAdmin.from("webhook_events").update({ status: "failed" })
           .eq("provider", "portone").eq("webhook_id", webhookId);
+        if (eventUpdateErr) {
+          console.error("[webhook] webhook_events 업데이트 실패:", eventUpdateErr);
+        }
       }
       return NextResponse.json({ error: "UPDATE_NO_ROWS" }, { status: 500 });
     }
@@ -233,6 +240,14 @@ export async function POST(req: Request) {
 
     if (subErr) {
       console.error("[webhook] subscriptions upsert 실패:", subErr);
+      // payments는 이미 업데이트되었지만 subscriptions 실패 → webhook_events를 failed로 기록
+      if (webhookId) {
+        const { error: eventUpdateErr } = await supabaseAdmin.from("webhook_events").update({ status: "failed" })
+          .eq("provider", "portone").eq("webhook_id", webhookId);
+        if (eventUpdateErr) {
+          console.error("[webhook] webhook_events 업데이트 실패:", eventUpdateErr);
+        }
+      }
       return NextResponse.json(
         { error: "SUBSCRIPTION_UPSERT_FAILED", detail: subErr.message },
         { status: 500 }
@@ -459,8 +474,11 @@ export async function POST(req: Request) {
     if (updateErr) {
       console.error("[webhook] Payment update failed (취소/실패):", updateErr);
       if (webhookId) {
-        await supabaseAdmin.from("webhook_events").update({ status: "failed" })
+        const { error: eventUpdateErr } = await supabaseAdmin.from("webhook_events").update({ status: "failed" })
           .eq("provider", "portone").eq("webhook_id", webhookId);
+        if (eventUpdateErr) {
+          console.error("[webhook] webhook_events 업데이트 실패:", eventUpdateErr);
+        }
       }
       return NextResponse.json({ error: "UPDATE_FAILED", detail: updateErr.message }, { status: 500 });
     }
@@ -523,6 +541,28 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
 
-  console.log("[webhook] 미처리", { type: webhookType, status: webhookStatus, paymentId });
-  return NextResponse.json({ ok: true, ignored: true });
+    console.log("[webhook] 미처리", { type: webhookType, status: webhookStatus, paymentId });
+    return NextResponse.json({ ok: true, ignored: true });
+  } catch (error) {
+    // 예상치 못한 에러 처리
+    const webhookId = (req.headers.get("webhook-id") ?? "") as string;
+    console.error("[webhook] 예상치 못한 에러 발생:", error);
+    
+    if (webhookId) {
+      try {
+        const { error: eventUpdateErr } = await supabaseAdmin.from("webhook_events").update({ status: "failed" })
+          .eq("provider", "portone").eq("webhook_id", webhookId);
+        if (eventUpdateErr) {
+          console.error("[webhook] webhook_events 업데이트 실패 (최상위 catch):", eventUpdateErr);
+        }
+      } catch (eventUpdateErr) {
+        console.error("[webhook] webhook_events 업데이트 중 예외 발생 (최상위 catch):", eventUpdateErr);
+      }
+    }
+    
+    return NextResponse.json(
+      { error: "INTERNAL_ERROR", detail: error instanceof Error ? error.message : String(error) },
+      { status: 500 }
+    );
+  }
 }
