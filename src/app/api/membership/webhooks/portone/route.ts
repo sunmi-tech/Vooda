@@ -146,7 +146,8 @@ export async function POST(req: Request) {
       if (apiStatus !== "PAID") {
         console.error("PortOne API status not PAID:", apiStatus);
         // 웹훅은 Paid인데 API가 CANCELLED/FAILED → 실제 취소/실패 상태로 DB 반영
-        if (["CANCELLED", "FAILED"].includes(apiStatus) && pay.status === "PENDING") {
+        const payStatusUpperForPaid = String(pay.status ?? "").toUpperCase();
+        if (["CANCELLED", "FAILED"].includes(apiStatus) && payStatusUpperForPaid === "PENDING") {
           await supabaseAdmin
             .from("payments")
             .update({ status: "FAILED" })
@@ -163,7 +164,8 @@ export async function POST(req: Request) {
     }
 
     // 2-3) 이미 처리된 결제인지 확인
-    if (pay.status === "PAID") {
+    const payStatusUpper = String(pay.status ?? "").toUpperCase();
+    if (payStatusUpper === "PAID") {
       return NextResponse.json({ ok: true, duplicated: true });
     }
 
@@ -459,7 +461,8 @@ export async function POST(req: Request) {
 
     // 3-3) 이미 처리된 결제인지 확인
     const finalStatus = isCancelled ? "CANCELLED" : "FAILED";
-    if (pay.status === finalStatus) {
+    const payStatusUpper = String(pay.status ?? "").toUpperCase();
+    if (payStatusUpper === finalStatus) {
       console.log("[webhook] 이미 처리된 결제 (취소/실패):", { payment_id: matchedPaymentId, status: pay.status });
       if (webhookId) {
         await supabaseAdmin.from("webhook_events").update({
@@ -494,7 +497,7 @@ export async function POST(req: Request) {
     console.log("[webhook] 결제 상태 업데이트 완료 (취소/실패):", { payment_id: matchedPaymentId, status: finalStatus });
 
     // 3-5) 이미 PAID 상태였던 결제가 취소된 경우, 구독도 취소 처리
-    if (isCancelled && pay.status === "PAID" && pay.user_id) {
+    if (isCancelled && payStatusUpper === "PAID" && pay.user_id) {
       const now = new Date();
       
       // 기존 스케줄 취소
