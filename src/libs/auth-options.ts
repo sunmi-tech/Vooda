@@ -190,6 +190,60 @@ export const authOptions: NextAuthOptions = {
         (token as any).consentComplete = false;
       }
 
+      // ✅ 구독 정보 조회 (최초 로그인 또는 주기 갱신)
+      const userIdForSubscription = (token as any).userId as string | undefined;
+      const lastSubscriptionCheckedAt = (token as any).subscriptionCheckedAt as number | undefined;
+      const shouldRefreshSubscription =
+        !!account || !lastSubscriptionCheckedAt || now - lastSubscriptionCheckedAt > 5 * 60 * 1000; // 5분마다 갱신
+
+      if (userIdForSubscription && shouldRefreshSubscription) {
+        const { data: subscription, error: subError } = await supabaseAdmin
+          .from("subscriptions")
+          .select("status, plan_id, current_period_end, cancel_at_period_end")
+          .eq("user_id", userIdForSubscription)
+          .maybeSingle();
+
+        if (!subError && subscription) {
+          // plan 정보도 조회
+          let planName = null;
+          if (subscription.plan_id) {
+            const { data: plan } = await supabaseAdmin
+              .from("items")
+              .select("name")
+              .eq("id", subscription.plan_id)
+              .maybeSingle();
+            planName = plan?.name ?? null;
+          }
+
+          (token as any).subscription = {
+            status: subscription.status,
+            plan_id: subscription.plan_id,
+            plan_name: planName,
+            current_period_end: subscription.current_period_end,
+            cancel_at_period_end: subscription.cancel_at_period_end ?? false,
+          };
+        } else {
+          // 구독이 없거나 에러 발생 시
+          (token as any).subscription = {
+            status: null,
+            plan_id: null,
+            plan_name: null,
+            current_period_end: null,
+            cancel_at_period_end: false,
+          };
+        }
+
+        (token as any).subscriptionCheckedAt = now;
+      } else if (!userIdForSubscription) {
+        (token as any).subscription = {
+          status: null,
+          plan_id: null,
+          plan_name: null,
+          current_period_end: null,
+          cancel_at_period_end: false,
+        };
+      }
+
       return token;
     },
 
@@ -200,6 +254,14 @@ export const authOptions: NextAuthOptions = {
       (session as any).avatarUrl = (token as any).avatarUrl ?? null;
       (session as any).deletedAt = (token as any).deletedAt ?? null;
       (session as any).restoreUntil = (token as any).restoreUntil ?? null;
+      // 구독 정보 추가
+      (session as any).subscription = (token as any).subscription ?? {
+        status: null,
+        plan_id: null,
+        plan_name: null,
+        current_period_end: null,
+        cancel_at_period_end: false,
+      };
       // session.user에도 avatarUrl과 provider 추가 (표시용)
       if (session.user) {
         (session.user as any).avatarUrl = (token as any).avatarUrl ?? null;
