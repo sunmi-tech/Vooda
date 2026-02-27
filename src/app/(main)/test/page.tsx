@@ -9,7 +9,7 @@ export default function TestPage() {
             * 결제 창 띄우기
             * 결제하기
             * payment 테이블, billing_method 테이블 확인
-            * subscriptions 테이블 확인
+            * subscriptions 테이블 확인ㅇㄹㅇㄹㄹ
             * session 내려오는거 확인 
         */}
     )
