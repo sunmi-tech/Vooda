@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { Webhook } from "@portone/server-sdk";
 import { supabaseAdmin } from "@/libs/supabase-admin";
+import { randomUUID } from "crypto";
 
 export const runtime = "nodejs";
 const SECRET = process.env.PORTONE_WEBHOOK_SECRET!;
@@ -180,7 +181,34 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "UPDATE_NO_ROWS" }, { status: 500 });
     }
 
-    // 2-5) subscriptions 활성화
+    // 2-5) billing_method 조회 (active 상태인 것, billingKey와 customer_uid 필요)
+    const { data: billingMethod } = await supabaseAdmin
+      .from("billing_methods")
+      .select("id, billing_key, customer_uid")
+      .eq("user_id", pay.user_id)
+      .eq("status", "active")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    // plan 정보 조회 (다음 결제 스케줄 등록에 필요)
+    const { data: plan } = await supabaseAdmin
+      .from("items")
+      .select("id, name, price, currency")
+      .eq("id", pay.item_id)
+      .single();
+
+    // 2-6) 기존 구독 정보 조회 (취소 여부 확인)
+    const { data: existingSub } = await supabaseAdmin
+      .from("subscriptions")
+      .select("cancel_at_period_end, portone_schedule_id, status")
+      .eq("user_id", pay.user_id)
+      .maybeSingle();
+
+    // 구독이 이미 취소 예정이면 다음 스케줄을 등록하지 않음
+    const shouldScheduleNext = !existingSub?.cancel_at_period_end;
+
+    // 2-7) subscriptions 활성화/업데이트
     const now = new Date();
     const end = new Date(now);
     end.setMonth(end.getMonth() + 1);
@@ -192,6 +220,12 @@ export async function POST(req: Request) {
         status: "active",
         current_period_start: now.toISOString(),
         current_period_end: end.toISOString(),
+        billing_method_id: billingMethod?.id ?? null,
+        next_billing_at: end.toISOString(),
+        last_payment_id: matchedPaymentId,
+        last_paid_at: now.toISOString(),
+        cancel_at_period_end: existingSub?.cancel_at_period_end ?? false,
+        failed_attempts: 0, // 결제 성공 시 실패 횟수 초기화
         updated_at: new Date().toISOString(),
       },
       { onConflict: "user_id" }
@@ -205,6 +239,100 @@ export async function POST(req: Request) {
       );
     }
     console.log("[webhook] 구독 활성화 성공", { user_id: pay.user_id, plan_id: pay.item_id, period_end: end.toISOString() });
+
+    // 2-8) 다음 결제 스케줄 등록 (한 달 후) - 취소 예정이 아닌 경우에만
+    if (shouldScheduleNext && billingMethod?.billing_key && billingMethod?.customer_uid && plan) {
+      // 기존 스케줄이 있으면 취소 (중복 방지)
+      if (existingSub?.portone_schedule_id) {
+        try {
+          await fetch(
+            `https://api.portone.io/schedules/${encodeURIComponent(existingSub.portone_schedule_id)}/cancel`,
+            {
+              method: "POST",
+              headers: {
+                Authorization: `PortOne ${PORTONE_API_SECRET}`,
+                "Content-Type": "application/json",
+              },
+            }
+          );
+          console.log("[webhook] 기존 스케줄 취소 완료", { schedule_id: existingSub.portone_schedule_id });
+        } catch (cancelErr) {
+          console.warn("[webhook] 기존 스케줄 취소 실패 (무시하고 계속)", cancelErr);
+        }
+      }
+      const nextPaymentId = `pay_${randomUUID()}`;
+      const nextPaymentTime = end.toISOString(); // 한 달 후
+
+      try {
+        const scheduleResponse = await fetch(
+          `https://api.portone.io/payments/${encodeURIComponent(nextPaymentId)}/schedule`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `PortOne ${PORTONE_API_SECRET}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              payment: {
+                billingKey: billingMethod.billing_key,
+                orderName: plan.name,
+                customer: {
+                  id: billingMethod.customer_uid,
+                },
+                amount: {
+                  total: plan.price,
+                },
+                currency: plan.currency,
+              },
+              timeToPay: nextPaymentTime,
+            }),
+          }
+        );
+
+        if (scheduleResponse.ok) {
+          const scheduleData = await scheduleResponse.json().catch(() => ({}));
+          const scheduleId = scheduleData?.scheduleId || scheduleData?.id || null;
+
+          // 스케줄 ID를 subscriptions에 저장
+          if (scheduleId) {
+            await supabaseAdmin
+              .from("subscriptions")
+              .update({
+                portone_schedule_id: scheduleId,
+                updated_at: new Date().toISOString(),
+              })
+              .eq("user_id", pay.user_id);
+
+            console.log("[webhook] 다음 결제 스케줄 등록 성공", {
+              schedule_id: scheduleId,
+              next_payment_id: nextPaymentId,
+              next_billing_at: nextPaymentTime,
+            });
+          } else {
+            console.warn("[webhook] 스케줄 응답에 scheduleId가 없음", scheduleData);
+          }
+        } else {
+          const errBody = await scheduleResponse.json().catch(() => ({}));
+          console.error("[webhook] 다음 결제 스케줄 등록 실패", {
+            status: scheduleResponse.status,
+            body: errBody,
+          });
+        }
+      } catch (scheduleErr) {
+        console.error("[webhook] 다음 결제 스케줄 등록 중 예외 발생", scheduleErr);
+        // 스케줄 등록 실패해도 결제는 성공했으므로 계속 진행
+      }
+    } else {
+      if (!shouldScheduleNext) {
+        console.log("[webhook] 구독 취소 예정이므로 다음 결제 스케줄 등록 건너뜀");
+      } else {
+        console.warn("[webhook] 다음 결제 스케줄 등록 건너뜀", {
+          has_billing_key: !!billingMethod?.billing_key,
+          has_customer_uid: !!billingMethod?.customer_uid,
+          has_plan: !!plan,
+        });
+      }
+    }
 
     if (webhookId) {
       await supabaseAdmin.from("webhook_events").update({

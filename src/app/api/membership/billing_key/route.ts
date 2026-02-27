@@ -115,33 +115,46 @@ export async function POST(req: Request) {
         status: "pending",
     });
 
-    // PortOne에 결제 요청 (비동기로 보내고 응답은 기다리지 않음)
-    // 결제 확정은 웹훅에서 처리
-    fetch(`https://api.portone.io/payments/${encodeURIComponent(paymentId)}/billing-key`, {
+    // 첫 결제는 즉시 실행 (timeToPay를 현재 시간으로 설정)
+    const now = new Date();
+    const firstPaymentTime = now.toISOString();
+
+    // PortOne 정기결제 스케줄 API 호출 (첫 결제는 즉시 실행)
+    fetch(`https://api.portone.io/payments/${encodeURIComponent(paymentId)}/schedule`, {
         method: "POST",
         headers: {
             Authorization: `PortOne ${PORTONE_API_SECRET}`,
             "Content-Type": "application/json",
         },
         body: JSON.stringify({
-            billingKey,
-            orderName: plan.name,
-            customer: { id: customer_uid },
-            amount: { total: plan.price },
-            currency: plan.currency,
+            payment: {
+                billingKey,
+                orderName: plan.name,
+                customer: {
+                    id: customer_uid,
+                },
+                amount: {
+                    total: plan.price,
+                },
+                currency: plan.currency,
+            },
+            timeToPay: firstPaymentTime, // 첫 결제는 즉시 실행
         }),
     })
-        .then(async (paymentResponse) => {
-            if (!paymentResponse.ok) {
-                const errBody = await paymentResponse.json().catch(() => ({}));
-                log("PortOne 결제 요청 실패", { status: paymentResponse.status, body: errBody });
-                throw new Error(`paymentResponse: ${JSON.stringify(errBody)}`);
+        .then(async (scheduleResponse) => {
+            if (!scheduleResponse.ok) {
+                const errBody = await scheduleResponse.json().catch(() => ({}));
+                log("PortOne 결제 스케줄 요청 실패", { status: scheduleResponse.status, body: errBody });
+                throw new Error(`scheduleResponse: ${JSON.stringify(errBody)}`);
             }
+            // 스케줄 ID를 받아서 저장할 수 있음 (응답 구조에 따라)
+            return scheduleResponse.json().catch(() => ({}));
         })
         .catch((err) => {
-            log("PortOne payment request error:", err);
+            log("PortOne payment schedule request error:", err);
         });
-    log("빌링키 저장 및 첫 결제 요청 완료", { billing_method_id: bm.id, payment_id: paymentId });
+    
+    log("빌링키 저장 및 첫 결제 스케줄 요청 완료", { billing_method_id: bm.id, payment_id: paymentId });
     return NextResponse.json({
         ok: true,
         billing_method_id: bm.id,

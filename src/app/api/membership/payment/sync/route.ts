@@ -48,6 +48,16 @@ export async function GET(req: Request) {
     .update({ status: "paid", paid_at: now.toISOString() })
     .eq("payment_id", paymentId);
 
+  // billing_method_id 조회 (active 상태인 것)
+  const { data: billingMethod } = await supabaseAdmin
+    .from("billing_methods")
+    .select("id")
+    .eq("user_id", pay.user_id)
+    .eq("status", "active")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
   await supabaseAdmin.from("subscriptions").upsert(
     {
       user_id: pay.user_id,
@@ -55,6 +65,12 @@ export async function GET(req: Request) {
       status: "active",
       current_period_start: now.toISOString(),
       current_period_end: end.toISOString(),
+      billing_method_id: billingMethod?.id ?? null,
+      next_billing_at: end.toISOString(),
+      last_payment_id: paymentId,
+      last_paid_at: now.toISOString(),
+      cancel_at_period_end: false,
+      failed_attempts: 0,
       updated_at: now.toISOString(),
     },
     { onConflict: "user_id" }
