@@ -127,7 +127,7 @@ export const authOptions: NextAuthOptions = {
         if (avatarUrl) {
           (token as any).avatarUrl = avatarUrl;
         }
-        
+
         // 탈퇴 관련 정보를 토큰에 저장 (middleware에서 사용)
         if (data.deleted_at) {
           (token as any).deletedAt = data.deleted_at;
@@ -145,7 +145,7 @@ export const authOptions: NextAuthOptions = {
           .select("deleted_at, restore_until")
           .eq("id", userIdForDeletion)
           .single();
-        
+
         if (userData) {
           (token as any).deletedAt = userData.deleted_at ?? null;
           (token as any).restoreUntil = userData.restore_until ?? null;

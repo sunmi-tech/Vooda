@@ -345,21 +345,172 @@ export async function POST(req: Request) {
   }
 
   // 3) 결제 실패/취소 처리 (body.status 기준)
-  const isFailed = ["failed", "cancelled", "Failed", "Cancelled"].includes(String(webhookStatus ?? ""));
+  const webhookStatusUpper = String(webhookStatus ?? "").toUpperCase();
+  const isCancelled = webhookStatusUpper === "CANCELLED";
+  const isFailed = webhookStatusUpper === "FAILED" || isCancelled;
+  
   if (isFailed) {
-    const { data: pay } = await supabaseAdmin
-      .from("payments")
-      .select("status")
-      .eq("payment_id", dbPaymentId)
-      .single();
+    // 3-0) PortOne 결제내역 단건조회 API로 검증 (위/변조 방지)
+    type PortonePayment = { status?: string; amount?: { total?: number }; totalAmount?: number };
+    let portonePayment: PortonePayment | null = null;
+    try {
+      const url = `https://api.portone.io/payments/${encodeURIComponent(paymentId)}`;
+      console.log("[webhook] PortOne 결제조회 요청 (취소/실패):", url);
+      const res = await fetch(url, {
+        headers: { Authorization: `PortOne ${PORTONE_API_SECRET}` },
+      });
+      const bodyText = await res.text();
+      console.log("[webhook] PortOne 결제조회 응답 (취소/실패):", {
+        ok: res.ok,
+        status: res.status,
+        body: bodyText?.slice(0, 500),
+      });
+      if (res.ok) {
+        try {
+          portonePayment = JSON.parse(bodyText) as PortonePayment;
+        } catch {
+          console.error("[webhook] PortOne 응답 JSON 파싱 실패");
+        }
+      } else {
+        console.error("[webhook] PortOne API 실패:", res.status, bodyText);
+      }
+    } catch (e) {
+      console.error("[webhook] PortOne 결제조회 API 예외:", e);
+    }
 
-    if (pay && pay.status === "pending") {
-      await supabaseAdmin
+    // 3-1) DB에서 결제 정보 조회 (payment_id 또는 dbPaymentId로 시도)
+    let pay: { user_id: string; item_id: string; status: string } | null = null;
+    let matchedPaymentId: string | null = null;
+    for (const pid of [dbPaymentId, paymentId]) {
+      const { data, error } = await supabaseAdmin
         .from("payments")
+        .select("user_id, item_id, status")
+        .eq("payment_id", pid)
+        .maybeSingle();
+      if (!error && data) {
+        pay = data;
+        matchedPaymentId = pid;
+        break;
+      }
+    }
+
+    if (!pay || !matchedPaymentId) {
+      console.error("[webhook] Payment not found in DB (취소/실패):", { paymentId, dbPaymentId });
+      if (webhookId) {
+        await supabaseAdmin.from("webhook_events").update({
+          status: "processed",
+          processed_at: new Date().toISOString(),
+        }).eq("provider", "portone").eq("webhook_id", webhookId);
+      }
+      return NextResponse.json({ ok: true, ignored: true, reason: "payment_not_in_db" });
+    }
+
+    // 3-2) PortOne API 검증: status 확인 (API 성공 시)
+    if (portonePayment) {
+      const apiStatus = String(portonePayment.status ?? "").toUpperCase();
+      const expectedStatus = isCancelled ? "CANCELLED" : "FAILED";
+      
+      // 웹훅과 API 상태가 일치하지 않으면 경고하고 API 상태를 우선
+      if (apiStatus !== expectedStatus) {
+        console.warn("[webhook] 웹훅과 PortOne API 상태 불일치:", {
+          webhook_status: webhookStatusUpper,
+          api_status: apiStatus,
+        });
+        // API가 실제 상태이므로 API 상태를 기준으로 처리
+        if (apiStatus === "PAID") {
+          // API는 PAID인데 웹훅은 취소/실패 → 웹훅 무시
+          console.warn("[webhook] PortOne API는 PAID 상태이므로 웹훅 무시");
+          if (webhookId) {
+            await supabaseAdmin.from("webhook_events").update({
+              status: "processed",
+              processed_at: new Date().toISOString(),
+            }).eq("provider", "portone").eq("webhook_id", webhookId);
+          }
+          return NextResponse.json({ ok: true, ignored: true, reason: `api_status_is_paid` });
+        }
+        // API 상태에 맞춰서 처리 계속 진행
+      }
+    } else {
+      console.warn("[webhook] PortOne 결제조회 API 미실행/실패 - 웹훅만 신뢰하고 진행");
+    }
+
+    // 3-3) 이미 처리된 결제인지 확인
+    const finalStatus = isCancelled ? "cancelled" : "failed";
+    if (pay.status === finalStatus) {
+      console.log("[webhook] 이미 처리된 결제 (취소/실패):", { payment_id: matchedPaymentId, status: pay.status });
+      if (webhookId) {
+        await supabaseAdmin.from("webhook_events").update({
+          status: "processed",
+          processed_at: new Date().toISOString(),
+        }).eq("provider", "portone").eq("webhook_id", webhookId);
+      }
+      return NextResponse.json({ ok: true, duplicated: true });
+    }
+
+    // 3-4) 결제 상태 업데이트 (pending이든 paid든 상관없이)
+    const { error: updateErr } = await supabaseAdmin
+      .from("payments")
+      .update({
+        status: finalStatus,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("payment_id", matchedPaymentId);
+
+    if (updateErr) {
+      console.error("[webhook] Payment update failed (취소/실패):", updateErr);
+      if (webhookId) {
+        await supabaseAdmin.from("webhook_events").update({ status: "failed" })
+          .eq("provider", "portone").eq("webhook_id", webhookId);
+      }
+      return NextResponse.json({ error: "UPDATE_FAILED", detail: updateErr.message }, { status: 500 });
+    }
+
+    console.log("[webhook] 결제 상태 업데이트 완료 (취소/실패):", { payment_id: matchedPaymentId, status: finalStatus });
+
+    // 3-5) 이미 paid 상태였던 결제가 취소된 경우, 구독도 취소 처리
+    if (isCancelled && pay.status === "paid" && pay.user_id) {
+      const now = new Date();
+      
+      // 기존 스케줄 취소
+      const { data: existingSub } = await supabaseAdmin
+        .from("subscriptions")
+        .select("portone_schedule_id")
+        .eq("user_id", pay.user_id)
+        .eq("status", "active")
+        .maybeSingle();
+
+      if (existingSub?.portone_schedule_id) {
+        try {
+          await fetch(
+            `https://api.portone.io/schedules/${encodeURIComponent(existingSub.portone_schedule_id)}/cancel`,
+            {
+              method: "POST",
+              headers: {
+                Authorization: `PortOne ${PORTONE_API_SECRET}`,
+                "Content-Type": "application/json",
+              },
+            }
+          );
+          console.log("[webhook] 기존 결제 스케줄 취소 완료", { schedule_id: existingSub.portone_schedule_id });
+        } catch (cancelErr) {
+          console.warn("[webhook] 기존 결제 스케줄 취소 실패 (무시하고 계속)", cancelErr);
+        }
+      }
+
+      // 구독 취소 처리
+      await supabaseAdmin
+        .from("subscriptions")
         .update({
-          status: "failed",
+          status: "cancelled",
+          canceled_at: now.toISOString(),
+          ended_at: now.toISOString(),
+          updated_at: now.toISOString(),
+          portone_schedule_id: null, // 스케줄 ID 제거
         })
-        .eq("payment_id", dbPaymentId);
+        .eq("user_id", pay.user_id)
+        .eq("status", "active");
+      
+      console.log("[webhook] 결제 취소로 인한 구독 취소 처리 완료", { user_id: pay.user_id, payment_id: matchedPaymentId });
     }
 
     if (webhookId) {
