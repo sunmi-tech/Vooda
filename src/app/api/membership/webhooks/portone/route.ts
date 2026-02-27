@@ -11,19 +11,20 @@ const PORTONE_API_SECRET =
     : process.env.PORTONE_CHANNEL_KEY ?? process.env.PORTONE_API_SECRET ?? "";
 
 export async function POST(req: Request) {
-  const payload = await req.text();
-
-  const headers = {
-    "webhook-id": req.headers.get("webhook-id") ?? "",
-    "webhook-signature": req.headers.get("webhook-signature") ?? "",
-    "webhook-timestamp": req.headers.get("webhook-timestamp") ?? "",
-  };
-
   try {
-    await Webhook.verify(SECRET, payload, headers);
-  } catch {
-    return NextResponse.json({ error: "INVALID_SIGNATURE" }, { status: 401 });
-  }
+    const payload = await req.text();
+
+    const headers = {
+      "webhook-id": req.headers.get("webhook-id") ?? "",
+      "webhook-signature": req.headers.get("webhook-signature") ?? "",
+      "webhook-timestamp": req.headers.get("webhook-timestamp") ?? "",
+    };
+
+    try {
+      await Webhook.verify(SECRET, payload, headers);
+    } catch {
+      return NextResponse.json({ error: "INVALID_SIGNATURE" }, { status: 401 });
+    }
 
   const webhookId = headers["webhook-id"];
 
@@ -38,8 +39,20 @@ export async function POST(req: Request) {
   const webhookStatus = body.status;
   if (!paymentId) return NextResponse.json({ ok: true, ignored: true });
 
-  const isPaid = String(webhookStatus ?? "").toUpperCase() === "PAID";
-  const webhookType = isPaid ? "Transaction.Paid" : null;
+  const webhookStatusUpper = String(webhookStatus ?? "").toUpperCase();
+  const isPaid = webhookStatusUpper === "PAID";
+  const isCancelled = webhookStatusUpper === "CANCELLED";
+  const isFailed = webhookStatusUpper === "FAILED";
+  
+  // 웹훅 타입 설정
+  let webhookType: string | null = null;
+  if (isPaid) {
+    webhookType = "Transaction.Paid";
+  } else if (isCancelled) {
+    webhookType = "Transaction.Cancelled";
+  } else if (isFailed) {
+    webhookType = "Transaction.Failed";
+  }
 
   // payment_id: 이미 pay_xxx 형식 (payment-xxx면 변환)
   const dbPaymentId = paymentId.startsWith("payment-")
@@ -133,10 +146,10 @@ export async function POST(req: Request) {
       if (apiStatus !== "PAID") {
         console.error("PortOne API status not PAID:", apiStatus);
         // 웹훅은 Paid인데 API가 CANCELLED/FAILED → 실제 취소/실패 상태로 DB 반영
-        if (["CANCELLED", "FAILED"].includes(apiStatus) && pay.status === "pending") {
+        if (["CANCELLED", "FAILED"].includes(apiStatus) && pay.status === "PENDING") {
           await supabaseAdmin
             .from("payments")
-            .update({ status: "failed" })
+            .update({ status: "FAILED" })
             .eq("payment_id", matchedPaymentId);
         }
         return NextResponse.json({ ok: true, ignored: true, reason: `portone_status: ${apiStatus}` });
@@ -150,7 +163,7 @@ export async function POST(req: Request) {
     }
 
     // 2-3) 이미 처리된 결제인지 확인
-    if (pay.status === "paid") {
+    if (pay.status === "PAID") {
       return NextResponse.json({ ok: true, duplicated: true });
     }
 
@@ -158,25 +171,31 @@ export async function POST(req: Request) {
     const { data: updatedRows, error: updateErr } = await supabaseAdmin
       .from("payments")
       .update({
-        status: "paid",
+        status: "PAID",
         paid_at: new Date().toISOString(),
       })
       .eq("payment_id", matchedPaymentId)
       .select("payment_id");
 
     if (updateErr) {
-      console.error("Payment update failed:", updateErr);
+      console.error("[webhook] Payment update failed:", updateErr);
       if (webhookId) {
-        await supabaseAdmin.from("webhook_events").update({ status: "failed" })
+        const { error: eventUpdateErr } = await supabaseAdmin.from("webhook_events").update({ status: "failed" })
           .eq("provider", "portone").eq("webhook_id", webhookId);
+        if (eventUpdateErr) {
+          console.error("[webhook] webhook_events 업데이트 실패:", eventUpdateErr);
+        }
       }
       return NextResponse.json({ error: "UPDATE_FAILED", detail: updateErr.message }, { status: 500 });
     }
     if (!updatedRows?.length) {
-      console.error("Payment update: 0 rows affected", { matchedPaymentId });
+      console.error("[webhook] Payment update: 0 rows affected", { matchedPaymentId });
       if (webhookId) {
-        await supabaseAdmin.from("webhook_events").update({ status: "failed" })
+        const { error: eventUpdateErr } = await supabaseAdmin.from("webhook_events").update({ status: "failed" })
           .eq("provider", "portone").eq("webhook_id", webhookId);
+        if (eventUpdateErr) {
+          console.error("[webhook] webhook_events 업데이트 실패:", eventUpdateErr);
+        }
       }
       return NextResponse.json({ error: "UPDATE_NO_ROWS" }, { status: 500 });
     }
@@ -217,7 +236,7 @@ export async function POST(req: Request) {
       {
         user_id: pay.user_id,
         plan_id: pay.item_id,
-        status: "active",
+        status: "ACTIVE",
         current_period_start: now.toISOString(),
         current_period_end: end.toISOString(),
         billing_method_id: billingMethod?.id ?? null,
@@ -233,6 +252,14 @@ export async function POST(req: Request) {
 
     if (subErr) {
       console.error("[webhook] subscriptions upsert 실패:", subErr);
+      // payments는 이미 업데이트되었지만 subscriptions 실패 → webhook_events를 failed로 기록
+      if (webhookId) {
+        const { error: eventUpdateErr } = await supabaseAdmin.from("webhook_events").update({ status: "failed" })
+          .eq("provider", "portone").eq("webhook_id", webhookId);
+        if (eventUpdateErr) {
+          console.error("[webhook] webhook_events 업데이트 실패:", eventUpdateErr);
+        }
+      }
       return NextResponse.json(
         { error: "SUBSCRIPTION_UPSERT_FAILED", detail: subErr.message },
         { status: 500 }
@@ -345,11 +372,7 @@ export async function POST(req: Request) {
   }
 
   // 3) 결제 실패/취소 처리 (body.status 기준)
-  const webhookStatusUpper = String(webhookStatus ?? "").toUpperCase();
-  const isCancelled = webhookStatusUpper === "CANCELLED";
-  const isFailed = webhookStatusUpper === "FAILED" || isCancelled;
-  
-  if (isFailed) {
+  if (isFailed || isCancelled) {
     // 3-0) PortOne 결제내역 단건조회 API로 검증 (위/변조 방지)
     type PortonePayment = { status?: string; amount?: { total?: number }; totalAmount?: number };
     let portonePayment: PortonePayment | null = null;
@@ -435,7 +458,7 @@ export async function POST(req: Request) {
     }
 
     // 3-3) 이미 처리된 결제인지 확인
-    const finalStatus = isCancelled ? "cancelled" : "failed";
+    const finalStatus = isCancelled ? "CANCELLED" : "FAILED";
     if (pay.status === finalStatus) {
       console.log("[webhook] 이미 처리된 결제 (취소/실패):", { payment_id: matchedPaymentId, status: pay.status });
       if (webhookId) {
@@ -447,7 +470,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, duplicated: true });
     }
 
-    // 3-4) 결제 상태 업데이트 (pending이든 paid든 상관없이)
+    // 3-4) 결제 상태 업데이트 (PENDING이든 PAID든 상관없이)
     const { error: updateErr } = await supabaseAdmin
       .from("payments")
       .update({
@@ -459,16 +482,19 @@ export async function POST(req: Request) {
     if (updateErr) {
       console.error("[webhook] Payment update failed (취소/실패):", updateErr);
       if (webhookId) {
-        await supabaseAdmin.from("webhook_events").update({ status: "failed" })
+        const { error: eventUpdateErr } = await supabaseAdmin.from("webhook_events").update({ status: "failed" })
           .eq("provider", "portone").eq("webhook_id", webhookId);
+        if (eventUpdateErr) {
+          console.error("[webhook] webhook_events 업데이트 실패:", eventUpdateErr);
+        }
       }
       return NextResponse.json({ error: "UPDATE_FAILED", detail: updateErr.message }, { status: 500 });
     }
 
     console.log("[webhook] 결제 상태 업데이트 완료 (취소/실패):", { payment_id: matchedPaymentId, status: finalStatus });
 
-    // 3-5) 이미 paid 상태였던 결제가 취소된 경우, 구독도 취소 처리
-    if (isCancelled && pay.status === "paid" && pay.user_id) {
+    // 3-5) 이미 PAID 상태였던 결제가 취소된 경우, 구독도 취소 처리
+    if (isCancelled && pay.status === "PAID" && pay.user_id) {
       const now = new Date();
       
       // 기존 스케줄 취소
@@ -476,7 +502,7 @@ export async function POST(req: Request) {
         .from("subscriptions")
         .select("portone_schedule_id")
         .eq("user_id", pay.user_id)
-        .eq("status", "active")
+        .eq("status", "ACTIVE")
         .maybeSingle();
 
       if (existingSub?.portone_schedule_id) {
@@ -501,14 +527,14 @@ export async function POST(req: Request) {
       await supabaseAdmin
         .from("subscriptions")
         .update({
-          status: "cancelled",
+          status: "CANCELLED",
           canceled_at: now.toISOString(),
           ended_at: now.toISOString(),
           updated_at: now.toISOString(),
           portone_schedule_id: null, // 스케줄 ID 제거
         })
         .eq("user_id", pay.user_id)
-        .eq("status", "active");
+        .eq("status", "ACTIVE");
       
       console.log("[webhook] 결제 취소로 인한 구독 취소 처리 완료", { user_id: pay.user_id, payment_id: matchedPaymentId });
     }
@@ -523,6 +549,28 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
 
-  console.log("[webhook] 미처리", { type: webhookType, status: webhookStatus, paymentId });
-  return NextResponse.json({ ok: true, ignored: true });
+    console.log("[webhook] 미처리", { type: webhookType, status: webhookStatus, paymentId });
+    return NextResponse.json({ ok: true, ignored: true });
+  } catch (error) {
+    // 예상치 못한 에러 처리
+    const webhookId = (req.headers.get("webhook-id") ?? "") as string;
+    console.error("[webhook] 예상치 못한 에러 발생:", error);
+    
+    if (webhookId) {
+      try {
+        const { error: eventUpdateErr } = await supabaseAdmin.from("webhook_events").update({ status: "failed" })
+          .eq("provider", "portone").eq("webhook_id", webhookId);
+        if (eventUpdateErr) {
+          console.error("[webhook] webhook_events 업데이트 실패 (최상위 catch):", eventUpdateErr);
+        }
+      } catch (eventUpdateErr) {
+        console.error("[webhook] webhook_events 업데이트 중 예외 발생 (최상위 catch):", eventUpdateErr);
+      }
+    }
+    
+    return NextResponse.json(
+      { error: "INTERNAL_ERROR", detail: error instanceof Error ? error.message : String(error) },
+      { status: 500 }
+    );
+  }
 }

@@ -12,7 +12,7 @@ export default function TestPage() {
             5. 한달에 한번 결제가 되는지 여부 확인
             6. 구독 권한별 middleware 수정
 
-            400 230 120 300 100
+            400 230 120 300 100dsfasdf
             */}
         </>
     )
