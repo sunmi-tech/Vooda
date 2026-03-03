@@ -12,7 +12,7 @@ type Body = {
 const PORTONE_API_SECRET = process.env.PORTONE_API_SECRET!;
 
 const log = (msg: string, data?: unknown) => {
-    console.error(`[billing_key] ${msg}`, data ?? "");
+    console.log(`[billing_key] ${msg}`, data ?? "");
 };
 
 export async function POST(req: Request) {

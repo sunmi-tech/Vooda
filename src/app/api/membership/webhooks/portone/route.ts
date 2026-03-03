@@ -4,6 +4,10 @@ import { supabaseAdmin } from "@/libs/supabase-admin";
 import { randomUUID } from "crypto";
 
 export const runtime = "nodejs";
+
+// 테스트용: 10 = 10분. 운영 시 0으로 변경 (한 달)
+const SUBSCRIPTION_PERIOD_MINUTES = 10;
+
 const SECRET = process.env.PORTONE_WEBHOOK_SECRET!;
 const PORTONE_API_SECRET =
   process.env.PORTONE_API_SECRET && !process.env.PORTONE_API_SECRET.startsWith("whsec_")
@@ -227,8 +231,14 @@ export async function POST(req: Request) {
 
     // 2-7) subscriptions 활성화/업데이트
     const now = new Date();
-    const end = new Date(now);
-    end.setMonth(end.getMonth() + 1);
+    const periodEnd =
+      SUBSCRIPTION_PERIOD_MINUTES > 0
+        ? new Date(now.getTime() + SUBSCRIPTION_PERIOD_MINUTES * 60 * 1000)
+        : (() => {
+            const e = new Date(now);
+            e.setMonth(e.getMonth() + 1);
+            return e;
+          })();
 
     const { error: subErr } = await supabaseAdmin.from("subscriptions").upsert(
       {
@@ -236,9 +246,9 @@ export async function POST(req: Request) {
         plan_id: pay.item_id,
         status: "active",
         current_period_start: now.toISOString(),
-        current_period_end: end.toISOString(),
+        current_period_end: periodEnd.toISOString(),
         billing_method_id: billingMethod?.id ?? null,
-        next_billing_at: end.toISOString(),
+        next_billing_at: periodEnd.toISOString(),
         last_payment_id: matchedPaymentId,
         last_paid_at: now.toISOString(),
         cancel_at_period_end: existingSub?.cancel_at_period_end ?? false,
@@ -260,7 +270,7 @@ export async function POST(req: Request) {
         { status: 500 }
       );
     }
-    console.log("[webhook] 구독 활성화 성공", { user_id: pay.user_id, plan_id: pay.item_id, period_end: end.toISOString() });
+    console.log("[webhook] 구독 활성화 성공", { user_id: pay.user_id, plan_id: pay.item_id, period_end: periodEnd.toISOString() });
 
     // 2-8) 다음 결제 스케줄 등록 (한 달 후) - 취소 예정이 아닌 경우에만
     if (shouldScheduleNext && billingMethod?.billing_key && billingMethod?.customer_uid && plan) {
@@ -284,8 +294,7 @@ export async function POST(req: Request) {
       }
       const nextPaymentId = `pay_${randomUUID()}`;
       const nextOrderId = `ord_${pay.user_id}_${Date.now()}`;
-      // 테스트용: 첫 결제 후 10분 뒤 다음 결제 (운영 시 end.toISOString() 한 달 후로 변경)
-      const nextPaymentTime = new Date(now.getTime() + 10 * 60 * 1000).toISOString();
+      const nextPaymentTime = periodEnd.toISOString(); // periodEnd와 동일 (테스트 10분 / 운영 시 한 달)
 
       // 다음 결제 row를 DB에 먼저 생성 (웹훅 수신 시 조회 가능하도록)
       await supabaseAdmin.from("payments").insert({
