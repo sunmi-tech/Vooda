@@ -115,9 +115,9 @@ export async function POST(req: Request) {
         status: "pending",
     });
 
-    // 첫 결제는 즉시 실행 (timeToPay를 현재 시간으로 설정)
+    // 첫 결제는 즉시 실행 - timeToPay는 NOT_PAST 규칙으로 인해 5초 후로 설정
     const now = new Date();
-    const firstPaymentTime = now.toISOString();
+    const firstPaymentTime = new Date(now.getTime() + 5 * 1000).toISOString();
 
     const scheduleBody = {
         payment: {
