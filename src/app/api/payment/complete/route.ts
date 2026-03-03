@@ -84,7 +84,7 @@ export async function POST(req: Request) {
 
         await supabaseAdmin
           .from("payments")
-          .update({ status: "PAID", paid_at: now.toISOString() })
+          .update({ status: "paid", paid_at: now.toISOString() })
           .eq("payment_id", paymentId);
 
         const { data: billingMethod } = await supabaseAdmin
@@ -120,7 +120,7 @@ export async function POST(req: Request) {
       if (apiStatus === "FAILED" || apiStatus === "CANCELLED") {
         await supabaseAdmin
           .from("payments")
-          .update({ status: apiStatus, updated_at: new Date().toISOString() })
+          .update({ status: apiStatus.toLowerCase(), updated_at: new Date().toISOString() })
           .eq("payment_id", paymentId);
         return NextResponse.json({ success: false, status: apiStatus.toLowerCase() });
       }

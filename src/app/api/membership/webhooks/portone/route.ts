@@ -150,7 +150,7 @@ export async function POST(req: Request) {
         if (["CANCELLED", "FAILED"].includes(apiStatus) && payStatusUpperForPaid === "PENDING") {
           await supabaseAdmin
             .from("payments")
-            .update({ status: "FAILED" })
+            .update({ status: "failed" })
             .eq("payment_id", matchedPaymentId);
         }
         return NextResponse.json({ ok: true, ignored: true, reason: `portone_status: ${apiStatus}` });
@@ -173,7 +173,7 @@ export async function POST(req: Request) {
     const { data: updatedRows, error: updateErr } = await supabaseAdmin
       .from("payments")
       .update({
-        status: "PAID",
+        status: "paid",
         paid_at: new Date().toISOString(),
       })
       .eq("payment_id", matchedPaymentId)
@@ -470,7 +470,7 @@ export async function POST(req: Request) {
     const { error: updateErr } = await supabaseAdmin
       .from("payments")
       .update({
-        status: finalStatus,
+        status: finalStatus.toLowerCase(),
         updated_at: new Date().toISOString(),
       })
       .eq("payment_id", matchedPaymentId);
