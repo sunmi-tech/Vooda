@@ -466,10 +466,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, duplicated: true });
     }
 
-    // 3-4) 결제 상태 업데이트 (PENDING이든 PAID든 상관없이)
+    // 3-4) 결제 상태 업데이트 (payments_status_ck: pending, paid, failed 등만 허용)
+    const dbStatus = finalStatus.toLowerCase() === "cancelled" ? "failed" : finalStatus.toLowerCase();
     const { error: updateErr } = await supabaseAdmin
       .from("payments")
-      .update({ status: finalStatus.toLowerCase() })
+      .update({ status: dbStatus })
       .eq("payment_id", matchedPaymentId);
 
     if (updateErr) {
