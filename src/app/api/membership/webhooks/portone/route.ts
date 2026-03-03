@@ -180,24 +180,20 @@ export async function POST(req: Request) {
       .select("payment_id");
 
     if (updateErr) {
-      console.error("[webhook] Payment update failed:", updateErr);
+      const errMsg = `Payment update failed: ${updateErr.message}`;
+      console.error("[webhook]", errMsg, { matchedPaymentId, paymentId });
       if (webhookId) {
-        const { error: eventUpdateErr } = await supabaseAdmin.from("webhook_events").update({ status: "failed" })
+        await supabaseAdmin.from("webhook_events").update({ status: "failed", error_message: errMsg })
           .eq("provider", "portone").eq("webhook_id", webhookId);
-        if (eventUpdateErr) {
-          console.error("[webhook] webhook_events 업데이트 실패:", eventUpdateErr);
-        }
       }
       return NextResponse.json({ error: "UPDATE_FAILED", detail: updateErr.message }, { status: 500 });
     }
     if (!updatedRows?.length) {
-      console.error("[webhook] Payment update: 0 rows affected", { matchedPaymentId });
+      const errMsg = `Payment update: 0 rows affected (payment_id: ${matchedPaymentId})`;
+      console.error("[webhook]", errMsg);
       if (webhookId) {
-        const { error: eventUpdateErr } = await supabaseAdmin.from("webhook_events").update({ status: "failed" })
+        await supabaseAdmin.from("webhook_events").update({ status: "failed", error_message: errMsg })
           .eq("provider", "portone").eq("webhook_id", webhookId);
-        if (eventUpdateErr) {
-          console.error("[webhook] webhook_events 업데이트 실패:", eventUpdateErr);
-        }
       }
       return NextResponse.json({ error: "UPDATE_NO_ROWS" }, { status: 500 });
     }
@@ -253,14 +249,11 @@ export async function POST(req: Request) {
     );
 
     if (subErr) {
-      console.error("[webhook] subscriptions upsert 실패:", subErr);
-      // payments는 이미 업데이트되었지만 subscriptions 실패 → webhook_events를 failed로 기록
+      const errMsg = `subscriptions upsert 실패: ${subErr.message}`;
+      console.error("[webhook]", errMsg, { user_id: pay.user_id, plan_id: pay.item_id });
       if (webhookId) {
-        const { error: eventUpdateErr } = await supabaseAdmin.from("webhook_events").update({ status: "failed" })
+        await supabaseAdmin.from("webhook_events").update({ status: "failed", error_message: errMsg })
           .eq("provider", "portone").eq("webhook_id", webhookId);
-        if (eventUpdateErr) {
-          console.error("[webhook] webhook_events 업데이트 실패:", eventUpdateErr);
-        }
       }
       return NextResponse.json(
         { error: "SUBSCRIPTION_UPSERT_FAILED", detail: subErr.message },
@@ -483,13 +476,11 @@ export async function POST(req: Request) {
       .eq("payment_id", matchedPaymentId);
 
     if (updateErr) {
-      console.error("[webhook] Payment update failed (취소/실패):", updateErr);
+      const errMsg = `Payment update failed (취소/실패): ${updateErr.message}`;
+      console.error("[webhook]", errMsg);
       if (webhookId) {
-        const { error: eventUpdateErr } = await supabaseAdmin.from("webhook_events").update({ status: "failed" })
+        await supabaseAdmin.from("webhook_events").update({ status: "failed", error_message: errMsg })
           .eq("provider", "portone").eq("webhook_id", webhookId);
-        if (eventUpdateErr) {
-          console.error("[webhook] webhook_events 업데이트 실패:", eventUpdateErr);
-        }
       }
       return NextResponse.json({ error: "UPDATE_FAILED", detail: updateErr.message }, { status: 500 });
     }
@@ -561,11 +552,9 @@ export async function POST(req: Request) {
     
     if (webhookId) {
       try {
-        const { error: eventUpdateErr } = await supabaseAdmin.from("webhook_events").update({ status: "failed" })
+        const errMsg = error instanceof Error ? error.message : String(error);
+        await supabaseAdmin.from("webhook_events").update({ status: "failed", error_message: errMsg })
           .eq("provider", "portone").eq("webhook_id", webhookId);
-        if (eventUpdateErr) {
-          console.error("[webhook] webhook_events 업데이트 실패 (최상위 catch):", eventUpdateErr);
-        }
       } catch (eventUpdateErr) {
         console.error("[webhook] webhook_events 업데이트 중 예외 발생 (최상위 catch):", eventUpdateErr);
       }
