@@ -5,10 +5,10 @@ import { supabaseAdmin } from "@/libs/supabase-admin";
 /**
  * GET /api/membership/payment-status?payment_id=pay_...
  * - 결제 상태 조회 API (프론트 폴링용)
- * - payments.status와 subscriptions.status를 반환
+ * - DB의 payments.status, subscriptions.status 반환
+ * - DB 업데이트는 웹훅(권장) 또는 payment/complete(PG API 재검증)에서 수행
  */
 export async function GET(req: Request) {
-  // 1) 인증(NextAuth)
   const token = await getToken({
     req: req as Parameters<typeof getToken>[0]["req"],
     secret: process.env.NEXTAUTH_SECRET,
@@ -19,7 +19,6 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   }
 
-  // 2) payment_id 파라미터 검증
   const { searchParams } = new URL(req.url);
   const payment_id = searchParams.get("payment_id");
 
@@ -27,7 +26,6 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "BAD_REQUEST", detail: "payment_id is required" }, { status: 400 });
   }
 
-  // 3) payments 조회 (자신의 결제만 조회 가능)
   const { data: payment, error: paymentErr } = await supabaseAdmin
     .from("payments")
     .select("payment_id, status, item_id, user_id")
@@ -43,7 +41,6 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "PAYMENT_NOT_FOUND" }, { status: 404 });
   }
 
-  // 4) subscriptions 조회 (해당 결제와 연관된 구독)
   const { data: subscription, error: subErr } = await supabaseAdmin
     .from("subscriptions")
     .select("status, plan_id")
@@ -55,8 +52,8 @@ export async function GET(req: Request) {
   }
 
   return NextResponse.json({
-    payment_status: payment.status, // pending | paid | failed
-    subscription_status: subscription?.status ?? null, // active | null
+    payment_status: payment.status?.toLowerCase() ?? payment.status,
+    subscription_status: subscription?.status ?? null,
     plan_id: payment.item_id,
   });
 }

@@ -119,41 +119,54 @@ export async function POST(req: Request) {
     const now = new Date();
     const firstPaymentTime = now.toISOString();
 
-    // PortOne 정기결제 스케줄 API 호출 (첫 결제는 즉시 실행)
-    fetch(`https://api.portone.io/payments/${encodeURIComponent(paymentId)}/schedule`, {
-        method: "POST",
-        headers: {
-            Authorization: `PortOne ${PORTONE_API_SECRET}`,
-            "Content-Type": "application/json",
+    const scheduleBody = {
+        payment: {
+            billingKey,
+            orderName: plan.name,
+            customer: { id: customer_uid },
+            amount: { total: plan.price },
+            currency: plan.currency ?? "KRW",
         },
-        body: JSON.stringify({
-            payment: {
-                billingKey,
-                orderName: plan.name,
-                customer: {
-                    id: customer_uid,
-                },
-                amount: {
-                    total: plan.price,
-                },
-                currency: plan.currency,
+        timeToPay: firstPaymentTime,
+    };
+    log("PortOne Schedule API 요청", { paymentId, plan: plan.name, amount: plan.price, currency: plan.currency });
+
+    // PortOne 정기결제 스케줄 API 호출 (첫 결제는 즉시 실행) - await로 응답 확인
+    const scheduleResponse = await fetch(
+        `https://api.portone.io/payments/${encodeURIComponent(paymentId)}/schedule`,
+        {
+            method: "POST",
+            headers: {
+                Authorization: `PortOne ${PORTONE_API_SECRET}`,
+                "Content-Type": "application/json",
             },
-            timeToPay: firstPaymentTime, // 첫 결제는 즉시 실행
-        }),
-    })
-        .then(async (scheduleResponse) => {
-            if (!scheduleResponse.ok) {
-                const errBody = await scheduleResponse.json().catch(() => ({}));
-                log("PortOne 결제 스케줄 요청 실패", { status: scheduleResponse.status, body: errBody });
-                throw new Error(`scheduleResponse: ${JSON.stringify(errBody)}`);
-            }
-            // 스케줄 ID를 받아서 저장할 수 있음 (응답 구조에 따라)
-            return scheduleResponse.json().catch(() => ({}));
-        })
-        .catch((err) => {
-            log("PortOne payment schedule request error:", err);
+            body: JSON.stringify(scheduleBody),
+        }
+    );
+
+    const scheduleBodyText = await scheduleResponse.text();
+    let scheduleData: Record<string, unknown> = {};
+    try {
+        scheduleData = scheduleBodyText ? (JSON.parse(scheduleBodyText) as Record<string, unknown>) : {};
+    } catch {
+        // ignore parse error
+    }
+
+    if (!scheduleResponse.ok) {
+        log("PortOne 결제 스케줄 요청 실패", {
+            status: scheduleResponse.status,
+            statusText: scheduleResponse.statusText,
+            body: scheduleBodyText?.slice(0, 500),
         });
-    
+        return NextResponse.json(
+            {
+                error: "PORTONE_SCHEDULE_FAILED",
+                detail: (scheduleData as { message?: string })?.message ?? scheduleBodyText ?? "결제 예약에 실패했습니다",
+            },
+            { status: 502 }
+        );
+    }
+
     log("빌링키 저장 및 첫 결제 스케줄 요청 완료", { billing_method_id: bm.id, payment_id: paymentId });
     return NextResponse.json({
         ok: true,
