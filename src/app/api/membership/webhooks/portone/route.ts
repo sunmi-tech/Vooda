@@ -5,8 +5,8 @@ import { randomUUID } from "crypto";
 
 export const runtime = "nodejs";
 
-// 테스트용: 10 = 10분. 운영 시 0으로 변경 (한 달)
-const SUBSCRIPTION_PERIOD_MINUTES = 10;
+// 테스트용: 10 = 10분. 운영 시 0 (한 달)
+const SUBSCRIPTION_PERIOD_MINUTES = 0;
 
 const SECRET = process.env.PORTONE_WEBHOOK_SECRET!;
 const PORTONE_API_SECRET =
