@@ -234,7 +234,7 @@ export async function POST(req: Request) {
       {
         user_id: pay.user_id,
         plan_id: pay.item_id,
-        status: "ACTIVE",
+        status: "active",
         current_period_start: now.toISOString(),
         current_period_end: end.toISOString(),
         billing_method_id: billingMethod?.id ?? null,
@@ -493,7 +493,7 @@ export async function POST(req: Request) {
         .from("subscriptions")
         .select("portone_schedule_id")
         .eq("user_id", pay.user_id)
-        .eq("status", "ACTIVE")
+        .eq("status", "active")
         .maybeSingle();
 
       if (existingSub?.portone_schedule_id) {
@@ -525,7 +525,7 @@ export async function POST(req: Request) {
           portone_schedule_id: null, // 스케줄 ID 제거
         })
         .eq("user_id", pay.user_id)
-        .eq("status", "ACTIVE");
+        .eq("status", "active");
       
       console.log("[webhook] 결제 취소로 인한 구독 취소 처리 완료", { user_id: pay.user_id, payment_id: matchedPaymentId });
     }

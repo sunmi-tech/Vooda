@@ -96,11 +96,11 @@ export async function POST(req: Request) {
           .limit(1)
           .maybeSingle();
 
-        await supabaseAdmin.from("subscriptions").upsert(
+        const { error: subErr } = await supabaseAdmin.from("subscriptions").upsert(
           {
             user_id: userId,
             plan_id: payment.item_id,
-            status: "ACTIVE",
+            status: "active",
             current_period_start: now.toISOString(),
             current_period_end: end.toISOString(),
             billing_method_id: billingMethod?.id ?? null,
@@ -113,6 +113,14 @@ export async function POST(req: Request) {
           },
           { onConflict: "user_id" }
         );
+
+        if (subErr) {
+          console.error("[payment/complete] subscriptions upsert 실패:", subErr);
+          return NextResponse.json(
+            { success: false, status: "pending", error: subErr.message },
+            { status: 500 }
+          );
+        }
 
         return NextResponse.json({ success: true, status: "paid" });
       }
