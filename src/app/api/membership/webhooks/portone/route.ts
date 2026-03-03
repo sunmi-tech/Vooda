@@ -283,7 +283,8 @@ export async function POST(req: Request) {
         }
       }
       const nextPaymentId = `pay_${randomUUID()}`;
-      const nextPaymentTime = end.toISOString(); // 한 달 후
+      // 테스트용: 첫 결제 후 10분 뒤 다음 결제 (운영 시 end.toISOString() 한 달 후로 변경)
+      const nextPaymentTime = new Date(now.getTime() + 10 * 60 * 1000).toISOString();
 
       try {
         const scheduleResponse = await fetch(
