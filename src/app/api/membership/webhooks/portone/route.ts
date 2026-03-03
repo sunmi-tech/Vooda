@@ -283,8 +283,20 @@ export async function POST(req: Request) {
         }
       }
       const nextPaymentId = `pay_${randomUUID()}`;
+      const nextOrderId = `ord_${pay.user_id}_${Date.now()}`;
       // 테스트용: 첫 결제 후 10분 뒤 다음 결제 (운영 시 end.toISOString() 한 달 후로 변경)
       const nextPaymentTime = new Date(now.getTime() + 10 * 60 * 1000).toISOString();
+
+      // 다음 결제 row를 DB에 먼저 생성 (웹훅 수신 시 조회 가능하도록)
+      await supabaseAdmin.from("payments").insert({
+        user_id: pay.user_id,
+        payment_id: nextPaymentId,
+        order_id: nextOrderId,
+        item_id: pay.item_id,
+        amount_expected: plan.price,
+        currency: plan.currency ?? "KRW",
+        status: "pending",
+      });
 
       try {
         const scheduleResponse = await fetch(
