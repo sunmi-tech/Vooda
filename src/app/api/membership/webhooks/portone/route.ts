@@ -471,10 +471,22 @@ export async function POST(req: Request) {
 
     console.log("[webhook] 결제 상태 업데이트 완료 (취소/실패):", { payment_id: matchedPaymentId, status: finalStatus });
 
-    // 3-5) 이미 PAID 상태였던 결제가 취소된 경우, 구독도 취소 처리
-    if (isCancelled && payStatusUpper === "PAID" && pay.user_id) {
+    // 3-5) 취소된 결제가 구독과 연결된 경우 구독 취소
+    // - pay가 paid였거나, subscription.last_payment_id가 이 결제와 일치 (웹훅 재처리 시 pay는 이미 failed)
+    let shouldCancelSubscription = isCancelled && pay.user_id && payStatusUpper === "PAID";
+    if (isCancelled && pay.user_id && !shouldCancelSubscription) {
+      const { data: sub } = await supabaseAdmin
+        .from("subscriptions")
+        .select("last_payment_id")
+        .eq("user_id", pay.user_id)
+        .eq("status", "active")
+        .maybeSingle();
+      shouldCancelSubscription = sub?.last_payment_id === matchedPaymentId;
+    }
+
+    if (shouldCancelSubscription) {
       const now = new Date();
-      
+
       // 기존 스케줄 취소
       const { data: existingSub } = await supabaseAdmin
         .from("subscriptions")
@@ -523,7 +535,11 @@ export async function POST(req: Request) {
         console.log("[webhook] 결제 취소로 인한 구독 취소 처리 완료", { user_id: pay.user_id, payment_id: matchedPaymentId });
       }
     } else if (isCancelled && pay.user_id) {
-      console.log("[webhook] 구독 취소 건너뜀 (결제가 paid가 아님)", { user_id: pay.user_id, pay_status: pay.status });
+      console.log("[webhook] 구독 취소 건너뜀 (해당 결제와 연결된 active 구독 없음)", {
+        user_id: pay.user_id,
+        pay_status: pay.status,
+        payment_id: matchedPaymentId,
+      });
     }
 
     if (webhookId) {
