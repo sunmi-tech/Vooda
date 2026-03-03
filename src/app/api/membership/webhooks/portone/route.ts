@@ -501,20 +501,29 @@ export async function POST(req: Request) {
         }
       }
 
-      // 구독 취소 처리
-      await supabaseAdmin
+      // 구독 취소 처리 (status는 payment/cancel과 동일하게 소문자 "cancelled" 사용)
+      const { data: subUpdated, error: subErr } = await supabaseAdmin
         .from("subscriptions")
         .update({
-          status: "CANCELLED",
+          status: "cancelled",
           canceled_at: now.toISOString(),
           ended_at: now.toISOString(),
           updated_at: now.toISOString(),
           portone_schedule_id: null, // 스케줄 ID 제거
         })
         .eq("user_id", pay.user_id)
-        .eq("status", "active");
-      
-      console.log("[webhook] 결제 취소로 인한 구독 취소 처리 완료", { user_id: pay.user_id, payment_id: matchedPaymentId });
+        .eq("status", "active")
+        .select("user_id");
+
+      if (subErr) {
+        console.error("[webhook] 구독 취소 업데이트 실패:", subErr, { user_id: pay.user_id, payment_id: matchedPaymentId });
+      } else if (!subUpdated?.length) {
+        console.warn("[webhook] 구독 취소: 매칭되는 active 구독 없음", { user_id: pay.user_id });
+      } else {
+        console.log("[webhook] 결제 취소로 인한 구독 취소 처리 완료", { user_id: pay.user_id, payment_id: matchedPaymentId });
+      }
+    } else if (isCancelled && pay.user_id) {
+      console.log("[webhook] 구독 취소 건너뜀 (결제가 paid가 아님)", { user_id: pay.user_id, pay_status: pay.status });
     }
 
     if (webhookId) {
