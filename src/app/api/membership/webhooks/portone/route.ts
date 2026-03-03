@@ -424,29 +424,15 @@ export async function POST(req: Request) {
     }
 
     // 3-2) PortOne API 검증: status 확인 (API 성공 시)
+    // 취소/실패 웹훅은 웹훅을 신뢰. API가 아직 갱신되지 않아 PAID를 반환해도 무시하지 않음.
     if (portonePayment) {
       const apiStatus = String(portonePayment.status ?? "").toUpperCase();
       const expectedStatus = isCancelled ? "CANCELLED" : "FAILED";
-      
-      // 웹훅과 API 상태가 일치하지 않으면 경고하고 API 상태를 우선
       if (apiStatus !== expectedStatus) {
-        console.warn("[webhook] 웹훅과 PortOne API 상태 불일치:", {
+        console.warn("[webhook] 웹훅과 PortOne API 상태 불일치 (웹훅 우선 처리):", {
           webhook_status: webhookStatusUpper,
           api_status: apiStatus,
         });
-        // API가 실제 상태이므로 API 상태를 기준으로 처리
-        if (apiStatus === "PAID") {
-          // API는 PAID인데 웹훅은 취소/실패 → 웹훅 무시
-          console.warn("[webhook] PortOne API는 PAID 상태이므로 웹훅 무시");
-          if (webhookId) {
-            await supabaseAdmin.from("webhook_events").update({
-              status: "processed",
-              processed_at: new Date().toISOString(),
-            }).eq("provider", "portone").eq("webhook_id", webhookId);
-          }
-          return NextResponse.json({ ok: true, ignored: true, reason: `api_status_is_paid` });
-        }
-        // API 상태에 맞춰서 처리 계속 진행
       }
     } else {
       console.warn("[webhook] PortOne 결제조회 API 미실행/실패 - 웹훅만 신뢰하고 진행");
