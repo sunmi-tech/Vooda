@@ -2,6 +2,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import { BlockConfig } from "@/app/(main)/links/design/types/block";
 import { uploadImage } from "@/app/(main)/links/design/libs/utils/upload";
+import { formatPriceWithComma, stripPriceCommas } from "@/app/(main)/links/design/libs/utils/format";
 
 type PurchaseLinkEditorProps = {
   config: BlockConfig;
@@ -162,8 +163,8 @@ export default function PurchaseLinkEditor({
                 <div>
                   <input
                     type="text"
-                    value={item?.price || ""}
-                    onChange={(e) => handleItemUpdate(index, "price", e.target.value)}
+                    value={formatPriceWithComma(item?.price || "")}
+                    onChange={(e) => handleItemUpdate(index, "price", stripPriceCommas(e.target.value))}
                     placeholder="가격 (예: 50,000원)"
                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400"
                   />
@@ -173,8 +174,8 @@ export default function PurchaseLinkEditor({
                 <div>
                   <input
                     type="text"
-                    value={item?.discountPrice || ""}
-                    onChange={(e) => handleItemUpdate(index, "discountPrice", e.target.value)}
+                    value={formatPriceWithComma(item?.discountPrice || "")}
+                    onChange={(e) => handleItemUpdate(index, "discountPrice", stripPriceCommas(e.target.value))}
                     placeholder="할인가격 (예: 40,000원)"
                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400"
                   />

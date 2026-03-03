@@ -1,5 +1,6 @@
 import { BlockConfig } from "@/app/(main)/links/design/types/block";
 import { normalizeUrl } from "@/app/(main)/links/design/libs/utils/url";
+import { formatPriceWithComma } from "@/app/(main)/links/design/libs/utils/format";
 
 type PurchaseLinkPreviewProps = {
   config?: BlockConfig;
@@ -56,11 +57,11 @@ export default function PurchaseLinkPreview({ config, blockId }: PurchaseLinkPre
                 {item.discountPrice && (
                   <div className="flex items-center gap-2">
                     <span className="text-base font-bold text-slate-900">
-                      {item.discountPrice}
+                      {formatPriceWithComma(item.discountPrice)}
                     </span>
                     {item.price && (
                       <span className="text-xs text-slate-400 line-through">
-                        {item.price}
+                        {formatPriceWithComma(item.price)}
                       </span>
                     )}
                   </div>
@@ -68,7 +69,7 @@ export default function PurchaseLinkPreview({ config, blockId }: PurchaseLinkPre
                 {!item.discountPrice && item.price && (
                   <div>
                     <span className="text-base font-bold text-slate-900">
-                      {item.price}
+                      {formatPriceWithComma(item.price)}
                     </span>
                   </div>
                 )}
