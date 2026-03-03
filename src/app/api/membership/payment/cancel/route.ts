@@ -118,10 +118,7 @@ export async function POST(req: Request) {
     // 취소 완료 - DB 즉시 업데이트
     await supabaseAdmin
       .from("payments")
-      .update({
-        status: "cancelled",
-        updated_at: new Date().toISOString(),
-      })
+      .update({ status: "cancelled" })
       .eq("payment_id", payment_id);
 
     // 구독 비활성화

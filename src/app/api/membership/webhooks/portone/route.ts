@@ -469,10 +469,7 @@ export async function POST(req: Request) {
     // 3-4) 결제 상태 업데이트 (PENDING이든 PAID든 상관없이)
     const { error: updateErr } = await supabaseAdmin
       .from("payments")
-      .update({
-        status: finalStatus.toLowerCase(),
-        updated_at: new Date().toISOString(),
-      })
+      .update({ status: finalStatus.toLowerCase() })
       .eq("payment_id", matchedPaymentId);
 
     if (updateErr) {

@@ -120,7 +120,7 @@ export async function POST(req: Request) {
       if (apiStatus === "FAILED" || apiStatus === "CANCELLED") {
         await supabaseAdmin
           .from("payments")
-          .update({ status: apiStatus.toLowerCase(), updated_at: new Date().toISOString() })
+          .update({ status: apiStatus.toLowerCase() })
           .eq("payment_id", paymentId);
         return NextResponse.json({ success: false, status: apiStatus.toLowerCase() });
       }
