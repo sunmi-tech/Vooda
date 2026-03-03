@@ -121,12 +121,12 @@ export async function POST(req: Request) {
       .update({ status: "cancelled" })
       .eq("payment_id", payment_id);
 
-    // 구독 비활성화
+    // 구독 비활성화 (subscriptions_status_check 제약: "canceled" 사용)
     const now = new Date();
     await supabaseAdmin
       .from("subscriptions")
       .update({
-        status: "cancelled",
+        status: "canceled",
         canceled_at: now.toISOString(),
         ended_at: now.toISOString(),
         updated_at: now.toISOString(),

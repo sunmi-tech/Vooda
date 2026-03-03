@@ -501,11 +501,11 @@ export async function POST(req: Request) {
         }
       }
 
-      // 구독 취소 처리 (status는 payment/cancel과 동일하게 소문자 "cancelled" 사용)
+      // 구독 취소 처리 (subscriptions_status_check 제약: "canceled" 사용)
       const { data: subUpdated, error: subErr } = await supabaseAdmin
         .from("subscriptions")
         .update({
-          status: "cancelled",
+          status: "canceled",
           canceled_at: now.toISOString(),
           ended_at: now.toISOString(),
           updated_at: now.toISOString(),
