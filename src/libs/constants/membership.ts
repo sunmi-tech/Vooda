@@ -14,7 +14,7 @@ export const DISPLAY_CONFIG: Record<string, PlanDisplayConfig> = {
     ],
     theme: "slate",
   },
-  "유튜브 콘텐츠분석": {
+  "프로(컨텐츠 분석)": {
     key: "youtube",
     cta: { label: "업그레이드", variant: "solid" },
     creditsTitle: "유튜브 전용 플랜",
@@ -26,7 +26,7 @@ export const DISPLAY_CONFIG: Record<string, PlanDisplayConfig> = {
     ],
     theme: "red",
   },
-  "멀티링크 운영": {
+  "프로(멀티링크)": {
     key: "link",
     cta: { label: "업그레이드", variant: "solid" },
     creditsTitle: "링크 전용 플랜",
@@ -38,7 +38,7 @@ export const DISPLAY_CONFIG: Record<string, PlanDisplayConfig> = {
     ],
     theme: "blue",
   },
-  "ALL-IN-ONE": {
+  "비지니스(ALL-IN-ONE)": {
     key: "premium",
     cta: { label: "업그레이드", variant: "solid" },
     creditsTitle: "통합 프리미엄 플랜",
