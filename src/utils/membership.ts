@@ -15,7 +15,7 @@ export function apiPlanToPlan(api: ApiPlan): Plan {
     DISPLAY_CONFIG[api.name.toUpperCase()] ??
     DISPLAY_CONFIG[nameKey] ?? {
       key: api.id,
-      cta: { label: `${api.name} 구독하기`, variant: "solid" as const },
+      cta: { label: "업그레이드", variant: "solid" as const },
       creditsTitle: api.name,
       creditsMeta: "",
       perks: [],

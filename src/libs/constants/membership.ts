@@ -16,8 +16,7 @@ export const DISPLAY_CONFIG: Record<string, PlanDisplayConfig> = {
   },
   "유튜브 콘텐츠분석": {
     key: "youtube",
-    badge: "콘텐츠 분석",
-    cta: { label: "유튜브 콘텐츠분석 구독하기", variant: "solid" },
+    cta: { label: "업그레이드", variant: "solid" },
     creditsTitle: "유튜브 전용 플랜",
     creditsMeta: "영상·채널 분석에 집중",
     perks: [
@@ -29,8 +28,7 @@ export const DISPLAY_CONFIG: Record<string, PlanDisplayConfig> = {
   },
   "멀티링크 운영": {
     key: "link",
-    badge: "링크 운영",
-    cta: { label: "멀티링크 운영 구독하기", variant: "solid" },
+    cta: { label: "업그레이드", variant: "solid" },
     creditsTitle: "링크 전용 플랜",
     creditsMeta: "멀티링크와 트래픽 관리",
     perks: [
@@ -42,8 +40,7 @@ export const DISPLAY_CONFIG: Record<string, PlanDisplayConfig> = {
   },
   "ALL-IN-ONE": {
     key: "premium",
-    badge: "통합",
-    cta: { label: "ALL-IN-ONE 시작하기", variant: "solid" },
+    cta: { label: "업그레이드", variant: "solid" },
     creditsTitle: "통합 프리미엄 플랜",
     creditsMeta: "유튜브 + 링크 기능을 한 번에",
     perks: [
@@ -59,7 +56,7 @@ export const DISPLAY_CONFIG: Record<string, PlanDisplayConfig> = {
 
 export const FREE_PLAN: Plan = {
   key: "free",
-  name: "START",
+  name: "베이직",
   badge: "체험",
   price: "무료",
   periodLabel: "/월",
