@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 
 const POLL_INTERVAL = 1000;
-const MAX_ATTEMPTS = 30;
+const MAX_ATTEMPTS = 120; // 2분 (테스트/샌드박스에서 결제 지연 시 대비)
 
 export default function PaymentPendingPage() {
     const router = useRouter();
