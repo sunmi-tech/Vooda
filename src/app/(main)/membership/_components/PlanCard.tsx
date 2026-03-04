@@ -51,20 +51,23 @@ export function PlanCard({ plan, onSubscribe, isPaying, isSubscribed = false }: 
         </div>
       )}
 
-      {/* cta */}
-      <button
-        type="button"
-        disabled={isDisabled}
-        aria-disabled={isDisabled}
-        onClick={() => onSubscribe(plan)}
-        className={`${ctaBase} ${cta} ${isDisabled ? ctaDisabled : ""}`}
-      >
-        {isPaying ? "결제 중..." : isSubscribed ? "구독 중" : plan.cta.label}
-      </button>
-
-      <p className="mt-2 text-center text-[11px] text-slate-400">
-        {plan.key === "pro" ? "출시 전까지는 결제가 진행되지 않아요" : "언제든지 취소 가능"}
-      </p>
+      {/* cta - 무료 플랜은 기본 제공이므로 버튼 없음 */}
+      {plan.key !== "free" && (
+        <>
+          <button
+            type="button"
+            disabled={isDisabled}
+            aria-disabled={isDisabled}
+            onClick={() => onSubscribe(plan)}
+            className={`${ctaBase} ${cta} ${isDisabled ? ctaDisabled : ""}`}
+          >
+            {isPaying ? "결제 중..." : isSubscribed ? "구독 중" : plan.cta.label}
+          </button>
+          <p className="mt-2 text-center text-[11px] text-slate-400">
+            {plan.key === "pro" ? "출시 전까지는 결제가 진행되지 않아요" : "언제든지 취소 가능"}
+          </p>
+        </>
+      )}
 
       {/* credits */}
       <div className="mt-5 rounded-xl bg-slate-50 p-4">
