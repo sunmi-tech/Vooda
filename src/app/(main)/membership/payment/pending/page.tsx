@@ -30,7 +30,7 @@ export default function PaymentPendingPage() {
         const data = (await res.json()) as { success?: boolean; status?: string };
         if (data.success && data.status === "paid") {
             queryClient.invalidateQueries({ queryKey: ["membership", "subscription"] });
-            router.replace("/membership/payment/success");
+            router.replace(`/membership/payment/success?payment_id=${encodeURIComponent(paymentId)}`);
             return "paid";
         }
         if (data.status === "failed" || data.status === "cancelled") {

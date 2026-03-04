@@ -1,13 +1,57 @@
 'use client';
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Check } from "lucide-react";
 
+type PaymentInfo = {
+    plan_name: string | null;
+    amount: number | null;
+    currency: string | null;
+    payment_id: string | null;
+    next_billing_at: string | null;
+};
+
+function formatAmount(amount: number, currency: string): string {
+    if (currency === "KRW") return `₩${amount.toLocaleString()}`;
+    return `${currency} ${amount.toLocaleString()}`;
+}
+
 export default function PaymentSuccessPage() {
+    const searchParams = useSearchParams();
+    const paymentId = searchParams.get("payment_id");
+    const [info, setInfo] = useState<PaymentInfo | null>(null);
+
     useEffect(() => {
         document.title = "결제 완료";
     }, []);
+
+    useEffect(() => {
+        if (!paymentId) return;
+        fetch(`/api/membership/payment-status?payment_id=${encodeURIComponent(paymentId)}`, {
+            credentials: "include",
+        })
+            .then((res) => res.json())
+            .then((data) => {
+                setInfo({
+                    plan_name: data.plan_name ?? null,
+                    amount: data.amount ?? null,
+                    currency: data.currency ?? "KRW",
+                    payment_id: paymentId,
+                    next_billing_at: data.next_billing_at ?? null,
+                });
+            })
+            .catch(() =>
+                setInfo({
+                    plan_name: null,
+                    amount: null,
+                    currency: null,
+                    payment_id: paymentId,
+                    next_billing_at: null,
+                })
+            );
+    }, [paymentId]);
 
     return (
         <main className="min-h-[60vh] bg-white flex flex-col items-center justify-center px-5 py-12">
@@ -20,9 +64,48 @@ export default function PaymentSuccessPage() {
                 </h1>
                 <p className="mt-2 text-sm text-slate-600">
                     구독이 활성화되었어요.
-                    <br />
-                    마이페이지에서 확인할 수 있습니다.
                 </p>
+
+                {(info?.plan_name || info?.amount != null || info?.next_billing_at) && (
+                    <div className="mt-6 w-full rounded-xl bg-slate-50 px-4 py-3 text-left space-y-2">
+                        {info.plan_name && (
+                            <div className="flex justify-between text-sm">
+                                <span className="text-slate-500">플랜</span>
+                                <span className="font-medium text-slate-800">{info.plan_name}</span>
+                            </div>
+                        )}
+                        {info.amount != null && (
+                            <div className="flex justify-between text-sm">
+                                <span className="text-slate-500">결제금액</span>
+                                <span className="font-medium text-slate-800">
+                                    {formatAmount(info.amount, info.currency ?? "KRW")}
+                                </span>
+                            </div>
+                        )}
+                        {info.next_billing_at && (
+                            <div className="flex justify-between text-sm">
+                                <span className="text-slate-500">다음 결제일</span>
+                                <span className="font-medium text-slate-800">
+                                    {new Date(info.next_billing_at).toLocaleDateString("ko-KR", {
+                                        timeZone: "Asia/Seoul",
+                                        year: "numeric",
+                                        month: "long",
+                                        day: "numeric",
+                                    })}
+                                </span>
+                            </div>
+                        )}
+                        {info.payment_id && (
+                            <div className="flex justify-between text-sm">
+                                <span className="text-slate-500">결제 ID</span>
+                                <span className="font-mono text-xs text-slate-600 truncate max-w-[140px]">
+                                    {info.payment_id}
+                                </span>
+                            </div>
+                        )}
+                    </div>
+                )}
+
                 <Link
                     href="/mypage"
                     className="mt-8 rounded-xl bg-primary px-6 py-3 text-sm font-medium text-white hover:bg-primary-hover"
