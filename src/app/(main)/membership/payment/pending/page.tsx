@@ -140,19 +140,9 @@ function PaymentPendingContent() {
                 <p className="mt-2 text-sm text-slate-600">
                     결제 창을 닫지 말고 잠시만 기다려 주세요.
                 </p>
-                <button
-                    type="button"
-                    onClick={async () => {
-                        const result = await checkPayment();
-                        if (result === "failed") setStatus("failed");
-                    }}
-                    className="mt-6 text-sm font-medium text-primary hover:text-primary-hover"
-                >
-                    결제 상태 다시 확인
-                </button>
                 <Link
                     href="/mypage"
-                    className="mt-4 text-sm font-medium text-slate-600 hover:text-slate-800"
+                    className="mt-6 text-sm font-medium text-slate-600 hover:text-slate-800"
                 >
                     마이페이지로 이동 →
                 </Link>
