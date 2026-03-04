@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Check } from "lucide-react";
@@ -18,7 +18,7 @@ function formatAmount(amount: number, currency: string): string {
     return `${currency} ${amount.toLocaleString()}`;
 }
 
-export default function PaymentSuccessPage() {
+function PaymentSuccessContent() {
     const searchParams = useSearchParams();
     const paymentId = searchParams.get("payment_id");
     const [info, setInfo] = useState<PaymentInfo | null>(null);
@@ -120,5 +120,20 @@ export default function PaymentSuccessPage() {
                 </Link>
             </div>
         </main>
+    );
+}
+
+export default function PaymentSuccessPage() {
+    return (
+        <Suspense fallback={
+            <main className="min-h-[60vh] bg-white flex flex-col items-center justify-center px-5 py-12">
+                <div className="mx-auto w-full max-w-sm text-center">
+                    <div className="h-16 w-16 mx-auto rounded-full bg-slate-100 animate-pulse" />
+                    <h1 className="mt-6 text-xl font-semibold text-slate-900">로딩 중...</h1>
+                </div>
+            </main>
+        }>
+            <PaymentSuccessContent />
+        </Suspense>
     );
 }

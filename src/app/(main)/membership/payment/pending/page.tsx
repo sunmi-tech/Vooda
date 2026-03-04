@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
@@ -9,7 +9,7 @@ import { XCircle } from "lucide-react";
 const POLL_INTERVAL = 1000;
 const MAX_ATTEMPTS = 120; // 2분 (테스트/샌드박스에서 결제 지연 시 대비)
 
-export default function PaymentPendingPage() {
+function PaymentPendingContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const queryClient = useQueryClient();
@@ -158,6 +158,21 @@ export default function PaymentPendingPage() {
                 </Link>
             </div>
         </main>
+    );
+}
+
+export default function PaymentPendingPage() {
+    return (
+        <Suspense fallback={
+            <main className="min-h-[60vh] bg-white flex flex-col items-center justify-center px-5 py-12">
+                <div className="mx-auto w-full max-w-sm text-center flex flex-col items-center">
+                    <Spinner />
+                    <h1 className="mt-6 text-xl font-semibold text-slate-900">로딩 중...</h1>
+                </div>
+            </main>
+        }>
+            <PaymentPendingContent />
+        </Suspense>
     );
 }
 
