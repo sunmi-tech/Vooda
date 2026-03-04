@@ -1,6 +1,5 @@
 import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 import PortOne from "@portone/browser-sdk/v2";
 import { useToast } from "@/app/_components/ui/toast";
 import type { Plan } from "@/types/membership";
@@ -12,7 +11,6 @@ interface UsePaymentReturn {
 
 export function usePayment(): UsePaymentReturn {
   const router = useRouter();
-  const queryClient = useQueryClient();
   const { toast } = useToast();
   const [payingPlanKey, setPayingPlanKey] = useState<string | null>(null);
 
@@ -121,38 +119,8 @@ export function usePayment(): UsePaymentReturn {
           throw new Error("결제 ID를 받지 못했습니다");
         }
 
-        // 1단계: paymentId 전달 → 2단계: 서버가 PG API로 재검증 (웹훅이 DB 업데이트 권장)
-        toast({ message: "결제 확인 중", variant: "success" });
-
-        const maxAttempts = 30;
-        const pollInterval = 1000;
-
-        for (let attempt = 0; attempt < maxAttempts; attempt++) {
-          await new Promise((resolve) => setTimeout(resolve, pollInterval));
-
-          const completeRes = await fetch("/api/payment/complete", {
-            method: "POST",
-            credentials: "include",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ paymentId: payment_id }),
-          });
-
-          if (completeRes.ok) {
-            const data = (await completeRes.json()) as { success?: boolean; status?: string };
-            if (data.success && data.status === "paid") {
-              toast({ message: "결제가 완료되었습니다", variant: "success" });
-              queryClient.invalidateQueries({ queryKey: ["membership", "subscription"] });
-              router.refresh();
-              return;
-            }
-            if (data.status === "failed" || data.status === "cancelled") {
-              toast({ message: "결제에 실패했습니다", variant: "error" });
-              return;
-            }
-          }
-        }
-
-        toast({ message: "결제 확인 시간이 초과되었습니다. 잠시 후 다시 확인해주세요.", variant: "error" });
+        // 결제 확인 페이지로 이동 (해당 페이지에서 폴링)
+        router.push(`/membership/payment/pending?payment_id=${encodeURIComponent(payment_id)}`);
 
       } catch (e) {
         const message = e instanceof Error ? e.message : "결제 처리 중 오류가 발생했습니다";
@@ -171,7 +139,7 @@ export function usePayment(): UsePaymentReturn {
         setPayingPlanKey(null);
       }
     },
-    [router, toast, queryClient],
+    [router, toast],
   );
 
   return { payingPlanKey, handleSubscribe };
