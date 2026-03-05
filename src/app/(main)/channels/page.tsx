@@ -28,6 +28,7 @@ type SearchParams = {
   apiKey: string;
   filters: Filters;
   useDefaultKey: boolean;
+  requestId?: string; // 중복 요청 방지 (같은 검색 2회 카운트 방지)
 };
 
 type ChannelsPageResult = {
@@ -50,6 +51,7 @@ function getChannelsQueryKey(search: SearchParams) {
     search.filters,
     search.useDefaultKey,
     search.apiKey,
+    search.requestId,
   ] as const;
 }
 
@@ -62,12 +64,8 @@ export default function ChannelsPage() {
   });
   const { toast } = useToast();
 
-  const [currentSearch, setCurrentSearch] = useState<SearchParams | null>({
-    q: "고양이",
-    apiKey: "",
-    filters: DEFAULT_FILTERS,
-    useDefaultKey: true,
-  });
+  // null = 검색 전까지 API/RPC 호출 안 함. 검색창에서 검색할 때만 호출
+  const [currentSearch, setCurrentSearch] = useState<SearchParams | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const observerTarget = useRef<HTMLDivElement>(null);
 
@@ -109,12 +107,17 @@ export default function ChannelsPage() {
     queryFn: async ({ pageParam }) => {
       if (!currentSearch) throw new Error("검색 조건이 없습니다.");
       const payload = currentSearch.useDefaultKey
-        ? { q: currentSearch.q, filters: currentSearch.filters }
+        ? {
+          q: currentSearch.q,
+          filters: currentSearch.filters,
+          requestId: currentSearch.requestId,
+        }
         : {
           q: currentSearch.q,
           apiKey: currentSearch.apiKey,
           filters: currentSearch.filters,
           pageToken: pageParam as string | undefined,
+          requestId: currentSearch.requestId,
         };
       const res = await fetch("/api/youtube/channels", {
         method: "POST",
@@ -188,11 +191,13 @@ export default function ChannelsPage() {
       const apiKeyVal = apiKey ?? "";
       const cacheKey = getSearchCacheKey("channels", q, filters, useDefaultKey);
 
+      const requestId = crypto.randomUUID();
+
       if (useDefaultKey) {
         const cached = getCachedSearchData<ChannelRow>(cacheKey);
         if (cached?.data.length) {
           queryClient.setQueryData(
-            getChannelsQueryKey({ q, apiKey: apiKeyVal, filters, useDefaultKey }),
+            getChannelsQueryKey({ q, apiKey: apiKeyVal, filters, useDefaultKey, requestId }),
             {
               pages: [
                 { data: cached.data, nextPageToken: undefined },
@@ -200,12 +205,12 @@ export default function ChannelsPage() {
               pageParams: [undefined],
             }
           );
-          setCurrentSearch({ q, apiKey: apiKeyVal, filters, useDefaultKey });
+          setCurrentSearch({ q, apiKey: apiKeyVal, filters, useDefaultKey, requestId });
           return;
         }
       }
 
-      setCurrentSearch({ q, apiKey: apiKeyVal, filters, useDefaultKey });
+      setCurrentSearch({ q, apiKey: apiKeyVal, filters, useDefaultKey, requestId });
     },
     [checkAuth, queryClient, toast]
   );
@@ -242,6 +247,7 @@ export default function ChannelsPage() {
   }, [channelsQuery.error, toast]);
 
   const loading = channelsQuery.isPending && !channelsQuery.isFetchingNextPage;
+  const isWaitingForSearch = !currentSearch;
 
   const handleSaveChannels = useCallback(async () => {
     const isAuthorized = await checkAuth();
@@ -317,7 +323,11 @@ export default function ChannelsPage() {
             채널 모으기
           </button>
         </div>
-        {loading ? (
+        {isWaitingForSearch ? (
+          <div className="flex flex-col items-center justify-center py-24 text-center">
+            <p className="text-slate-500">검색어를 입력하고 검색해주세요.</p>
+          </div>
+        ) : loading ? (
           <div className="flex items-center justify-center py-16">
             <div className="text-sm text-slate-600">검색 중</div>
           </div>

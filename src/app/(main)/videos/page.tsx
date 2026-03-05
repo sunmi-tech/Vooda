@@ -28,6 +28,7 @@ type SearchParams = {
   apiKey: string;
   filters: Filters;
   useDefaultKey: boolean;
+  requestId?: string;
 };
 
 type VideosPageResult = {
@@ -60,6 +61,7 @@ function getVideosQueryKey(search: SearchParams) {
     search.filters,
     search.useDefaultKey,
     search.apiKey,
+    search.requestId,
   ] as const;
 }
 
@@ -98,12 +100,17 @@ export default function VideosPage() {
 
       // 일반 검색인 경우
       const payload = currentSearch.useDefaultKey
-        ? { q: currentSearch.q, filters: currentSearch.filters }
+        ? {
+          q: currentSearch.q,
+          filters: currentSearch.filters,
+          requestId: currentSearch.requestId,
+        }
         : {
           q: currentSearch.q,
           apiKey: currentSearch.apiKey,
           filters: currentSearch.filters,
           pageToken: pageParam as string | undefined,
+          requestId: currentSearch.requestId,
         };
       const res = await fetch("/api/youtube/search", {
         method: "POST",
@@ -179,11 +186,13 @@ export default function VideosPage() {
       const apiKeyVal = apiKey ?? "";
       const cacheKey = getSearchCacheKey("videos", q, filters, useDefaultKey);
 
+      const requestId = crypto.randomUUID();
+
       if (useDefaultKey) {
         const cached = getCachedSearchData<VideoRow>(cacheKey);
         if (cached?.data.length) {
           queryClient.setQueryData(
-            getVideosQueryKey({ q, apiKey: apiKeyVal, filters, useDefaultKey }),
+            getVideosQueryKey({ q, apiKey: apiKeyVal, filters, useDefaultKey, requestId }),
             {
               pages: [
                 { data: cached.data, nextPageToken: undefined },
@@ -191,12 +200,12 @@ export default function VideosPage() {
               pageParams: [undefined],
             }
           );
-          setCurrentSearch({ q, apiKey: apiKeyVal, filters, useDefaultKey });
+          setCurrentSearch({ q, apiKey: apiKeyVal, filters, useDefaultKey, requestId });
           return;
         }
       }
 
-      setCurrentSearch({ q, apiKey: apiKeyVal, filters, useDefaultKey });
+      setCurrentSearch({ q, apiKey: apiKeyVal, filters, useDefaultKey, requestId });
     },
     [checkAuth, queryClient, toast]
   );

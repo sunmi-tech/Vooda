@@ -5,6 +5,26 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/libs/auth-options";
 import { supabaseAdmin } from "@/libs/supabase-admin";
 
+// 중복 요청 방지: 같은 requestId로 5초 내 재요청 시 RPC 스킵 (카운트 2회 방지)
+const seenRequestIds = new Map<string, { quota: { used: number; limit: number }; expires: number }>();
+const DEDUP_TTL_MS = 5000;
+
+function getCachedQuota(requestId: string) {
+  const entry = seenRequestIds.get(requestId);
+  if (!entry || Date.now() > entry.expires) return null;
+  return entry.quota;
+}
+
+function setCachedQuota(requestId: string, quota: { used: number; limit: number }) {
+  seenRequestIds.set(requestId, { quota, expires: Date.now() + DEDUP_TTL_MS });
+  if (seenRequestIds.size > 1000) {
+    const now = Date.now();
+    for (const [k, v] of seenRequestIds) {
+      if (v.expires < now) seenRequestIds.delete(k);
+    }
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
     // 1) 로그인 체크 (누가 사용했는지 알아야 일2회 제한 가능)
@@ -19,11 +39,12 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { q, apiKey, filters, pageToken } = body as {
+    const { q, apiKey, filters, pageToken, requestId } = body as {
       q: string;
       apiKey?: string;
       filters: Filters;
       pageToken?: string;
+      requestId?: string;
     };
 
     if (!q?.trim()) {
@@ -33,24 +54,39 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 2) 쿼터 체크 (여기서 걸리면 유튜브 호출 안 함)
-    const { data: quota, error: quotaError } = await supabaseAdmin.rpc(
-      "consume_search_quota",
-      { p_user_id: userId, p_feature: "channel" }
-    );
+    // 2) 쿼터 체크 (중복 요청 시 RPC 스킵 → 카운트 2회 방지)
+    let quotaData: { ok?: boolean; used?: number; limit?: number; code?: string } | null = null;
 
-    if (quotaError) {
-      return NextResponse.json(
-        {
-          error: "쿼터 확인 실패",
-          code: "QUOTA_ERROR",
-          detail: quotaError.message,
-        },
-        { status: 500 }
-      );
+    if (requestId) {
+      const cached = getCachedQuota(requestId);
+      if (cached) {
+        quotaData = { ok: true, used: cached.used, limit: cached.limit };
+      }
     }
 
-    const quotaData = quota as { ok?: boolean; used?: number; limit?: number; code?: string } | null;
+    if (!quotaData) {
+      const { data: quota, error: quotaError } = await supabaseAdmin.rpc(
+        "consume_search_quota",
+        { p_user_id: userId, p_feature: "channel" }
+      );
+
+      if (quotaError) {
+        return NextResponse.json(
+          {
+            error: "쿼터 확인 실패",
+            code: "QUOTA_ERROR",
+            detail: quotaError.message,
+          },
+          { status: 500 }
+        );
+      }
+
+      quotaData = quota as { ok?: boolean; used?: number; limit?: number; code?: string } | null;
+      if (requestId && quotaData?.ok) {
+        setCachedQuota(requestId, { used: quotaData.used ?? 0, limit: quotaData.limit ?? 2 });
+      }
+    }
+
     if (!quotaData?.ok) {
       if (quotaData?.code === "LIMIT_EXCEEDED") {
         return NextResponse.json(
