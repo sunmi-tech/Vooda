@@ -30,11 +30,11 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "DB_ERROR", detail: subErr.message }, { status: 500 });
   }
 
-  // 3) 구독이 있으면 plan 정보도 가져오기
+  // 3) 구독이 있으면 plan 정보도 가져오기 (plans 테이블)
   let planName = null;
   if (subscription?.plan_id) {
     const { data: plan, error: planErr } = await supabaseAdmin
-      .from("items")
+      .from("plans")
       .select("name")
       .eq("id", subscription.plan_id)
       .maybeSingle();

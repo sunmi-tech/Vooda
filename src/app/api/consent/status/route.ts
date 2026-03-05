@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { getToken } from "next-auth/jwt";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/libs/auth-options";
 import { supabaseAdmin } from "@/libs/supabase-admin";
 
 type DocType = "tos" | "privacy" | "marketing";
@@ -19,14 +20,11 @@ type UserConsentRow = {
   agreed: boolean;
 };
 
-export async function GET(req: Request) {
+export async function GET() {
   // 1) 인증
-  const token = await getToken({
-    req: req as any,
-    secret: process.env.NEXTAUTH_SECRET,
-  });
+  const session = await getServerSession(authOptions);
+  const userId = (session as { userId?: string })?.userId;
 
-  const userId = (token as any)?.userId as string | undefined;
   if (!userId) {
     return NextResponse.json(
       { ok: false, reason: "unauthorized" },

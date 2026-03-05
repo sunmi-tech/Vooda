@@ -248,7 +248,8 @@ export const authOptions: NextAuthOptions = {
     },
 
     async session({ session, token }) {
-      (session as any).userId = (token as any).userId;
+      const supabaseUserId = (token as any).userId as string | undefined;
+      (session as any).userId = supabaseUserId;
       (session as any).provider = (token as any).provider;
       (session as any).consentComplete = (token as any).consentComplete ?? false;
       (session as any).avatarUrl = (token as any).avatarUrl ?? null;
@@ -262,10 +263,13 @@ export const authOptions: NextAuthOptions = {
         current_period_end: null,
         cancel_at_period_end: false,
       };
-      // session.user에도 avatarUrl과 provider 추가 (표시용)
+      // session.user에도 avatarUrl, provider, id 추가
+      // ⚠️ session.user.id = public.users.id (OAuth provider id 아님!)
+      //    NextAuth-only 환경에서는 항상 session.userId 또는 session.user.id 사용
       if (session.user) {
         (session.user as any).avatarUrl = (token as any).avatarUrl ?? null;
         (session.user as any).provider = (token as any).provider;
+        if (supabaseUserId) (session.user as any).id = supabaseUserId;
       }
       return session;
     },
