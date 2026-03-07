@@ -21,6 +21,10 @@ type DesignEditorPanelProps = {
   onLinkIdChange: (linkId: string) => void;
   onOpenPreview?: () => void;
   onSave?: () => void;
+  /** 블록별 예약 노출(시계 버튼) 사용 가능 여부 */
+  canUseScheduleFeature?: boolean;
+  /** 예약 기능 잠긴 상태에서 시계 버튼 클릭 시 호출 */
+  onScheduleLockedClick?: () => void;
 };
 
 export default function DesignEditorPanel({
@@ -36,6 +40,8 @@ export default function DesignEditorPanel({
   onLinkIdChange,
   onOpenPreview,
   onSave,
+  canUseScheduleFeature = true,
+  onScheduleLockedClick,
 }: DesignEditorPanelProps) {
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
@@ -86,6 +92,8 @@ export default function DesignEditorPanel({
             isDragOver={dragOverIndex === index}
             onDragOver={handleDragOver}
             onDrop={handleDrop}
+            canUseScheduleFeature={canUseScheduleFeature}
+            onScheduleLockedClick={onScheduleLockedClick}
           />
         ))}
 
