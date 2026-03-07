@@ -31,7 +31,10 @@ async function fetchSavedChannels(): Promise<SavedChannelItem[]> {
     if (res.status === 401) {
       throw new Error("UNAUTHORIZED");
     }
-    throw new Error(json.error ?? json.detail ?? "목록을 불러오지 못했습니다.");
+    if (res.status === 403 && (json.code === "PLAN_REQUIRED" || json.error === "PLAN_REQUIRED")) {
+      throw new Error("PLAN_REQUIRED");
+    }
+    throw new Error(json.message ?? json.error ?? json.detail ?? "목록을 불러오지 못했습니다.");
   }
 
   if (!json.ok || !Array.isArray(json.items)) {
@@ -50,7 +53,10 @@ export default function ChannelCollectPage() {
   const { data: items = [], isLoading, error, refetch } = useQuery({
     queryKey: ["saved-channels"],
     queryFn: fetchSavedChannels,
-    retry: (_, error) => (error as Error).message !== "UNAUTHORIZED",
+    retry: (_, error) => {
+      const msg = (error as Error).message;
+      return msg !== "UNAUTHORIZED" && msg !== "PLAN_REQUIRED";
+    },
   });
 
   const toggleSelect = (id: string) => {
@@ -121,7 +127,9 @@ export default function ChannelCollectPage() {
   }
 
   if (error) {
-    const isUnauth = (error as Error).message === "UNAUTHORIZED";
+    const errMsg = (error as Error).message;
+    const isUnauth = errMsg === "UNAUTHORIZED";
+    const isPlanRequired = errMsg === "PLAN_REQUIRED";
     return (
       <div className="mx-auto w-full max-w-[800px] px-4 py-8">
         <Link
@@ -133,7 +141,7 @@ export default function ChannelCollectPage() {
         </Link>
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-6 text-center">
           <p className="text-sm font-medium text-red-700">
-            {isUnauth ? "로그인이 필요합니다." : (error as Error).message}
+            {isUnauth ? "로그인이 필요합니다." : isPlanRequired ? "채널 저장 기능은 Business 또는 Pro 구독 회원만 이용할 수 있습니다." : errMsg}
           </p>
           {isUnauth ? (
             <Link
@@ -141,6 +149,13 @@ export default function ChannelCollectPage() {
               className="mt-3 inline-block text-sm font-semibold text-primary hover:underline"
             >
               로그인하기
+            </Link>
+          ) : isPlanRequired ? (
+            <Link
+              href="/membership"
+              className="mt-3 inline-block text-sm font-semibold text-primary hover:underline"
+            >
+              구독하기
             </Link>
           ) : (
             <button

@@ -15,7 +15,9 @@ import {
   CHANNEL_TABLE_COLUMNS,
 } from "@/libs/constants/channels";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
+import { useSubscription } from "@/hooks/useSubscription";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
+import { Lock } from "lucide-react";
 import { useToast } from "@/app/_components/ui/toast";
 import {
   getSearchCacheKey,
@@ -55,6 +57,9 @@ function getChannelsQueryKey(search: SearchParams) {
   ] as const;
 }
 
+/** 채널 저장 기능 사용 가능 플랜 */
+const SAVE_CHANNELS_PLAN_IDS = ["business_all", "pro_contents"] as const;
+
 export default function ChannelsPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -63,6 +68,11 @@ export default function ChannelsPage() {
     requireConsent: true,
   });
   const { toast } = useToast();
+  const { data: subscription } = useSubscription();
+  const canSaveChannels =
+    subscription?.status === "active" &&
+    subscription?.plan_id != null &&
+    SAVE_CHANNELS_PLAN_IDS.includes(subscription.plan_id as (typeof SAVE_CHANNELS_PLAN_IDS)[number]);
 
   // 기본 검색: "music"으로 인기 채널 표시 (영상처럼 처음부터 데이터 노출)
   const [currentSearch, setCurrentSearch] = useState<SearchParams | null>({
@@ -255,6 +265,14 @@ export default function ChannelsPage() {
   const isWaitingForSearch = !currentSearch;
 
   const handleSaveChannels = useCallback(async () => {
+    if (!canSaveChannels) {
+      toast({
+        message: "채널 저장 기능은 Business 또는 Pro 구독 회원만 이용할 수 있습니다.",
+        variant: "error",
+      });
+      router.push("/membership");
+      return;
+    }
     const isAuthorized = await checkAuth();
     if (!isAuthorized) return;
     if (!rows?.length) {
@@ -286,11 +304,13 @@ export default function ChannelsPage() {
         const errMsg =
           json.error === "UNAUTHORIZED"
             ? "로그인이 필요합니다."
-            : typeof json.error === "string"
-              ? json.error
-              : typeof json.detail === "string"
-                ? json.detail
-                : (json.detail as { message?: string } | null)?.message ?? "저장에 실패했습니다.";
+            : json.code === "PLAN_REQUIRED" || json.error === "PLAN_REQUIRED"
+              ? json.message ?? "채널 저장 기능은 Business 또는 Pro 구독 회원만 이용할 수 있습니다."
+              : typeof json.error === "string"
+                ? json.error
+                : typeof json.detail === "string"
+                  ? json.detail
+                  : (json.detail as { message?: string } | null)?.message ?? "저장에 실패했습니다.";
         toast({ message: errMsg, variant: "error" });
         return;
       }
@@ -299,7 +319,7 @@ export default function ChannelsPage() {
     } catch {
       toast({ message: "저장 중 오류가 발생했습니다.", variant: "error" });
     }
-  }, [checkAuth, rows, selectedIds, toast]);
+  }, [canSaveChannels, checkAuth, router, rows, selectedIds, toast]);
 
   return (
     <>
@@ -314,17 +334,23 @@ export default function ChannelsPage() {
           <button
             type="button"
             onClick={handleSaveChannels}
-            className="
+            title={!canSaveChannels ? "Business 또는 Pro 구독 필요" : undefined}
+            className={`
               inline-flex items-center gap-2
               rounded-lg px-5 py-2.5
               text-sm font-medium
-            text-white bg-primary
-              shadow-sm transition hover:bg-primary/90
-              active:scale-[0.98]
-              focus:outline-none focus:ring-2 focus:ring-primary/40
-              "
+              transition focus:outline-none focus:ring-2 focus:ring-primary/40
+              ${canSaveChannels
+                ? "text-white bg-primary shadow-sm hover:bg-primary/90 active:scale-[0.98]"
+                : "cursor-not-allowed bg-slate-300 text-slate-500 hover:bg-slate-300"
+              }
+            `}
           >
-            <span className="text-sm leading-none">＋</span>
+            {canSaveChannels ? (
+              <span className="text-sm leading-none">＋</span>
+            ) : (
+              <Lock className="h-4 w-4" aria-hidden />
+            )}
             채널 모으기
           </button>
         </div>

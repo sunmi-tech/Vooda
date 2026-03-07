@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getUserIdFromRequest } from "../route";
+import { getUserIdFromRequest, checkSaveChannelsPermission } from "../route";
 import { supabaseAdmin } from "@/libs/supabase-admin";
 
 function isValidChannelId(id: string): boolean {
@@ -21,6 +21,9 @@ export async function DELETE(
     const auth = await getUserIdFromRequest(req);
     if ("error" in auth) return auth.error;
     const { userId } = auth;
+
+    const perm = await checkSaveChannelsPermission(userId);
+    if ("error" in perm) return perm.error;
 
     const { error } = await supabaseAdmin
       .from("user_saved_channels")
