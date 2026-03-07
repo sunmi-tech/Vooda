@@ -64,8 +64,13 @@ export default function ChannelsPage() {
   });
   const { toast } = useToast();
 
-  // null = 검색 전까지 API/RPC 호출 안 함. 검색창에서 검색할 때만 호출
-  const [currentSearch, setCurrentSearch] = useState<SearchParams | null>(null);
+  // 기본 검색: "music"으로 인기 채널 표시 (영상처럼 처음부터 데이터 노출)
+  const [currentSearch, setCurrentSearch] = useState<SearchParams | null>({
+    q: "music",
+    apiKey: "",
+    filters: DEFAULT_FILTERS,
+    useDefaultKey: true,
+  });
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const observerTarget = useRef<HTMLDivElement>(null);
 
