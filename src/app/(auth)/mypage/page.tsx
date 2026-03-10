@@ -103,72 +103,65 @@ export default function ProfilePage() {
         {/* 프로필 정보 카드 */}
         <div className="mb-6 rounded-2xl bg-white border border-slate-200 overflow-hidden">
           <div className="px-6 py-6">
-            <div className="flex items-center gap-4">
-              {avatarUrl ? (
-                <Image
-                  src={avatarUrl}
-                  alt="프로필"
-                  width={80}
-                  height={80}
-                  className="rounded-full object-cover"
-                />
-              ) : (
-                <div className="w-20 h-20 rounded-full bg-slate-200 flex items-center justify-center shrink-0">
-                  <span className="text-2xl text-slate-500">{userName[0]?.toUpperCase() ?? "U"}</span>
-                </div>
-              )}
-              <div className="flex-1 min-w-0">
-                <h2 className="text-xl font-semibold text-slate-900">{userName}</h2>
-                {userEmail && (
-                  <p className="mt-1 text-sm text-slate-500">{userEmail}</p>
-                )}
-                <div className="mt-2">
-                  <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
-                    {(session?.user as any)?.provider === "google" ? "Google" : "Kakao"} 계정
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 구독 정보 카드 */}
-        <div className="mb-6 rounded-2xl bg-white border border-slate-200 overflow-hidden">
-          <div className="px-6 py-6">
-            <h2 className="text-lg font-semibold text-slate-900 mb-4">구독 정보</h2>
-            {subscriptionInfo?.status === "active" && subscriptionInfo.plan_name ? (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-slate-600">현재 플랜</span>
-                  <span className="text-sm font-medium text-slate-900">
-                    {subscriptionInfo.plan_name}
-                  </span>
-                </div>
-                {subscriptionInfo.current_period_end && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-slate-600">다음 결제일</span>
-                    <span className="text-sm text-slate-500">
-                      {new Date(subscriptionInfo.current_period_end).toLocaleDateString("ko-KR")}
-                    </span>
+            <div className="flex gap-6">
+              {/* 프로필 정보 */}
+              <div className="flex items-center gap-4 flex-[2]">
+                {avatarUrl ? (
+                  <Image
+                    src={avatarUrl}
+                    alt="프로필"
+                    width={80}
+                    height={80}
+                    className="rounded-full object-cover"
+                  />
+                ) : (
+                  <div className="w-20 h-20 rounded-full bg-slate-200 flex items-center justify-center shrink-0">
+                    <span className="text-2xl text-slate-500">{userName[0]?.toUpperCase() ?? "U"}</span>
                   </div>
                 )}
-                <div className="pt-3 flex justify-center">
-                  <Link
-                    href="/membership"
-                    className="inline-flex items-center justify-center px-6 py-3 text-sm font-semibold text-white bg-primary rounded-lg hover:bg-primary-hover transition-colors"
-                  >
-                    멤버십 관리 →
-                  </Link>
+                <div className="flex-1 min-w-0">
+                  <h2 className="text-xl font-semibold text-slate-900">{userName}</h2>
+                  {userEmail && (
+                    <p className="mt-1 text-sm text-slate-500">{userEmail}</p>
+                  )}
+                  <div className="mt-2">
+                    <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
+                      {(session?.user as any)?.provider === "google" ? "Google" : "Kakao"} 계정
+                    </span>
+                  </div>
                 </div>
               </div>
-            ) : (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-slate-600">현재 플랜</span>
-                  <span className="text-sm font-medium text-slate-400">무료 플랜</span>
-                </div>
+
+              {/* 구독 정보 */}
+              <div className="pl-6 border-l border-slate-200 flex-1">
+                <h2 className="text-lg font-semibold text-slate-900 mb-4">구독 정보</h2>
+                {subscriptionInfo?.status === "active" && subscriptionInfo.plan_name ? (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-slate-600">현재 플랜</span>
+                      <span className="text-sm font-medium text-slate-900">
+                        {subscriptionInfo.plan_name}
+                      </span>
+                    </div>
+                    {subscriptionInfo.current_period_end && (
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-slate-600">다음 결제일</span>
+                        <span className="text-sm text-slate-500">
+                          {new Date(subscriptionInfo.current_period_end).toLocaleDateString("ko-KR")}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-slate-600">현재 플랜</span>
+                      <span className="text-sm font-medium text-slate-400">무료 플랜</span>
+                    </div>
+                  </div>
+                )}
               </div>
-            )}
+            </div>
           </div>
         </div>
 
