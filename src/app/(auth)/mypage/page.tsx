@@ -92,8 +92,12 @@ export default function ProfilePage() {
       <div className="mx-auto max-w-4xl px-5 py-12">
         {/* 헤더 */}
         <header className="mb-10">
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">마이페이지</h1>
-          <p className="mt-2 text-sm text-slate-500">계정 정보 및 설정을 관리하세요</p>
+          <h1 className="text-3xl font-medium tracking-tight text-slate-400">
+            안녕하세요
+          </h1>
+          <h2 className="text-3xl font-semibold tracking-tight text-slate-900 mt-2">
+            {userName}님, 오늘도 vooda가 응원합니다!
+          </h2>
         </header>
 
         {/* 프로필 정보 카드 */}
