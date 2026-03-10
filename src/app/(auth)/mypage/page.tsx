@@ -11,6 +11,7 @@ import { signOut } from "next-auth/react";
 export default function ProfilePage() {
   const { data: session, status } = useSession();
   const router = useRouter();
+  const [activeTab, setActiveTab] = useState<"subscription" | "payment">("subscription");
   const [subscriptionInfo, setSubscriptionInfo] = useState<{
     status: string | null;
     plan_name: string | null;
@@ -89,18 +90,48 @@ export default function ProfilePage() {
 
   return (
     <main className="min-h-screen bg-white">
-      <div className="mx-auto max-w-4xl px-5 py-12">
-        {/* 헤더 */}
-        <header className="mb-10">
-          <h1 className="text-3xl font-medium tracking-tight text-slate-400">
-            안녕하세요
-          </h1>
-          <h2 className="text-3xl font-semibold tracking-tight text-slate-900 mt-2">
-            {userName}님, 오늘도 vooda가 응원합니다!
-          </h2>
-        </header>
+      <div className="flex gap-6 mx-auto max-w-7xl px-5">
+        {/* 사이드바 */}
+        <aside className="w-64 shrink-0 py-12">
+          <div className="rounded-2xl bg-white overflow-hidden">
+            <nav className="p-2">
+              <button
+                onClick={() => setActiveTab("subscription")}
+                className={`w-full text-left px-4 py-3 rounded-lg transition-colors ${
+                  activeTab === "subscription"
+                    ? "bg-primary text-white font-medium"
+                    : "text-slate-700 hover:bg-slate-100"
+                }`}
+              >
+                구독 정보
+              </button>
+              <button
+                onClick={() => setActiveTab("payment")}
+                className={`w-full text-left px-4 py-3 rounded-lg transition-colors ${
+                  activeTab === "payment"
+                    ? "bg-primary text-white font-medium"
+                    : "text-slate-700 hover:bg-slate-100"
+                }`}
+              >
+                결제내역
+              </button>
+            </nav>
+          </div>
+        </aside>
 
-        {/* 프로필 정보 카드 */}
+        {/* 메인 콘텐츠 */}
+        <div className="flex-1 max-w-4xl pr-5 py-12">
+          {/* 헤더 */}
+          <header className="mb-10">
+            <h1 className="text-3xl font-medium tracking-tight text-slate-400">
+              안녕하세요
+            </h1>
+            <h2 className="text-3xl font-semibold tracking-tight text-slate-900 mt-2">
+              {userName}님, 오늘도 vooda가 응원합니다!
+            </h2>
+          </header>
+
+          {/* 프로필 정보 카드 */}
         <div className="mb-6 rounded-2xl bg-white border border-slate-200 overflow-hidden">
           <div className="px-6 py-6">
             <div className="flex gap-6">
@@ -165,26 +196,74 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        {/* 멤버십 구독하기 버튼 */}
-        {(!subscriptionInfo?.status || subscriptionInfo.status !== "active") && (
-          <div className="flex flex-col items-center text-center mt-8">
-            <Link
-              href="/membership"
-              className="px-4 py-2 text-sm font-medium text-primary hover:text-primary-hover transition-colors"
-            >
-              멤버십 구독하기
-            </Link>
-          </div>
-        )}
+          {/* 탭별 콘텐츠 */}
+          <div className="mb-6">
+            {activeTab === "subscription" && (
+              <div className="rounded-2xl bg-white border border-slate-200 overflow-hidden">
+                <div className="px-6 py-6">
+                  <h2 className="text-lg font-semibold text-slate-900 mb-4">구독 정보</h2>
+                  {subscriptionInfo?.status === "active" && subscriptionInfo.plan_name ? (
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-slate-600">현재 플랜</span>
+                        <span className="text-sm font-medium text-slate-900">
+                          {subscriptionInfo.plan_name}
+                        </span>
+                      </div>
+                      {subscriptionInfo.current_period_end && (
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm text-slate-600">다음 결제일</span>
+                          <span className="text-sm text-slate-500">
+                            {new Date(subscriptionInfo.current_period_end).toLocaleDateString("ko-KR")}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-slate-600">현재 플랜</span>
+                        <span className="text-sm font-medium text-slate-400">무료 플랜</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
-        {/* 회원탈퇴 */}
-        <div className="flex flex-col items-center text-center mt-4">
-          <button
-            onClick={handleWithdraw}
-            className="px-4 py-2 text-sm font-medium text-slate-400 rounded-lg hover:bg-slate-100 transition-colors"
-          >
-            회원탈퇴
-          </button>
+            {activeTab === "payment" && (
+              <div className="rounded-2xl bg-white border border-slate-200 overflow-hidden">
+                <div className="px-6 py-6">
+                  <h2 className="text-lg font-semibold text-slate-900 mb-4">결제내역</h2>
+                  <div className="text-center py-12 text-slate-500">
+                    결제내역이 없습니다.
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* 멤버십 구독하기 버튼 */}
+          {(!subscriptionInfo?.status || subscriptionInfo.status !== "active") && (
+            <div className="flex flex-col items-center text-center mt-8">
+              <Link
+                href="/membership"
+                className="px-4 py-2 text-sm font-medium text-primary hover:text-primary-hover transition-colors"
+              >
+                멤버십 구독하기
+              </Link>
+            </div>
+          )}
+
+          {/* 회원탈퇴 */}
+          <div className="flex flex-col items-center text-center mt-4">
+            <button
+              onClick={handleWithdraw}
+              className="px-4 py-2 text-sm font-medium text-slate-400 rounded-lg hover:bg-slate-100 transition-colors"
+            >
+              회원탈퇴
+            </button>
+          </div>
         </div>
       </div>
     </main>
