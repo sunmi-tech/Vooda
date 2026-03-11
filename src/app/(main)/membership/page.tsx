@@ -8,7 +8,7 @@ import { PlanCard } from "./_components/PlanCard";
 export default function Pricing3PlansWhite() {
   const { data: plans = [], isPending: loading, error } = useMembership();
   const { data: subscription } = useSubscription();
-  const { payingPlanKey, handleSubscribe } = usePayment();
+  const { payingPlanKey, handleSubscribe, handleStartTrial } = usePayment();
 
   if (loading) {
     return (
@@ -41,8 +41,14 @@ export default function Pricing3PlansWhite() {
               key={p.key}
               plan={p}
               onSubscribe={handleSubscribe}
+              onStartTrial={handleStartTrial}
               isPaying={payingPlanKey === p.key}
-              isSubscribed={subscription?.status === "active" && subscription?.plan_id === p.id}
+              isSubscribed={
+                (subscription?.status === "active" || subscription?.status === "trialing") &&
+                subscription?.plan_id === p.id
+              }
+              isTrialing={subscription?.status === "trialing" && subscription?.plan_id === p.id}
+              trialUsed={subscription?.trial_used}
             />
           ))}
         </div>

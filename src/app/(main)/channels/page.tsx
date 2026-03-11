@@ -70,7 +70,7 @@ export default function ChannelsPage() {
   const { toast } = useToast();
   const { data: subscription } = useSubscription();
   const canSaveChannels =
-    subscription?.status === "active" &&
+    (subscription?.status === "active" || subscription?.status === "trialing") &&
     subscription?.plan_id != null &&
     SAVE_CHANNELS_PLAN_IDS.includes(subscription.plan_id as (typeof SAVE_CHANNELS_PLAN_IDS)[number]);
 

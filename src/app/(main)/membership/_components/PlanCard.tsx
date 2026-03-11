@@ -7,13 +7,27 @@ import { THEME_STYLES } from "@/libs/constants/membership";
 interface PlanCardProps {
   plan: Plan;
   onSubscribe: (plan: Plan) => void;
+  onStartTrial?: (plan: Plan) => void;
   isPaying: boolean;
   isSubscribed?: boolean;
+  isTrialing?: boolean;
+  trialUsed?: boolean;
 }
 
-export function PlanCard({ plan, onSubscribe, isPaying, isSubscribed = false }: PlanCardProps) {
+export function PlanCard({
+  plan,
+  onSubscribe,
+  onStartTrial,
+  isPaying,
+  isSubscribed = false,
+  isTrialing = false,
+  trialUsed = true,
+}: PlanCardProps) {
   const theme = THEME_STYLES[plan.theme];
   const isDisabled = !!plan.cta.disabled || isPaying || isSubscribed;
+
+  // 무료체험 가능: trial_used가 false이고, 구독 중이 아니며, 유료 플랜일 때
+  const canStartTrial = !trialUsed && !isSubscribed && plan.key !== "free" && !!onStartTrial;
 
   const ctaBase = "mt-5 w-full rounded-xl py-3 text-sm font-semibold transition cursor-pointer";
   const cta =
@@ -58,10 +72,18 @@ export function PlanCard({ plan, onSubscribe, isPaying, isSubscribed = false }: 
             type="button"
             disabled={isDisabled}
             aria-disabled={isDisabled}
-            onClick={() => onSubscribe(plan)}
+            onClick={() => (canStartTrial ? onStartTrial?.(plan) : onSubscribe(plan))}
             className={`${ctaBase} ${cta} ${isDisabled ? ctaDisabled : ""}`}
           >
-            {isPaying ? "결제 중..." : isSubscribed ? "구독 중" : plan.cta.label}
+            {isPaying
+              ? "결제 중..."
+              : isTrialing
+              ? "무료 체험 이용 중"
+              : isSubscribed
+              ? "구독 중"
+              : canStartTrial
+              ? "2주 무료로 시작하기"
+              : plan.cta.label}
           </button>
           <p className="mt-2 text-center text-[11px] text-slate-400">
             {plan.key === "pro" ? "출시 전까지는 결제가 진행되지 않아요" : "언제든지 취소 가능"}

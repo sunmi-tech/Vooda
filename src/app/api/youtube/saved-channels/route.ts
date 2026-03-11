@@ -77,7 +77,7 @@ export async function checkSaveChannelsPermission(userId: string): Promise<{ ok:
   }
 
   const isAllowed =
-    sub?.status === "active" &&
+    (sub?.status === "active" || sub?.status === "trialing") &&
     sub?.plan_id != null &&
     SAVE_CHANNELS_PLAN_IDS.includes(sub.plan_id as (typeof SAVE_CHANNELS_PLAN_IDS)[number]);
 

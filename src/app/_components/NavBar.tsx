@@ -461,7 +461,7 @@ export default function NavBar({ bannerVisible = true }: NavBarProps) {
                           </div>
                         </div>
                         {/* 구독 정보 */}
-                        {subscriptionInfo?.status === "active" && subscriptionInfo.plan_name ? (
+                        {(subscriptionInfo?.status === "active" || subscriptionInfo?.status === "trialing") && subscriptionInfo.plan_name ? (
                           <div className="mt-3 pt-3">
                             <div className="flex items-center justify-between">
                               <span className="text-xs text-slate-500">구독 정보</span>

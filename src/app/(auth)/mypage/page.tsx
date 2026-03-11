@@ -244,7 +244,7 @@ export default function ProfilePage() {
                   {/* 구독 정보 */}
                   <div className="pl-6 border-l border-slate-200 flex-1">
                     <h2 className="text-lg font-semibold text-slate-900 mb-4">구독 정보</h2>
-                    {subscriptionInfo?.status === "active" && subscriptionInfo.plan_name && subscriptionInfo.plan_name !== "베이직" ? (
+                    {(subscriptionInfo?.status === "active" || subscriptionInfo?.status === "trialing") && subscriptionInfo.plan_name && subscriptionInfo.plan_name !== "베이직" ? (
                       <div className="space-y-3">
                         <div className="flex items-center justify-between">
                           <span className="text-sm text-slate-600">현재 플랜</span>
@@ -375,7 +375,7 @@ export default function ProfilePage() {
                   </div>
                   
                   {/* 구독취소 버튼 */}
-                  {subscriptionInfo?.status === "active" && subscriptionInfo.plan_name && subscriptionInfo.plan_name !== "베이직" && (
+                  {(subscriptionInfo?.status === "active" || subscriptionInfo?.status === "trialing") && subscriptionInfo.plan_name && subscriptionInfo.plan_name !== "베이직" && (
                     <div className="flex flex-col items-center text-center mt-8">
                       <button
                         onClick={handleCancelSubscription}
@@ -391,7 +391,7 @@ export default function ProfilePage() {
           </div>
 
           {/* 멤버십 구독하기 버튼 (구독 정보 탭일 때만) */}
-          {activeTab === "subscription" && (!subscriptionInfo?.status || subscriptionInfo.status !== "active") && (
+          {activeTab === "subscription" && (!subscriptionInfo?.status || (subscriptionInfo.status !== "active" && subscriptionInfo.status !== "trialing")) && (
             <div className="flex flex-col items-center text-center mt-8">
               <Link
                 href="/membership"

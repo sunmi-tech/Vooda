@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import PortOne from "@portone/browser-sdk/v2";
 import { useToast } from "@/app/_components/ui/toast";
 import type { Plan } from "@/types/membership";
@@ -7,10 +8,12 @@ import type { Plan } from "@/types/membership";
 interface UsePaymentReturn {
   payingPlanKey: string | null;
   handleSubscribe: (plan: Plan) => Promise<void>;
+  handleStartTrial: (plan: Plan) => Promise<void>;
 }
 
 export function usePayment(): UsePaymentReturn {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
   const [payingPlanKey, setPayingPlanKey] = useState<string | null>(null);
 
@@ -142,5 +145,98 @@ export function usePayment(): UsePaymentReturn {
     [router, toast],
   );
 
-  return { payingPlanKey, handleSubscribe };
+  const handleStartTrial = useCallback(
+    async (plan: Plan) => {
+      if (plan.key === "free" || !plan.id) {
+        toast({ message: "플랜 정보가 올바르지 않습니다", variant: "error" });
+        return;
+      }
+
+      setPayingPlanKey(plan.key);
+      try {
+        const configRes = await fetch(`/api/membership/billing-config`, { credentials: "include" });
+        if (!configRes.ok) {
+          const err = await configRes.json().catch(() => ({}));
+          throw new Error(err.message ?? err.detail ?? err.error ?? "결제 설정을 가져오는데 실패했습니다");
+        }
+
+        const config = await configRes.json();
+        const { storeId, channelKey } = config;
+        if (!storeId || !channelKey) {
+          throw new Error("결제 설정이 올바르지 않습니다");
+        }
+
+        const issueId =
+          typeof crypto !== "undefined" && crypto.randomUUID
+            ? `issue_${crypto.randomUUID()}`
+            : `issue_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
+
+        const issueResponse = await PortOne.requestIssueBillingKey({
+          storeId,
+          channelKey,
+          billingKeyMethod: "CARD",
+          issueId,
+          issueName: plan.name ?? "무료체험 카드 등록",
+        });
+
+        if (!issueResponse) return;
+        if (issueResponse.code !== undefined) {
+          fetch("/api/membership/client-error", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              step: "PortOne 빌링키 발급 실패 (무료체험)",
+              message: issueResponse.message ?? String(issueResponse.code),
+              data: issueResponse,
+            }),
+          }).catch(() => {});
+          return alert(issueResponse.message);
+        }
+
+        const response = issueResponse as { billingKey?: string; customerUid?: string; customer_uid?: string };
+        const customerUid = response.customerUid ?? response.customer_uid ?? issueId;
+        if (!response.billingKey) {
+          throw new Error("빌링키 발급 정보가 올바르지 않습니다");
+        }
+
+        const saveRes = await fetch("/api/subscriptions/start-trial", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            billingKey: response.billingKey,
+            customer_uid: customerUid,
+            plan_id: plan.id,
+          }),
+        });
+
+        if (!saveRes.ok) {
+          const err = await saveRes.json().catch(() => ({}));
+          const detail = err.detail ?? err.error ?? "무료체험 시작에 실패했습니다";
+          throw new Error(typeof detail === "string" ? detail : "무료체험 시작에 실패했습니다");
+        }
+
+        toast({ message: "무료체험이 시작되었습니다. 2주 후부터 자동 결제됩니다.", variant: "success" });
+        queryClient.invalidateQueries({ queryKey: ["membership", "subscription"] });
+        router.refresh();
+      } catch (e) {
+        const message = e instanceof Error ? e.message : "무료체험 시작 중 오류가 발생했습니다";
+        fetch("/api/membership/client-error", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            step: "handleStartTrial catch",
+            message,
+            data: e instanceof Error ? { name: e.name, stack: e.stack?.slice(0, 300) } : String(e),
+          }),
+        }).catch(() => {});
+        toast({ message, variant: "error" });
+      } finally {
+        setPayingPlanKey(null);
+      }
+    },
+    [router, toast, queryClient],
+  );
+
+  return { payingPlanKey, handleSubscribe, handleStartTrial };
 }

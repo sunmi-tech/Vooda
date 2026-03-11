@@ -275,7 +275,7 @@ export default function LinksAnalyticsPage() {
   const handle = params?.id as string;
   const { data: subscription } = useSubscription();
   const canViewRealAnalytics =
-    subscription?.status === "active" &&
+    (subscription?.status === "active" || subscription?.status === "trialing") &&
     subscription?.plan_id != null &&
     ANALYTICS_PLAN_IDS.includes(subscription.plan_id as (typeof ANALYTICS_PLAN_IDS)[number]);
 

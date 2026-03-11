@@ -116,7 +116,7 @@ export async function PUT(req: Request) {
       .maybeSingle();
 
     const canUseSchedule =
-      sub?.status === "active" &&
+      (sub?.status === "active" || sub?.status === "trialing") &&
       sub?.plan_id != null &&
       SCHEDULE_FEATURE_PLAN_IDS.includes(sub.plan_id as (typeof SCHEDULE_FEATURE_PLAN_IDS)[number]);
 

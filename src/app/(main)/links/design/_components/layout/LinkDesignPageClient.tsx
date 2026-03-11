@@ -19,7 +19,7 @@ export default function LinkDesignPageClient() {
   const { toast } = useToast();
   const { data: subscription } = useSubscription();
   const canUseScheduleFeature =
-    subscription?.status === "active" &&
+    (subscription?.status === "active" || subscription?.status === "trialing") &&
     subscription?.plan_id != null &&
     SCHEDULE_FEATURE_PLAN_IDS.includes(subscription.plan_id as (typeof SCHEDULE_FEATURE_PLAN_IDS)[number]);
 

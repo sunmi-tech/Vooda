@@ -5,6 +5,7 @@ export type SubscriptionInfo = {
   plan_name: string | null;
   plan_id: string | null;
   current_period_end: string | null;
+  trial_used?: boolean;
 };
 
 async function fetchSubscription(): Promise<SubscriptionInfo> {
@@ -21,6 +22,7 @@ async function fetchSubscription(): Promise<SubscriptionInfo> {
     plan_name: json.plan_name ?? null,
     plan_id: json.plan_id ?? null,
     current_period_end: json.current_period_end ?? null,
+    trial_used: json.trial_used,
   };
 }
 
