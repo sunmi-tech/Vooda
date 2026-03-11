@@ -45,9 +45,9 @@ export default function Pricing3PlansWhite() {
               isPaying={payingPlanKey === p.key}
               isSubscribed={
                 (subscription?.status === "active" || subscription?.status === "trialing") &&
-                subscription?.plan_id === p.id
+                (subscription?.item_id === p.id || subscription?.plan_id === p.id)
               }
-              isTrialing={subscription?.status === "trialing" && subscription?.plan_id === p.id}
+              isTrialing={subscription?.status === "trialing" && (subscription?.item_id === p.id || subscription?.plan_id === p.id)}
               trialUsed={subscription?.trial_used}
             />
           ))}

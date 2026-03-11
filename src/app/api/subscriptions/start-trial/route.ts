@@ -25,11 +25,12 @@ const log = (msg: string, data?: unknown) => {
  *
  * 1. 현재 유저 조회
  * 2. trial_used = true 확인 (이미 사용 시 거부)
- * 3. 이미 구독 중인지 확인 (active/trialing 시 거부)
- * 4. 빌링키 저장 (billing_methods)
- * 5. subscription을 trialing으로 upsert
- * 6. users.trial_used = true 저장
- * 7. 14일 뒤 첫 결제 예약 (PortOne Schedule API)
+ * 3. 플랜 검증
+ * 4. 기존 active 빌링메서드 revoke
+ * 5. 빌링키 저장 (billing_methods)
+ * 6. subscription을 trialing으로 upsert
+ * 7. users.trial_used = true 저장
+ * 8. 14일 뒤 첫 결제 예약 (PortOne Schedule API)
  */
 export async function POST(req: Request) {
   log("POST 요청 수신");
@@ -92,53 +93,65 @@ export async function POST(req: Request) {
     );
   }
 
-  // 4) 이미 구독 중인지 확인 (active 또는 trialing)
-  const { data: existingSub } = await supabaseAdmin
-    .from("subscriptions")
-    .select("id, status")
-    .eq("user_id", userId)
-    .in("status", ["active", "trialing"])
-    .maybeSingle();
-
-  if (existingSub) {
-    return NextResponse.json(
-      {
-        error: "ALREADY_SUBSCRIBED",
-        detail: "이미 구독 중입니다. 무료체험은 신규 가입자만 이용 가능합니다.",
-      },
-      { status: 400 }
-    );
-  }
-
-  // 5) 플랜 검증
-  const { data: plan, error: planErr } = await supabaseAdmin
+  // 4) 플랜 검증 (items 테이블에서 조회)
+  const { data: item, error: itemErr } = await supabaseAdmin
     .from("items")
-    .select("id, name, price, currency, is_active")
+    .select("id, name, price, currency, is_active, plan_id")
     .eq("id", plan_id)
     .single();
 
-  if (planErr || !plan) {
-    log("플랜 조회 실패", { plan_id, planErr: planErr?.message });
+  if (itemErr || !item) {
+    log("플랜 조회 실패", { plan_id, itemErr: itemErr?.message });
     return NextResponse.json(
       { error: "PLAN_NOT_FOUND", detail: "플랜을 찾을 수 없습니다" },
       { status: 404 }
     );
   }
-  if (!plan.is_active) {
+  if (!item.is_active) {
     return NextResponse.json(
       { error: "PLAN_INACTIVE", detail: "해당 플랜은 현재 구독할 수 없습니다" },
       { status: 400 }
     );
   }
 
-  // 6) 기존 active 빌링메서드 revoke
+  // items.plan_id가 있으면 사용, 없으면 items.id를 plans 테이블에서 찾기
+  let actualPlanId: string;
+  if (item.plan_id) {
+    actualPlanId = item.plan_id;
+  } else {
+    // items.id가 plans 테이블의 id와 동일한지 확인
+    const { data: planCheck } = await supabaseAdmin
+      .from("plans")
+      .select("id")
+      .eq("id", item.id)
+      .maybeSingle();
+    
+    if (planCheck) {
+      actualPlanId = item.id;
+    } else {
+      log("plans 테이블에 해당 플랜 없음", { item_id: item.id, plan_id });
+      return NextResponse.json(
+        { error: "PLAN_NOT_FOUND", detail: "플랜을 찾을 수 없습니다" },
+        { status: 404 }
+      );
+    }
+  }
+  
+  log("플랜 검증 성공", { 
+    item_id: item.id, 
+    plan_id: actualPlanId, 
+    plan_name: item.name, 
+    original_plan_id: plan_id 
+  });
+
+  // 5) 기존 active 빌링메서드 revoke
   await supabaseAdmin
     .from("billing_methods")
     .update({ status: "revoked" })
     .eq("user_id", userId)
     .eq("status", "active");
 
-  // 7) billing_methods 저장
+  // 6) billing_methods 저장
   const { data: bm, error: insertErr } = await supabaseAdmin
     .from("billing_methods")
     .insert({
@@ -163,11 +176,13 @@ export async function POST(req: Request) {
   const trialEndDate = new Date(now);
   trialEndDate.setDate(trialEndDate.getDate() + TRIAL_DAYS);
 
-  // 8) subscription을 trialing으로 upsert
+  // 7) subscription을 trialing으로 upsert
+  log("subscriptions upsert 시도", { user_id: userId, plan_id: actualPlanId, plan_id_type: typeof actualPlanId });
+  
   const { error: subErr } = await supabaseAdmin.from("subscriptions").upsert(
     {
       user_id: userId,
-      plan_id: plan_id,
+      plan_id: actualPlanId, // plans 테이블의 id 사용
       status: "trialing",
       current_period_start: now.toISOString(),
       current_period_end: trialEndDate.toISOString(),
@@ -177,20 +192,32 @@ export async function POST(req: Request) {
       last_paid_at: null,
       cancel_at_period_end: false,
       failed_attempts: 0,
+      trial_started_at: now.toISOString(), // 무료체험 시작일
+      trial_ends_at: trialEndDate.toISOString(), // 무료체험 종료일
+      first_paid_at: null, // 첫 결제일 (아직 결제되지 않음)
       updated_at: now.toISOString(),
     },
     { onConflict: "user_id" }
   );
 
   if (subErr) {
-    log("subscriptions upsert 실패", subErr);
+    log("subscriptions upsert 실패", { 
+      error: subErr, 
+      message: subErr.message, 
+      code: subErr.code,
+      details: subErr.details,
+      hint: subErr.hint,
+      plan_id: actualPlanId,
+      plan_id_type: typeof actualPlanId,
+      user_id: userId
+    });
     return NextResponse.json(
       { error: "SUBSCRIPTION_UPSERT_FAILED", detail: subErr.message },
       { status: 500 }
     );
   }
 
-  // 9) users.trial_used = true 저장
+  // 8) users.trial_used = true 저장
   const { error: userUpdateErr } = await supabaseAdmin
     .from("users")
     .update({ trial_used: true, updated_at: now.toISOString() })
@@ -202,7 +229,7 @@ export async function POST(req: Request) {
     // 필요 시 trial_used 업데이트 재시도 로직 추가
   }
 
-  // 10) 14일 뒤 첫 결제 예약 (payments row + PortOne Schedule)
+  // 9) 14일 뒤 첫 결제 예약 (payments row + PortOne Schedule)
   const paymentId = `pay_${randomUUID()}`;
   const orderId = `ord_${userId}_${Date.now()}`;
 
@@ -210,9 +237,9 @@ export async function POST(req: Request) {
     user_id: userId,
     payment_id: paymentId,
     order_id: orderId,
-    item_id: plan_id,
-    amount_expected: plan.price,
-    currency: plan.currency ?? "KRW",
+    item_id: item.id, // items 테이블의 id 사용 (payments.item_id는 items를 참조)
+    amount_expected: item.price,
+    currency: item.currency ?? "KRW",
     status: "pending",
   });
 
@@ -220,18 +247,18 @@ export async function POST(req: Request) {
   const scheduleBody = {
     payment: {
       billingKey,
-      orderName: plan.name,
+      orderName: item.name,
       customer: { id: customer_uid },
-      amount: { total: plan.price },
-      currency: plan.currency ?? "KRW",
+      amount: { total: item.price },
+      currency: item.currency ?? "KRW",
     },
     timeToPay: firstPaymentTime,
   };
 
   log("PortOne Schedule API 요청 (14일 후)", {
     paymentId,
-    plan: plan.name,
-    amount: plan.price,
+    plan: item.name,
+    amount: item.price,
     firstPaymentTime,
   });
 
@@ -285,7 +312,7 @@ export async function POST(req: Request) {
 
   log("무료체험 시작 완료", {
     user_id: userId,
-    plan_id,
+    plan_id: actualPlanId,
     trial_end: trialEndDate.toISOString(),
     payment_id: paymentId,
   });

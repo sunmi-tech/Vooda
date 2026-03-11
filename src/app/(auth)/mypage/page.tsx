@@ -250,11 +250,16 @@ export default function ProfilePage() {
                           <span className="text-sm text-slate-600">현재 플랜</span>
                           <span className="text-sm font-medium text-slate-900">
                             {subscriptionInfo.plan_name}
+                            {subscriptionInfo.status === "trialing" && (
+                              <span className="ml-2 text-xs text-amber-600 font-normal">(무료체험 중)</span>
+                            )}
                           </span>
                         </div>
-                        {subscriptionInfo.current_period_end && (
+                        {subscriptionInfo.current_period_end && subscriptionInfo.plan_name !== "베이직" && (
                           <div className="flex items-center justify-between">
-                            <span className="text-sm text-slate-600">다음 결제일</span>
+                            <span className="text-sm text-slate-600">
+                              {subscriptionInfo.status === "trialing" ? "무료체험 종료일" : "다음 결제일"}
+                            </span>
                             <span className="text-sm text-slate-500">
                               {new Date(subscriptionInfo.current_period_end).toLocaleDateString("ko-KR")}
                             </span>

@@ -30,17 +30,40 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "DB_ERROR", detail: subErr.message }, { status: 500 });
   }
 
-  // 3) 구독이 있으면 plan 정보도 가져오기 (items 테이블)
+  // 3) 구독이 있으면 plan 정보도 가져오기 (plans 테이블에서 조회)
   let planName = null;
+  let itemId = null; // membership 페이지에서 매칭을 위한 items.id
   if (subscription?.plan_id) {
+    // plans 테이블에서 플랜 이름 조회
     const { data: plan, error: planErr } = await supabaseAdmin
-      .from("items")
+      .from("plans")
       .select("name")
       .eq("id", subscription.plan_id)
       .maybeSingle();
 
     if (!planErr && plan) {
       planName = plan.name;
+    }
+
+    // items 테이블에서 plan_id로 매칭되는 item 찾기 (membership 페이지에서 비교용)
+    const { data: item } = await supabaseAdmin
+      .from("items")
+      .select("id")
+      .eq("plan_id", subscription.plan_id)
+      .maybeSingle();
+    
+    // plan_id로 찾지 못하면 id가 동일한지 확인
+    if (!item) {
+      const { data: itemById } = await supabaseAdmin
+        .from("items")
+        .select("id")
+        .eq("id", subscription.plan_id)
+        .maybeSingle();
+      if (itemById) {
+        itemId = itemById.id;
+      }
+    } else {
+      itemId = item.id;
     }
   }
 
@@ -58,7 +81,8 @@ export async function GET(req: Request) {
   return NextResponse.json({
     status: subscription?.status ?? null, // active | trialing | canceled | null
     plan_name: planName,
-    plan_id: subscription?.plan_id ?? null,
+    plan_id: subscription?.plan_id ?? null, // plans 테이블의 id
+    item_id: itemId, // items 테이블의 id (membership 페이지에서 비교용)
     current_period_end: subscription?.current_period_end ?? null,
     ...(trialUsed !== undefined && { trial_used: trialUsed }),
   });
