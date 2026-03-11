@@ -19,12 +19,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   }
 
-  // 2) 현재 활성 구독 조회
+  // 2) 현재 활성 구독 조회 (active 또는 trialing 상태)
   const { data: subscription, error: subErr } = await supabaseAdmin
     .from("subscriptions")
     .select("id, status, portone_schedule_id")
     .eq("user_id", userId)
-    .eq("status", "active")
+    .in("status", ["active", "trialing"])
     .maybeSingle();
 
   if (subErr) {
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
   }
 
   if (!subscription) {
-    return NextResponse.json({ error: "NO_ACTIVE_SUBSCRIPTION" }, { status: 404 });
+    return NextResponse.json({ error: "NO_ACTIVE_SUBSCRIPTION", detail: "활성 구독이 없습니다" }, { status: 404 });
   }
 
   // 3) PortOne 스케줄 취소 (있는 경우)
@@ -56,7 +56,16 @@ export async function POST(req: Request) {
     }
   }
 
-  // 4) 구독 취소 처리
+  // 4) 무료체험 중 취소 시 pending 상태인 결제 레코드도 취소 처리
+  if (subscription.status === "trialing") {
+    await supabaseAdmin
+      .from("payments")
+      .update({ status: "cancelled" })
+      .eq("user_id", userId)
+      .eq("status", "pending");
+  }
+
+  // 5) 구독 취소 처리
   const now = new Date();
   const { error: updateErr } = await supabaseAdmin
     .from("subscriptions")
@@ -65,13 +74,19 @@ export async function POST(req: Request) {
       canceled_at: now.toISOString(),
       updated_at: now.toISOString(),
       portone_schedule_id: null,
+      // 무료체험 중 취소 시 ended_at도 설정
+      ...(subscription.status === "trialing" && { ended_at: now.toISOString() }),
     })
     .eq("id", subscription.id)
-    .eq("status", "active");
+    .in("status", ["active", "trialing"]);
 
   if (updateErr) {
     return NextResponse.json({ error: "DB_ERROR", detail: updateErr.message }, { status: 500 });
   }
 
-  return NextResponse.json({ ok: true, message: "구독이 취소되었습니다" });
+  const message = subscription.status === "trialing" 
+    ? "무료체험이 취소되었습니다. 첫 결제는 발생하지 않습니다."
+    : "구독이 취소되었습니다";
+
+  return NextResponse.json({ ok: true, message });
 }
