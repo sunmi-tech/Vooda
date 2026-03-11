@@ -10,7 +10,7 @@ export const DISPLAY_CONFIG: Record<string, PlanDisplayConfig> = {
     perks: [
       "유튜브 영상 검색 (일 2회)",
       "유튜브 채널 검색 (일 2회)",
-      "기본 멀티링크 페이지 1개 생성",
+      "멀티링크 페이지 생성",
     ],
     theme: "slate",
   },
@@ -20,9 +20,10 @@ export const DISPLAY_CONFIG: Record<string, PlanDisplayConfig> = {
     creditsTitle: "유튜브 전용 플랜",
     creditsMeta: "영상·채널 분석에 집중",
     perks: [
-      "유튜브 영상 검색",
-      "유튜브 채널 검색",
-      "영상 조회수·구독자·업로드 정보 확인",
+      "유튜브 영상 검색 (쿼터 소진시까지)",
+      "유튜브 채널 검색 (쿼터 소진시까지)",
+      "채널 모으기",
+      "멀티링크 페이지 생성",
     ],
     theme: "red",
   },
@@ -32,9 +33,11 @@ export const DISPLAY_CONFIG: Record<string, PlanDisplayConfig> = {
     creditsTitle: "링크 전용 플랜",
     creditsMeta: "멀티링크와 트래픽 관리",
     perks: [
-      "기본 멀티링크 페이지 무제한 생성",
+      "멀티링크 페이지 생성",
       "링크 예약 공개 기능",
       "링크 방문자 통계 분석",
+      "유튜브 영상 검색 (일 2회)",
+      "유튜브 채널 검색 (일 2회)",
     ],
     theme: "blue",
   },
@@ -44,9 +47,10 @@ export const DISPLAY_CONFIG: Record<string, PlanDisplayConfig> = {
     creditsTitle: "통합 프리미엄 플랜",
     creditsMeta: "유튜브 + 링크 기능을 한 번에",
     perks: [
-      "유튜브 영상 검색",
-      "유튜브 채널 검색",
-      "기본 멀티링크 페이지 무제한 생성",
+      "유튜브 영상 검색 (쿼터 소진시까지)",
+      "유튜브 채널 검색 (쿼터 소진시까지)",
+      "채널 모으기",
+      "멀티링크 페이지 생성",
       "링크 예약 공개 기능",
       "링크 방문자 통계 분석",
     ],
@@ -66,7 +70,7 @@ export const FREE_PLAN: Plan = {
   perks: [
     "유튜브 영상 검색 (일 2회)",
     "유튜브 채널 검색 (일 2회)",
-    "기본 멀티링크 페이지 1개 생성",
+    "멀티링크 페이지 생성",
   ],
   theme: "slate",
 };

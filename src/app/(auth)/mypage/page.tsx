@@ -11,11 +11,22 @@ import { signOut } from "next-auth/react";
 export default function ProfilePage() {
   const { data: session, status } = useSession();
   const router = useRouter();
+  const [activeTab, setActiveTab] = useState<"subscription" | "payment">("subscription");
   const [subscriptionInfo, setSubscriptionInfo] = useState<{
     status: string | null;
     plan_name: string | null;
     current_period_end: string | null;
   } | null>(null);
+  const [usageInfo, setUsageInfo] = useState<Record<string, { used: number; limit: number }> | null>(null);
+  const [paymentHistory, setPaymentHistory] = useState<Array<{
+    payment_id: string;
+    status: string;
+    amount: number | null;
+    currency: string | null;
+    plan_name: string | null;
+    paid_at: string | null;
+    created_at: string;
+  }> | null>(null);
 
   useEffect(() => {
     if (status === "authenticated") {
@@ -37,7 +48,37 @@ export default function ProfilePage() {
         }
       };
 
+      const fetchUsage = async () => {
+        try {
+          const response = await fetch("/api/membership/usage", {
+            credentials: "include",
+          });
+          if (response.ok) {
+            const data = await response.json();
+            setUsageInfo(data.usage || null);
+          }
+        } catch (error) {
+          console.error("Failed to fetch usage:", error);
+        }
+      };
+
+      const fetchPaymentHistory = async () => {
+        try {
+          const response = await fetch("/api/membership/payments", {
+            credentials: "include",
+          });
+          if (response.ok) {
+            const data = await response.json();
+            setPaymentHistory(data.payments || null);
+          }
+        } catch (error) {
+          console.error("Failed to fetch payment history:", error);
+        }
+      };
+
       fetchSubscription();
+      fetchUsage();
+      fetchPaymentHistory();
     }
   }, [status]);
 
@@ -66,6 +107,43 @@ export default function ProfilePage() {
     }
   };
 
+  const handleCancelSubscription = async () => {
+    if (!confirm("구독을 취소하시겠습니까? 다음 결제일까지만 서비스를 이용하실 수 있습니다.")) {
+      return;
+    }
+
+    try {
+      const response = await fetch("/api/membership/subscription/cancel", {
+        method: "POST",
+        credentials: "include",
+      });
+
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        alert(error.message || error.detail || "구독 취소 처리 중 오류가 발생했습니다.");
+        return;
+      }
+
+      // 성공 시 구독 정보 다시 조회
+      const subResponse = await fetch("/api/membership/subscription", {
+        credentials: "include",
+      });
+      if (subResponse.ok) {
+        const data = await subResponse.json();
+        setSubscriptionInfo({
+          status: data.status,
+          plan_name: data.plan_name,
+          current_period_end: data.current_period_end,
+        });
+      }
+
+      alert("구독이 취소되었습니다.");
+    } catch (error) {
+      console.error("Cancel subscription error:", error);
+      alert("구독 취소 처리 중 오류가 발생했습니다.");
+    }
+  };
+
   if (status === "loading") {
     return (
       <main className="min-h-screen bg-white">
@@ -89,105 +167,252 @@ export default function ProfilePage() {
 
   return (
     <main className="min-h-screen bg-white">
-      <div className="mx-auto max-w-4xl px-5 py-12">
-        {/* 헤더 */}
-        <header className="mb-10">
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">마이페이지</h1>
-          <p className="mt-2 text-sm text-slate-500">계정 정보 및 설정을 관리하세요</p>
-        </header>
+      <div className="flex gap-6 mx-auto max-w-7xl px-5">
+        {/* 사이드바 */}
+        <aside className="w-64 shrink-0 py-12">
+          <div className="rounded-2xl bg-white overflow-hidden">
+            <nav className="p-2">
+              <button
+                onClick={() => setActiveTab("subscription")}
+                className={`w-full text-left px-4 py-3 rounded-lg transition-colors ${
+                  activeTab === "subscription"
+                    ? "bg-primary text-white font-medium"
+                    : "text-slate-700 hover:bg-slate-100"
+                }`}
+              >
+                구독 정보
+              </button>
+              <button
+                onClick={() => setActiveTab("payment")}
+                className={`w-full text-left px-4 py-3 rounded-lg transition-colors ${
+                  activeTab === "payment"
+                    ? "bg-primary text-white font-medium"
+                    : "text-slate-700 hover:bg-slate-100"
+                }`}
+              >
+                결제내역
+              </button>
+            </nav>
+          </div>
+        </aside>
 
-        {/* 프로필 정보 카드 */}
-        <div className="mb-6 rounded-2xl bg-white border border-slate-200 overflow-hidden">
-          <div className="px-6 py-6">
-            <div className="flex items-center gap-4">
-              {avatarUrl ? (
-                <Image
-                  src={avatarUrl}
-                  alt="프로필"
-                  width={80}
-                  height={80}
-                  className="rounded-full object-cover"
-                />
-              ) : (
-                <div className="w-20 h-20 rounded-full bg-slate-200 flex items-center justify-center shrink-0">
-                  <span className="text-2xl text-slate-500">{userName[0]?.toUpperCase() ?? "U"}</span>
-                </div>
-              )}
-              <div className="flex-1 min-w-0">
-                <h2 className="text-xl font-semibold text-slate-900">{userName}</h2>
-                {userEmail && (
-                  <p className="mt-1 text-sm text-slate-500">{userEmail}</p>
-                )}
-                <div className="mt-2">
-                  <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
-                    {(session?.user as any)?.provider === "google" ? "Google" : "Kakao"} 계정
-                  </span>
+        {/* 메인 콘텐츠 */}
+        <div className="flex-1 max-w-4xl pr-5 py-12">
+          {/* 헤더 */}
+          <header className="mb-10">
+            <h1 className="text-3xl font-medium tracking-tight text-slate-400">
+              안녕하세요
+            </h1>
+            <h2 className="text-3xl font-semibold tracking-tight text-slate-900 mt-2">
+              {userName}님, 오늘도 vooda가 응원합니다!
+            </h2>
+          </header>
+
+          {/* 프로필 정보 카드 (구독 정보 탭일 때만 표시) */}
+          {activeTab === "subscription" && (
+            <div className="mb-6 rounded-2xl bg-white border border-slate-200 overflow-hidden">
+              <div className="px-6 py-6">
+                <div className="flex gap-6">
+                  {/* 프로필 정보 */}
+                  <div className="flex items-center gap-4 flex-[2]">
+                    {avatarUrl ? (
+                      <Image
+                        src={avatarUrl}
+                        alt="프로필"
+                        width={80}
+                        height={80}
+                        className="rounded-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-20 h-20 rounded-full bg-slate-200 flex items-center justify-center shrink-0">
+                        <span className="text-2xl text-slate-500">{userName[0]?.toUpperCase() ?? "U"}</span>
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <h2 className="text-xl font-semibold text-slate-900">{userName}</h2>
+                      {userEmail && (
+                        <p className="mt-1 text-sm text-slate-500">{userEmail}</p>
+                      )}
+                      <div className="mt-2">
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
+                          {(session?.user as any)?.provider === "google" ? "Google" : "Kakao"} 계정
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 구독 정보 */}
+                  <div className="pl-6 border-l border-slate-200 flex-1">
+                    <h2 className="text-lg font-semibold text-slate-900 mb-4">구독 정보</h2>
+                    {subscriptionInfo?.status === "active" && subscriptionInfo.plan_name && subscriptionInfo.plan_name !== "베이직" ? (
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm text-slate-600">현재 플랜</span>
+                          <span className="text-sm font-medium text-slate-900">
+                            {subscriptionInfo.plan_name}
+                          </span>
+                        </div>
+                        {subscriptionInfo.current_period_end && (
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm text-slate-600">다음 결제일</span>
+                            <span className="text-sm text-slate-500">
+                              {new Date(subscriptionInfo.current_period_end).toLocaleDateString("ko-KR")}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm text-slate-600">현재 플랜</span>
+                          <span className="text-sm font-medium text-slate-400">무료 플랜</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
+          )}
 
-        {/* 구독 정보 카드 */}
-        <div className="mb-6 rounded-2xl bg-white border border-slate-200 overflow-hidden">
-          <div className="px-6 py-6">
-            <h2 className="text-lg font-semibold text-slate-900 mb-4">구독 정보</h2>
-            {subscriptionInfo?.status === "active" && subscriptionInfo.plan_name ? (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-slate-600">현재 플랜</span>
-                  <span className="text-sm font-medium text-slate-900">
-                    {subscriptionInfo.plan_name}
-                  </span>
-                </div>
-                {subscriptionInfo.current_period_end && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-slate-600">다음 결제일</span>
-                    <span className="text-sm text-slate-500">
-                      {new Date(subscriptionInfo.current_period_end).toLocaleDateString("ko-KR")}
-                    </span>
-                  </div>
-                )}
-                <div className="pt-3 flex justify-center">
-                  <Link
-                    href="/membership"
-                    className="inline-flex items-center justify-center px-6 py-3 text-sm font-semibold text-white bg-primary rounded-lg hover:bg-primary-hover transition-colors"
-                  >
-                    멤버십 관리 →
-                  </Link>
+          {/* 탭별 콘텐츠 */}
+          <div className="mb-6">
+            {activeTab === "subscription" && (
+              <div className="rounded-2xl bg-white border border-slate-200 overflow-hidden">
+                <div className="px-6 py-6">
+                  <h2 className="text-lg font-semibold text-slate-900 mb-4">일일 사용량</h2>
+                  {usageInfo && (
+                    <div className="space-y-3">
+                      {Object.entries(usageInfo).map(([feature, { used, limit }]) => {
+                        const featureName = feature === "video" ? "유튜브 영상 검색" : feature === "channel" ? "유튜브 채널 검색" : feature;
+                        const percentage = limit > 0 ? (used / limit) * 100 : 0;
+                        return (
+                          <div key={feature} className="space-y-2">
+                            <div className="flex items-center justify-between">
+                              <span className="text-sm text-slate-600">{featureName}</span>
+                              <span className="text-sm font-medium text-slate-900">
+                                {used} / {limit > 0 ? limit : "무제한"}
+                              </span>
+                            </div>
+                            {limit > 0 && (
+                              <div className="w-full bg-slate-200 rounded-full h-2">
+                                <div
+                                  className={`h-2 rounded-full ${
+                                    percentage >= 100 ? "bg-red-500" : percentage >= 80 ? "bg-yellow-500" : "bg-primary"
+                                  }`}
+                                  style={{ width: `${Math.min(percentage, 100)}%` }}
+                                />
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
-            ) : (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-slate-600">현재 플랜</span>
-                  <span className="text-sm font-medium text-slate-400">무료 플랜</span>
+            )}
+
+            {activeTab === "payment" && (
+              <div className="rounded-2xl bg-white overflow-hidden">
+                <div className="px-6 py-6">
+                  <h2 className="text-lg font-semibold text-slate-900 mb-4">결제내역</h2>
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead>
+                        <tr className="border-b border-slate-200">
+                          <th className="text-left py-3 px-4 text-sm font-semibold text-slate-900">결제일</th>
+                          <th className="text-left py-3 px-4 text-sm font-semibold text-slate-900">플랜</th>
+                          <th className="text-left py-3 px-4 text-sm font-semibold text-slate-900">금액</th>
+                          <th className="text-left py-3 px-4 text-sm font-semibold text-slate-900">상태</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {paymentHistory && paymentHistory.length > 0 ? (
+                          paymentHistory.map((payment) => {
+                            const statusText = 
+                              payment.status === "paid" ? "완료" :
+                              payment.status === "pending" ? "대기중" :
+                              payment.status === "cancelled" ? "취소됨" :
+                              payment.status === "failed" ? "실패" :
+                              payment.status;
+                            
+                            const statusColor =
+                              payment.status === "paid" ? "text-green-600" :
+                              payment.status === "pending" ? "text-yellow-600" :
+                              payment.status === "cancelled" ? "text-red-600" :
+                              payment.status === "failed" ? "text-red-600" :
+                              "text-slate-600";
+
+                            const paymentDate = payment.paid_at 
+                              ? new Date(payment.paid_at).toLocaleDateString("ko-KR")
+                              : new Date(payment.created_at).toLocaleDateString("ko-KR");
+
+                            return (
+                              <tr key={payment.payment_id} className="border-b border-slate-100">
+                                <td className="py-3 px-4 text-sm text-slate-900">{paymentDate}</td>
+                                <td className="py-3 px-4 text-sm text-slate-900">
+                                  {payment.plan_name || "-"}
+                                </td>
+                                <td className="py-3 px-4 text-sm text-slate-900">
+                                  {payment.amount ? `${payment.amount.toLocaleString()} ${payment.currency || "원"}` : "-"}
+                                </td>
+                                <td className={`py-3 px-4 text-sm font-medium ${statusColor}`}>
+                                  {statusText}
+                                </td>
+                              </tr>
+                            );
+                          })
+                        ) : (
+                          <tr>
+                            <td colSpan={4} className="text-center py-12 text-slate-500">
+                              결제내역이 없습니다.
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                  
+                  {/* 구독취소 버튼 */}
+                  {subscriptionInfo?.status === "active" && subscriptionInfo.plan_name && subscriptionInfo.plan_name !== "베이직" && (
+                    <div className="flex flex-col items-center text-center mt-8">
+                      <button
+                        onClick={handleCancelSubscription}
+                        className="px-4 py-2 text-sm font-medium text-red-600 rounded-lg hover:bg-red-50 transition-colors"
+                      >
+                        구독 취소
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
           </div>
-        </div>
 
-        {/* 멤버십 구독하기 버튼 */}
-        {(!subscriptionInfo?.status || subscriptionInfo.status !== "active") && (
-          <div className="flex flex-col items-center text-center mt-8">
-            <Link
-              href="/membership"
-              className="px-4 py-2 text-sm font-medium text-primary hover:text-primary-hover transition-colors"
-            >
-              멤버십 구독하기
-            </Link>
-          </div>
-        )}
+          {/* 멤버십 구독하기 버튼 (구독 정보 탭일 때만) */}
+          {activeTab === "subscription" && (!subscriptionInfo?.status || subscriptionInfo.status !== "active") && (
+            <div className="flex flex-col items-center text-center mt-8">
+              <Link
+                href="/membership"
+                className="px-4 py-2 text-sm font-medium text-primary hover:text-primary-hover transition-colors"
+              >
+                멤버십 구독하기
+              </Link>
+            </div>
+          )}
 
-        {/* 회원탈퇴 */}
-        <div className="flex flex-col items-center text-center mt-4">
-          <button
-            onClick={handleWithdraw}
-            className="px-4 py-2 text-sm font-medium text-slate-400 rounded-lg hover:bg-slate-100 transition-colors"
-          >
-            회원탈퇴
-          </button>
+          {/* 회원탈퇴 (구독 정보 탭일 때만) */}
+          {activeTab === "subscription" && (
+            <div className="flex flex-col items-center text-center mt-4">
+              <button
+                onClick={handleWithdraw}
+                className="px-4 py-2 text-sm font-medium text-slate-400 rounded-lg hover:bg-slate-100 transition-colors"
+              >
+                회원탈퇴
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </main>

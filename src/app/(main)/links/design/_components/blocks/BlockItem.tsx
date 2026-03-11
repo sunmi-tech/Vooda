@@ -31,6 +31,10 @@ type BlockItemProps = {
   isDragOver?: boolean;
   onDragOver?: (index: number) => void;
   onDrop?: (index: number) => void;
+  /** 블록별 예약 노출(시계 버튼) 사용 가능 여부 */
+  canUseScheduleFeature?: boolean;
+  /** 예약 기능 잠긴 상태에서 시계 버튼 클릭 시 호출 */
+  onScheduleLockedClick?: () => void;
 };
 
 export default function BlockItem({
@@ -45,6 +49,8 @@ export default function BlockItem({
   isDragOver = false,
   onDragOver,
   onDrop,
+  canUseScheduleFeature = true,
+  onScheduleLockedClick,
 }: BlockItemProps) {
   const [open, setOpen] = useState(false);
   const [showTooltip, setShowTooltip] = useState(false);
@@ -331,7 +337,13 @@ export default function BlockItem({
             <button
               onMouseEnter={() => setShowTooltip(true)}
               onMouseLeave={() => setShowTooltip(false)}
-              onClick={() => setShowTimeModal(true)}
+              onClick={() => {
+                if (!canUseScheduleFeature) {
+                  onScheduleLockedClick?.();
+                  return;
+                }
+                setShowTimeModal(true);
+              }}
               className="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
               aria-label="블록 스케줄"
             >
@@ -339,7 +351,9 @@ export default function BlockItem({
             </button>
             {showTooltip && (
               <div className="absolute right-0 bottom-full mb-2 px-3 py-2 bg-slate-900 text-white text-xs rounded-md whitespace-nowrap z-[30] shadow-lg">
-                링크 예약 시간을 등록가능합니다.
+                {canUseScheduleFeature
+                  ? "링크 예약 시간을 등록가능합니다."
+                  : "Business 또는 Pro Links 구독 회원만 사용할 수 있습니다."}
                 <div className="absolute right-4 top-full w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-slate-900"></div>
               </div>
             )}

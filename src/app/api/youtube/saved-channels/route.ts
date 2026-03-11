@@ -57,6 +57,46 @@ export async function getUserIdFromRequest(req: Request): Promise<{ userId: stri
   return { userId };
 }
 
+/** 채널 저장 기능 사용 가능 플랜 (subscriptions.plan_id) */
+const SAVE_CHANNELS_PLAN_IDS = ["business_all", "pro_contents"] as const;
+
+export async function checkSaveChannelsPermission(userId: string): Promise<{ ok: true } | { error: NextResponse }> {
+  const { data: sub, error } = await supabaseAdmin
+    .from("subscriptions")
+    .select("status, plan_id")
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (error) {
+    return {
+      error: NextResponse.json(
+        { error: "SUBSCRIPTION_CHECK_FAILED", detail: error.message },
+        { status: 500 }
+      ),
+    };
+  }
+
+  const isAllowed =
+    sub?.status === "active" &&
+    sub?.plan_id != null &&
+    SAVE_CHANNELS_PLAN_IDS.includes(sub.plan_id as (typeof SAVE_CHANNELS_PLAN_IDS)[number]);
+
+  if (!isAllowed) {
+    return {
+      error: NextResponse.json(
+        {
+          error: "PLAN_REQUIRED",
+          code: "PLAN_REQUIRED",
+          message: "채널 저장 기능은 Business 또는 Pro 구독 회원만 이용할 수 있습니다.",
+        },
+        { status: 403 }
+      ),
+    };
+  }
+
+  return { ok: true };
+}
+
 type YtChannelRow = {
   channel_id: string;
   title: string | null;
@@ -79,6 +119,9 @@ export async function GET(req: Request) {
     const auth = await getUserIdFromRequest(req);
     if ("error" in auth) return auth.error;
     const { userId } = auth;
+
+    const perm = await checkSaveChannelsPermission(userId);
+    if ("error" in perm) return perm.error;
 
     const { data, error } = await supabaseAdmin
       .from("user_saved_channels")
@@ -131,6 +174,9 @@ export async function POST(req: Request) {
     const auth = await getUserIdFromRequest(req);
     if ("error" in auth) return auth.error;
     const { userId } = auth;
+
+    const perm = await checkSaveChannelsPermission(userId);
+    if ("error" in perm) return perm.error;
 
     const body = (await req.json().catch(() => null)) as Body | null;
     const raw = body?.channels ?? [];

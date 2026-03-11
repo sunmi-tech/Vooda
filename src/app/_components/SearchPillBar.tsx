@@ -26,6 +26,8 @@ export type SearchPillBarProps<Filters extends Record<string, unknown>> = {
     key: keyof Filters;
     title: string;
   }>;
+  /** 페이지 진입 시 검색창에 표시할 기본 검색어 (예: 채널 페이지의 "music") */
+  defaultSearchTerm?: string;
   onSearch?: (payload: { q: string; apiKey: string; filters: Filters }) => void;
 };
 
@@ -33,9 +35,10 @@ function SearchPillBar<Filters extends Record<string, unknown>>({
   defaultFilters,
   filterOptions,
   filterFields,
+  defaultSearchTerm = "",
   onSearch,
 }: SearchPillBarProps<Filters>) {
-  const [q, setQ] = React.useState("");
+  const [q, setQ] = React.useState(defaultSearchTerm);
   const [apiKey, setApiKey] = React.useState("");
 
   const [filters, setFilters] = React.useState<Filters>(defaultFilters);

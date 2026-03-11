@@ -53,57 +53,60 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 2) 쿼터 체크 (중복 요청 시 RPC 스킵 → 카운트 2회 방지)
+    // 2) API 키 결정 (고객 apiKey → env fallback)
+    const finalApiKey = apiKey?.trim() || process.env.YOUTUBE_API_KEY;
+    const useEnvKey = !apiKey?.trim();
+
+    // 3) 쿼터 체크: env 키 사용 시 스킵 (하루 사용량 제한 없음)
     let quotaData: { ok?: boolean; used?: number; limit?: number; code?: string } | null = null;
 
-    if (requestId) {
-      const cached = getCachedQuota(requestId);
-      if (cached) {
-        quotaData = { ok: true, used: cached.used, limit: cached.limit };
+    if (!useEnvKey) {
+      if (requestId) {
+        const cached = getCachedQuota(requestId);
+        if (cached) {
+          quotaData = { ok: true, used: cached.used, limit: cached.limit };
+        }
       }
-    }
 
-    if (!quotaData) {
-      const { data: quota, error: quotaError } = await supabaseAdmin.rpc(
-        "consume_search_quota",
-        { p_user_id: userId, p_feature: "video" }
-      );
+      if (!quotaData) {
+        const { data: quota, error: quotaError } = await supabaseAdmin.rpc(
+          "consume_search_quota",
+          { p_user_id: userId, p_feature: "video" }
+        );
 
-      if (quotaError) {
+        if (quotaError) {
+          return NextResponse.json(
+            {
+              error: "쿼터 확인 실패",
+              code: "QUOTA_ERROR",
+              detail: quotaError.message,
+            },
+            { status: 500 }
+          );
+        }
+
+        quotaData = quota as { ok?: boolean; used?: number; limit?: number; code?: string } | null;
+        if (requestId && quotaData?.ok) {
+          setCachedQuota(requestId, { used: quotaData.used ?? 0, limit: quotaData.limit ?? 2 });
+        }
+      }
+
+      if (!quotaData?.ok) {
+        if (quotaData?.code === "LIMIT_EXCEEDED") {
+          return NextResponse.json(
+            {
+              error: "오늘 무료 검색 횟수를 모두 사용했어요.",
+              code: "LIMIT_EXCEEDED",
+            },
+            { status: 429 }
+          );
+        }
         return NextResponse.json(
-          {
-            error: "쿼터 확인 실패",
-            code: "QUOTA_ERROR",
-            detail: quotaError.message,
-          },
-          { status: 500 }
+          { error: "쿼터 사용 불가", code: "QUOTA_DENIED" },
+          { status: 403 }
         );
       }
-
-      quotaData = quota as { ok?: boolean; used?: number; limit?: number; code?: string } | null;
-      if (requestId && quotaData?.ok) {
-        setCachedQuota(requestId, { used: quotaData.used ?? 0, limit: quotaData.limit ?? 2 });
-      }
     }
-
-    if (!quotaData?.ok) {
-      if (quotaData?.code === "LIMIT_EXCEEDED") {
-        return NextResponse.json(
-          {
-            error: "오늘 무료 검색 횟수를 모두 사용했어요.",
-            code: "LIMIT_EXCEEDED",
-          },
-          { status: 429 }
-        );
-      }
-      return NextResponse.json(
-        { error: "쿼터 사용 불가", code: "QUOTA_DENIED" },
-        { status: 403 }
-      );
-    }
-
-    // 3) 고객이 넣은 apiKey 사용 (혹은 env fallback)
-    const finalApiKey = apiKey?.trim() || process.env.YOUTUBE_API_KEY;
 
     if (!finalApiKey) {
       return NextResponse.json(
@@ -118,7 +121,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       data: result.data,
       nextPageToken: result.nextPageToken,
-      quota: { used: quotaData.used, limit: quotaData.limit }, // UI 표시용
+      quota: quotaData ? { used: quotaData.used, limit: quotaData.limit } : undefined, // env 키 사용 시 미표시
     });
   } catch (error) {
     const message =

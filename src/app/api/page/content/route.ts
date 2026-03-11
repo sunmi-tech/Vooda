@@ -12,6 +12,9 @@ const SOCIAL_ALLOWED = new Set([
   "blog", "facebook", "instagram", "tiktok", "x", "youtube", "phone", "email", "website"
 ]);
 
+/** 블록별 예약 노출(시계 버튼) 사용 가능 플랜 */
+const SCHEDULE_FEATURE_PLAN_IDS = ["business_all", "pro_links"] as const;
+
 function isUuid(v: unknown) {
   return typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
 }
@@ -100,6 +103,34 @@ export async function PUT(req: Request) {
 
   // blocks에서 이미지 URL 추출 및 이동
   const blocks = Array.isArray(body.blocks) ? body.blocks : [];
+
+  // 블록별 예약 노출(publish_start_at, publish_end_at) 사용 시 플랜 체크
+  const hasScheduleFeature = blocks.some(
+    (b: any) => b.publish_start_at || b.publish_end_at
+  );
+  if (hasScheduleFeature) {
+    const { data: sub } = await supabaseAdmin
+      .from("subscriptions")
+      .select("status, plan_id")
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    const canUseSchedule =
+      sub?.status === "active" &&
+      sub?.plan_id != null &&
+      SCHEDULE_FEATURE_PLAN_IDS.includes(sub.plan_id as (typeof SCHEDULE_FEATURE_PLAN_IDS)[number]);
+
+    if (!canUseSchedule) {
+      return NextResponse.json(
+        {
+          error: "PLAN_REQUIRED",
+          code: "PLAN_REQUIRED",
+          message: "링크 예약 기능은 Business 또는 Pro Links 구독 회원만 사용할 수 있습니다.",
+        },
+        { status: 403 }
+      );
+    }
+  }
   for (const block of blocks) {
     if (block.data) {
       const imageUrls = extractImageUrls(block.data);

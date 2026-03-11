@@ -379,6 +379,8 @@ export function useLinkDesign(initialLinkId: string) {
           throw new Error("페이지명을 입력해주세요.");
         } else if (response.status === 401) {
           throw new Error("로그인이 필요합니다.");
+        } else if (response.status === 403 && (errorData.code === "PLAN_REQUIRED" || errorData.error === "PLAN_REQUIRED")) {
+          throw new Error(errorData.message ?? "링크 예약 기능은 Business 또는 Pro Links 구독 회원만 사용할 수 있습니다.");
         } else if (response.status === 403) {
           throw new Error("권한이 없습니다.");
         } else {

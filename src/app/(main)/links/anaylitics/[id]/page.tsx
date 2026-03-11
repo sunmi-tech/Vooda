@@ -1,11 +1,18 @@
 "use client";
 
+import { useMemo } from "react";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
+import { Info } from "lucide-react";
 import SummaryCard from "../_components/SummaryCard";
 import AnalyticsChart from "../_components/AnalyticsChart";
 import RankingCard from "../_components/RankingCard";
 import DeviceRankingCard from "../_components/DeviceRankingCard";
+import { useSubscription } from "@/hooks/useSubscription";
+
+/** 실제 분석 데이터 조회 가능 플랜 */
+const ANALYTICS_PLAN_IDS = ["business_all", "pro_links"] as const;
 
 type PageData = {
   page: {
@@ -74,6 +81,61 @@ type AnalyticsData = {
     clicks: number;
   }>;
 };
+
+/** 예시 데이터 (business_all, pro_links 외 플랜용) - 고정값으로 일관된 UI */
+function getExampleAnalyticsData(): AnalyticsData {
+  const today = new Date();
+  const formatDay = (d: Date) => d.toISOString().slice(0, 10);
+  const formatMonth = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+
+  const daily7: AnalyticsData["daily7"] = [];
+  const dailyValues = [142, 168, 135, 189, 156, 172, 148];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    daily7.push({
+      date: formatDay(d),
+      views: dailyValues[6 - i] ?? 150,
+      visitors: Math.floor((dailyValues[6 - i] ?? 150) * 0.65),
+      clicks: Math.floor((dailyValues[6 - i] ?? 150) * 0.12),
+    });
+  }
+
+  const monthly: AnalyticsData["monthly"] = [];
+  const monthlyValues = [920, 1150, 980, 1320, 1080, 1240];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(today.getFullYear(), today.getMonth() - i, 1);
+    monthly.push({
+      date: formatMonth(d),
+      views: monthlyValues[5 - i] ?? 1100,
+      visitors: Math.floor((monthlyValues[5 - i] ?? 1100) * 0.68),
+      clicks: Math.floor((monthlyValues[5 - i] ?? 1100) * 0.15),
+    });
+  }
+
+  return {
+    kpi: {
+      views: 2840,
+      visitors: 1920,
+      clicks: 342,
+      ctr: 2.4,
+    },
+    topLinks: [
+      { title: "유튜브 채널", clicks: 89 },
+      { title: "인스타그램 프로필", clicks: 67 },
+      { title: "상품 구매 링크", clicks: 54 },
+      { title: "블로그 포스트", clicks: 42 },
+      { title: "후원 링크", clicks: 31 },
+    ],
+    deviceRank: [
+      { device: "mobile", clicks: 198 },
+      { device: "desktop", clicks: 112 },
+      { device: "tablet", clicks: 32 },
+    ],
+    daily7,
+    monthly,
+  };
+}
 
 async function fetchPageData(handle: string): Promise<PageData> {
   const response = await fetch(`/api/page/${handle}`);
@@ -211,6 +273,11 @@ async function fetchAnalyticsData(pageId: string, handle: string): Promise<Analy
 export default function LinksAnalyticsPage() {
   const params = useParams();
   const handle = params?.id as string;
+  const { data: subscription } = useSubscription();
+  const canViewRealAnalytics =
+    subscription?.status === "active" &&
+    subscription?.plan_id != null &&
+    ANALYTICS_PLAN_IDS.includes(subscription.plan_id as (typeof ANALYTICS_PLAN_IDS)[number]);
 
   // 1) handle로 page 데이터 조회
   const {
@@ -224,17 +291,21 @@ export default function LinksAnalyticsPage() {
     enabled: !!handle,
   });
 
-  // 2) pageId로 analytics 데이터 조회
+  // 2) pageId로 analytics 데이터 조회 (business_all, pro_links만 실제 데이터)
   const {
-    data: analyticsData,
+    data: realAnalyticsData,
     isLoading: isAnalyticsLoading,
-    error: analyticsError,
   } = useQuery({
     queryKey: ["analytics", pageData?.page?.id],
     queryFn: () => fetchAnalyticsData(pageData!.page.id, handle),
     staleTime: 1 * 60 * 1000, // 1분
-    enabled: !!pageData?.page?.id && !!handle,
+    enabled: canViewRealAnalytics && !!pageData?.page?.id && !!handle,
   });
+
+  // 권한 없으면 예시 데이터 사용 (메모이제이션으로 불필요한 재생성 방지)
+  const exampleData = useMemo(() => getExampleAnalyticsData(), []);
+  const analyticsData = canViewRealAnalytics ? realAnalyticsData : exampleData;
+  const isExampleData = !canViewRealAnalytics;
 
   if (isPageLoading) {
     return (
@@ -261,22 +332,39 @@ export default function LinksAnalyticsPage() {
   return (
     <div className="relative flex min-h-screen">
       <div className="flex-1 max-w-[1000px] mx-auto mt-6 mb-10 space-y-6">
+        {isExampleData && (
+          <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-4">
+            <Info className="h-5 w-5 shrink-0 text-amber-600 mt-0.5" />
+            <div>
+              <p className="text-sm font-medium text-amber-900">예시 데이터입니다</p>
+              <p className="mt-1 text-sm text-amber-800">
+                실제 분석 데이터는 Business 또는 Pro Links 구독 회원만 이용할 수 있습니다.
+              </p>
+              <Link
+                href="/membership"
+                className="mt-2 inline-block text-sm font-semibold text-amber-700 hover:text-amber-800 underline"
+              >
+                구독하기 →
+              </Link>
+            </div>
+          </div>
+        )}
         <SummaryCard
           kpi={analyticsData?.kpi}
-          isLoading={isAnalyticsLoading}
+          isLoading={canViewRealAnalytics && isAnalyticsLoading}
         />
         <AnalyticsChart
           dailyData={analyticsData?.daily7}
           monthlyData={analyticsData?.monthly}
-          isLoading={isAnalyticsLoading}
+          isLoading={canViewRealAnalytics && isAnalyticsLoading}
         />
         <RankingCard
           topLinks={analyticsData?.topLinks}
-          isLoading={isAnalyticsLoading}
+          isLoading={canViewRealAnalytics && isAnalyticsLoading}
         />
         <DeviceRankingCard
           deviceRank={analyticsData?.deviceRank}
-          isLoading={isAnalyticsLoading}
+          isLoading={canViewRealAnalytics && isAnalyticsLoading}
         />
       </div>
     </div>
