@@ -215,9 +215,29 @@ export async function POST(req: Request) {
     // plan 정보 조회 (다음 결제 스케줄 등록에 필요)
     const { data: plan } = await supabaseAdmin
       .from("items")
-      .select("id, name, price, currency")
+      .select("id, name, price, currency, plan_id")
       .eq("id", pay.item_id)
       .single();
+
+    // items 테이블의 plan_id를 plans 테이블의 id로 변환
+    let actualPlanId: string;
+    if (plan?.plan_id) {
+      actualPlanId = plan.plan_id;
+    } else {
+      // items.id가 plans.id와 동일한지 확인
+      const { data: planCheck } = await supabaseAdmin
+        .from("plans")
+        .select("id")
+        .eq("id", pay.item_id)
+        .maybeSingle();
+      
+      if (planCheck) {
+        actualPlanId = pay.item_id;
+      } else {
+        console.error("[webhook] plans 테이블에 해당 플랜 없음", { item_id: pay.item_id });
+        actualPlanId = pay.item_id; // fallback
+      }
+    }
 
     // 2-6) 기존 구독 정보 조회 (취소 여부 확인)
     const { data: existingSub } = await supabaseAdmin
@@ -243,7 +263,7 @@ export async function POST(req: Request) {
     const { error: subErr } = await supabaseAdmin.from("subscriptions").upsert(
       {
         user_id: pay.user_id,
-        plan_id: pay.item_id,
+        plan_id: actualPlanId, // plans 테이블의 id 사용
         status: "active",
         current_period_start: now.toISOString(),
         current_period_end: periodEnd.toISOString(),
@@ -260,7 +280,7 @@ export async function POST(req: Request) {
 
     if (subErr) {
       const errMsg = `subscriptions upsert 실패: ${subErr.message}`;
-      console.error("[webhook]", errMsg, { user_id: pay.user_id, plan_id: pay.item_id });
+      console.error("[webhook]", errMsg, { user_id: pay.user_id, plan_id: actualPlanId, item_id: pay.item_id });
       if (webhookId) {
         await supabaseAdmin.from("webhook_events").update({ status: "failed", error_message: errMsg })
           .eq("provider", "portone").eq("webhook_id", webhookId);
@@ -270,7 +290,7 @@ export async function POST(req: Request) {
         { status: 500 }
       );
     }
-    console.log("[webhook] 구독 활성화 성공", { user_id: pay.user_id, plan_id: pay.item_id, period_end: periodEnd.toISOString() });
+    console.log("[webhook] 구독 활성화 성공", { user_id: pay.user_id, plan_id: actualPlanId, item_id: pay.item_id, period_end: periodEnd.toISOString() });
 
     // 2-8) 다음 결제 스케줄 등록 (한 달 후) - 취소 예정이 아닌 경우에만
     if (shouldScheduleNext && billingMethod?.billing_key && billingMethod?.customer_uid && plan) {

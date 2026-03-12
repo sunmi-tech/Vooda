@@ -33,7 +33,7 @@ export function usePayment(): UsePaymentReturn {
 
       setPayingPlanKey(plan.key);
 
-      // 기존 활성 구독이 있고, 다른 플랜을 선택한 경우 업그레이드 처리
+      // 기존 활성 구독이 있고, 다른 플랜을 선택한 경우 업그레이드/다운그레이드 처리
       if (
         subscription &&
         (subscription.status === "active" || subscription.status === "trialing") &&
@@ -41,35 +41,52 @@ export function usePayment(): UsePaymentReturn {
         subscription.plan_id !== plan.id
       ) {
         try {
-          // 업그레이드 API 호출
-          const upgradeRes = await fetch("/api/membership/subscription/upgrade", {
+          // 플랜 가격 비교를 위해 플랜 정보 조회
+          const plansRes = await fetch("/api/membership/plans");
+          const plansData = await plansRes.json();
+          const currentPlanData = plansData.plans?.find(
+            (p: { id: string }) => p.id === subscription.item_id || p.id === subscription.plan_id
+          );
+          const targetPlanData = plansData.plans?.find((p: { id: string }) => p.id === plan.id);
+
+          if (!currentPlanData || !targetPlanData) {
+            throw new Error("플랜 정보를 가져올 수 없습니다");
+          }
+
+          // 업그레이드인지 다운그레이드인지 판단
+          const isUpgrade = targetPlanData.price > currentPlanData.price;
+          const apiEndpoint = isUpgrade
+            ? "/api/membership/subscription/upgrade"
+            : "/api/membership/subscription/downgrade";
+
+          const res = await fetch(apiEndpoint, {
             method: "POST",
             credentials: "include",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ plan_id: plan.id }),
           });
 
-          if (!upgradeRes.ok) {
-            const err = await upgradeRes.json().catch(() => ({}));
-            const detail = err.detail ?? err.error ?? "업그레이드에 실패했습니다";
-            throw new Error(typeof detail === "string" ? detail : "업그레이드에 실패했습니다");
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            const detail = err.detail ?? err.error ?? `${isUpgrade ? "업그레이드" : "다운그레이드"}에 실패했습니다`;
+            throw new Error(typeof detail === "string" ? detail : `${isUpgrade ? "업그레이드" : "다운그레이드"}에 실패했습니다`);
           }
 
-          const result = await upgradeRes.json();
+          const result = await res.json();
           toast({
-            message: result.message || "플랜이 업그레이드되었습니다",
+            message: result.message || `${isUpgrade ? "업그레이드" : "다운그레이드"}가 완료되었습니다`,
             variant: "success",
           });
           queryClient.invalidateQueries({ queryKey: ["membership", "subscription"] });
           router.refresh();
           return;
         } catch (e) {
-          const message = e instanceof Error ? e.message : "업그레이드 처리 중 오류가 발생했습니다";
+          const message = e instanceof Error ? e.message : "플랜 변경 처리 중 오류가 발생했습니다";
           fetch("/api/membership/client-error", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              step: "handleSubscribe upgrade catch",
+              step: "handleSubscribe plan change catch",
               message,
               data: e instanceof Error ? { name: e.name, stack: e.stack?.slice(0, 300) } : String(e),
             }),
