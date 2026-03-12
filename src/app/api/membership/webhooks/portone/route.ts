@@ -247,6 +247,7 @@ export async function POST(req: Request) {
       .maybeSingle();
 
     // 구독이 이미 취소 예정이면 다음 스케줄을 등록하지 않음
+    // (이번 결제가 마지막 결제이므로 다음 결제 스케줄 불필요)
     const shouldScheduleNext = !existingSub?.cancel_at_period_end;
 
     // 2-7) subscriptions 활성화/업데이트
@@ -260,18 +261,22 @@ export async function POST(req: Request) {
             return e;
           })();
 
+    // cancel_at_period_end가 true이면 이번 결제가 마지막 결제이므로 구독을 canceled로 변경
+    const shouldCancelAfterPayment = existingSub?.cancel_at_period_end === true;
+
     const { error: subErr } = await supabaseAdmin.from("subscriptions").upsert(
       {
         user_id: pay.user_id,
         plan_id: actualPlanId, // plans 테이블의 id 사용
-        status: "active",
+        status: shouldCancelAfterPayment ? "canceled" : "active", // 취소 예정이면 canceled로 변경
         current_period_start: now.toISOString(),
         current_period_end: periodEnd.toISOString(),
         billing_method_id: billingMethod?.id ?? null,
-        next_billing_at: periodEnd.toISOString(),
+        next_billing_at: shouldCancelAfterPayment ? null : periodEnd.toISOString(), // 취소 예정이면 null
         last_payment_id: matchedPaymentId,
         last_paid_at: now.toISOString(),
-        cancel_at_period_end: existingSub?.cancel_at_period_end ?? false,
+        cancel_at_period_end: false, // 결제 완료 후 리셋
+        ended_at: shouldCancelAfterPayment ? now.toISOString() : null, // 취소 예정이면 종료일 설정
         failed_attempts: 0, // 결제 성공 시 실패 횟수 초기화
         updated_at: new Date().toISOString(),
       },
@@ -290,7 +295,11 @@ export async function POST(req: Request) {
         { status: 500 }
       );
     }
-    console.log("[webhook] 구독 활성화 성공", { user_id: pay.user_id, plan_id: actualPlanId, item_id: pay.item_id, period_end: periodEnd.toISOString() });
+    if (shouldCancelAfterPayment) {
+      console.log("[webhook] 구독 종료 (마지막 결제 완료)", { user_id: pay.user_id, plan_id: actualPlanId, item_id: pay.item_id });
+    } else {
+      console.log("[webhook] 구독 활성화 성공", { user_id: pay.user_id, plan_id: actualPlanId, item_id: pay.item_id, period_end: periodEnd.toISOString() });
+    }
 
     // 2-8) 다음 결제 스케줄 등록 (한 달 후) - 취소 예정이 아닌 경우에만
     if (shouldScheduleNext && billingMethod?.billing_key && billingMethod?.customer_uid && plan) {
