@@ -124,9 +124,9 @@ export async function POST(req: Request) {
   }
 
   // 7) 타겟 플랜의 plans 테이블 id 찾기
-  let targetPlanId: string;
+  let actualPlanId: string;
   if (targetItem.plan_id) {
-    targetPlanId = targetItem.plan_id;
+    actualPlanId = targetItem.plan_id;
   } else {
     // items.id가 plans.id와 동일한지 확인
     const { data: planCheck } = await supabaseAdmin
@@ -136,7 +136,7 @@ export async function POST(req: Request) {
       .maybeSingle();
 
     if (planCheck) {
-      targetPlanId = targetItem.id;
+      actualPlanId = targetItem.id;
     } else {
       return NextResponse.json({ error: "PLAN_NOT_FOUND", detail: "플랜을 찾을 수 없습니다" }, { status: 404 });
     }
@@ -271,7 +271,7 @@ export async function POST(req: Request) {
   log("다운그레이드 예약 완료", {
     userId,
     fromPlan: subscription.plan_id,
-    toPlan: targetPlanId,
+    toPlan: actualPlanId,
     effectiveDate: currentPeriodEnd.toISOString(),
   });
 
