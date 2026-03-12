@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import PortOne from "@portone/browser-sdk/v2";
 import { useToast } from "@/app/_components/ui/toast";
+import { useSubscription } from "./useSubscription";
 import type { Plan } from "@/types/membership";
 
 interface UsePaymentReturn {
@@ -15,6 +16,7 @@ export function usePayment(): UsePaymentReturn {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { data: subscription } = useSubscription();
   const [payingPlanKey, setPayingPlanKey] = useState<string | null>(null);
 
   const handleSubscribe = useCallback(
@@ -30,6 +32,56 @@ export function usePayment(): UsePaymentReturn {
       }
 
       setPayingPlanKey(plan.key);
+
+      // 기존 활성 구독이 있고, 다른 플랜을 선택한 경우 업그레이드 처리
+      if (
+        subscription &&
+        (subscription.status === "active" || subscription.status === "trialing") &&
+        subscription.item_id !== plan.id &&
+        subscription.plan_id !== plan.id
+      ) {
+        try {
+          // 업그레이드 API 호출
+          const upgradeRes = await fetch("/api/membership/subscription/upgrade", {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ plan_id: plan.id }),
+          });
+
+          if (!upgradeRes.ok) {
+            const err = await upgradeRes.json().catch(() => ({}));
+            const detail = err.detail ?? err.error ?? "업그레이드에 실패했습니다";
+            throw new Error(typeof detail === "string" ? detail : "업그레이드에 실패했습니다");
+          }
+
+          const result = await upgradeRes.json();
+          toast({
+            message: result.message || "플랜이 업그레이드되었습니다",
+            variant: "success",
+          });
+          queryClient.invalidateQueries({ queryKey: ["membership", "subscription"] });
+          router.refresh();
+          return;
+        } catch (e) {
+          const message = e instanceof Error ? e.message : "업그레이드 처리 중 오류가 발생했습니다";
+          fetch("/api/membership/client-error", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              step: "handleSubscribe upgrade catch",
+              message,
+              data: e instanceof Error ? { name: e.name, stack: e.stack?.slice(0, 300) } : String(e),
+            }),
+          }).catch(() => {});
+          toast({ message, variant: "error" });
+          return;
+        } finally {
+          setPayingPlanKey(null);
+        }
+      }
+
+      // 신규 구독 또는 업그레이드가 아닌 경우 기존 로직 진행
       try {
         const configRes = await fetch(`/api/membership/billing-config`, { credentials: "include" });
         if (!configRes.ok) {
@@ -142,7 +194,7 @@ export function usePayment(): UsePaymentReturn {
         setPayingPlanKey(null);
       }
     },
-    [router, toast],
+    [router, toast, subscription, queryClient],
   );
 
   const handleStartTrial = useCallback(
