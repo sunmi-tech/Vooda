@@ -26,17 +26,6 @@ function setCachedQuota(requestId: string, quota: { used: number; limit: number 
 
 export async function POST(request: NextRequest) {
   try {
-    // 1) 로그인 체크 (누가 사용했는지 알아야 일2회 제한 가능)
-    const session = await getServerSession(authOptions);
-    const userId = (session as { userId?: string })?.userId;
-
-    if (!userId) {
-      return NextResponse.json(
-        { error: "로그인이 필요합니다.", code: "UNAUTHORIZED" },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
     const { q, apiKey, filters, pageToken, requestId } = body as {
       q: string;
@@ -56,6 +45,17 @@ export async function POST(request: NextRequest) {
     // 2) API 키 결정 (고객 apiKey → env fallback)
     const finalApiKey = apiKey?.trim() || process.env.YOUTUBE_API_KEY;
     const useEnvKey = !apiKey?.trim();
+
+    // 1) 로그인 체크: 자체 API 키 사용 시에만 필요 (기본 API 키 사용 시는 로그인 불필요)
+    const session = await getServerSession(authOptions);
+    const userId = (session as { userId?: string })?.userId;
+
+    if (!useEnvKey && !userId) {
+      return NextResponse.json(
+        { error: "로그인이 필요합니다.", code: "UNAUTHORIZED" },
+        { status: 401 }
+      );
+    }
 
     // 3) 쿼터 체크: env 키 사용 시 스킵 (하루 사용량 제한 없음)
     let quotaData: { ok?: boolean; used?: number; limit?: number; code?: string } | null = null;

@@ -14,7 +14,6 @@ import {
   FILTER_FIELDS,
   VIDEO_TABLE_COLUMNS,
 } from "@/libs/constants/videos";
-import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import { useToast } from "@/app/_components/ui/toast";
 import {
@@ -68,10 +67,6 @@ function getVideosQueryKey(search: SearchParams) {
 export default function VideosPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { checkAuth } = useRequireAuth({
-    redirectPath: "/videos",
-    requireConsent: true,
-  });
   const { toast } = useToast();
 
   const [currentSearch, setCurrentSearch] = useState<SearchParams | null>({
@@ -183,10 +178,7 @@ export default function VideosPage() {
         toast({ message: "검색어와 API 키를 입력해주세요.", variant: "error" });
         return;
       }
-      if (!useDefaultKey) {
-        const isAuthorized = await checkAuth();
-        if (!isAuthorized) return;
-      }
+      // 로그인 체크는 API 호출 시 401 에러로 처리 (메인 페이지 무료체험하기 버튼과 동일한 로직)
       const apiKeyVal = apiKey ?? "";
       const cacheKey = getSearchCacheKey("videos", q, filters, useDefaultKey);
 
@@ -211,7 +203,7 @@ export default function VideosPage() {
 
       setCurrentSearch({ q, apiKey: apiKeyVal, filters, useDefaultKey, requestId });
     },
-    [checkAuth, queryClient, toast]
+    [router, queryClient, toast]
   );
 
   useEffect(() => {

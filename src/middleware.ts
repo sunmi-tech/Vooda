@@ -30,6 +30,8 @@ export async function middleware(req: NextRequest) {
   const isConsentPage = pathname.startsWith("/signup/consent");
   const isDeletingPage = pathname.startsWith("/account/deleting");
   const isAuthErrorPage = pathname.startsWith("/auth-error");
+  // 로그인 없이 접근 가능한 페이지 (consent 체크 제외)
+  const isPublicPage = pathname.startsWith("/channels") || pathname.startsWith("/videos") || pathname === "/";
 
   // 로그인 안 했으면: consent 페이지는 로그인 후에만 가능하므로 로그인으로 보냄
   if (!isLoggedIn) {
@@ -68,12 +70,12 @@ export async function middleware(req: NextRequest) {
     }
   }
 
-  // 4️⃣ consent 체크
+  // 4️⃣ consent 체크 (공개 페이지는 제외)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const consentComplete = (token as any).consentComplete === true;
+  const consentComplete = (token as any)?.consentComplete === true;
 
-  // 동의 미완료면 consent 페이지만 허용
-  if (!consentComplete && !isConsentPage && !isDeletingPage) {
+  // 동의 미완료면 consent 페이지만 허용 (공개 페이지는 제외)
+  if (!consentComplete && !isConsentPage && !isDeletingPage && !isPublicPage) {
     const url = req.nextUrl.clone();
     url.pathname = "/signup/consent";
     return NextResponse.redirect(url);

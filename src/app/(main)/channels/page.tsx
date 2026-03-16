@@ -14,7 +14,6 @@ import {
   FILTER_FIELDS,
   CHANNEL_TABLE_COLUMNS,
 } from "@/libs/constants/channels";
-import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import { Lock } from "lucide-react";
@@ -63,10 +62,6 @@ const SAVE_CHANNELS_PLAN_IDS = ["business_all", "pro_contents"] as const;
 export default function ChannelsPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { checkAuth } = useRequireAuth({
-    redirectPath: "/channels",
-    requireConsent: true,
-  });
   const { toast } = useToast();
   const { data: subscription } = useSubscription();
   const canSaveChannels =
@@ -203,10 +198,7 @@ export default function ChannelsPage() {
         toast({ message: "검색어와 API 키를 입력해주세요.", variant: "error" });
         return;
       }
-      if (!useDefaultKey) {
-        const isAuthorized = await checkAuth();
-        if (!isAuthorized) return;
-      }
+      // 로그인 체크는 API 호출 시 401 에러로 처리 (메인 페이지 무료체험하기 버튼과 동일한 로직)
       const apiKeyVal = apiKey ?? "";
       const cacheKey = getSearchCacheKey("channels", q, filters, useDefaultKey);
 
@@ -231,7 +223,7 @@ export default function ChannelsPage() {
 
       setCurrentSearch({ q, apiKey: apiKeyVal, filters, useDefaultKey, requestId });
     },
-    [checkAuth, queryClient, toast]
+    [router, queryClient, toast]
   );
 
   useEffect(() => {
@@ -277,8 +269,7 @@ export default function ChannelsPage() {
       router.push("/membership");
       return;
     }
-    const isAuthorized = await checkAuth();
-    if (!isAuthorized) return;
+    // 채널 저장 시 로그인 체크는 API 호출 시 401 에러로 처리
     if (!rows?.length) {
       toast({ message: "저장할 채널이 없습니다.", variant: "error" });
       return;
@@ -325,7 +316,7 @@ export default function ChannelsPage() {
     } catch {
       toast({ message: "저장 중 오류가 발생했습니다.", variant: "error" });
     }
-  }, [canSaveChannels, checkAuth, router, rows, selectedIds, toast]);
+  }, [canSaveChannels, router, rows, selectedIds, toast]);
 
   return (
     <>
