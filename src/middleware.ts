@@ -31,7 +31,11 @@ export async function middleware(req: NextRequest) {
   const isDeletingPage = pathname.startsWith("/account/deleting");
   const isAuthErrorPage = pathname.startsWith("/auth-error");
   // 로그인 없이 접근 가능한 페이지 (consent 체크 제외)
-  const isPublicPage = pathname.startsWith("/channels") || pathname.startsWith("/videos") || pathname === "/";
+  const isPublicPage = 
+    pathname.startsWith("/channels") || 
+    pathname.startsWith("/videos") || 
+    pathname.startsWith("/links/design") ||
+    pathname === "/";
 
   // 로그인 안 했으면: consent 페이지는 로그인 후에만 가능하므로 로그인으로 보냄
   if (!isLoggedIn) {

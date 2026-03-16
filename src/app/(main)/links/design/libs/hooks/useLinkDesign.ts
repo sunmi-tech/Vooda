@@ -33,7 +33,7 @@ export function useLinkDesign(initialLinkId: string) {
         });
 
         if (!response.ok) {
-          // 인증 오류인 경우 로그인 페이지로 리다이렉트
+          // 인증 오류인 경우 무조건 로그인 페이지로 리다이렉트
           if (response.status === 401) {
             if (typeof window !== "undefined") {
               window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname)}`;
