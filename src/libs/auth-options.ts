@@ -120,6 +120,7 @@ export const authOptions: NextAuthOptions = {
         }
 
         // auth_accounts와 users를 조인하여 사용자 조회
+        // inner join이므로 users가 삭제되어 있으면 조회되지 않음
         const { data: accountData, error: lookupError } = await supabaseAdmin
           .from("auth_accounts")
           .select("*, users!inner(*)")
@@ -133,7 +134,7 @@ export const authOptions: NextAuthOptions = {
         if (lookupError) {
           console.error("SUPABASE LOOKUP ERROR:", lookupError);
         } else if (accountData?.users) {
-          // 기존 사용자 발견
+          // 기존 사용자 발견 (users가 존재하고 삭제되지 않은 경우)
           userData = accountData.users;
           
           // 사용자 정보 업데이트
@@ -155,6 +156,26 @@ export const authOptions: NextAuthOptions = {
             userData = updatedUser;
           }
         } else {
+          // auth_accounts에 레코드가 있지만 users가 삭제된 경우 확인
+          // (30일 이후 재가입 시나리오)
+          const { data: existingAccount } = await supabaseAdmin
+            .from("auth_accounts")
+            .select("user_id")
+            .eq("provider", provider)
+            .eq("provider_account_id", providerAccountId)
+            .maybeSingle();
+
+          if (existingAccount?.user_id) {
+            // auth_accounts는 있지만 users가 삭제된 경우
+            // 기존 auth_accounts를 삭제하고 새로 생성
+            await supabaseAdmin
+              .from("auth_accounts")
+              .delete()
+              .eq("provider", provider)
+              .eq("provider_account_id", providerAccountId);
+          }
+          
+          // 새 사용자 생성 (트랜잭션 방식 - RPC 함수 사용)
           // 새 사용자 생성 (트랜잭션 방식 - RPC 함수 사용)
           // create_user_with_account RPC 함수를 호출하여 users와 auth_accounts를 원자적으로 생성
           const { data: rpcResult, error: rpcError } = await supabaseAdmin.rpc("create_user_with_account", {
