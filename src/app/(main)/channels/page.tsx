@@ -139,6 +139,10 @@ export default function ChannelsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
+      if (res.status === 401) {
+        router.push(`/login?redirect=${encodeURIComponent("/channels")}`);
+        throw new Error("UNAUTHORIZED");
+      }
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "검색 중 오류가 발생했습니다.");
       return {
@@ -301,16 +305,18 @@ export default function ChannelsPage() {
       });
       const json = await res.json();
       if (!res.ok) {
+        if (res.status === 401 || json.error === "UNAUTHORIZED") {
+          router.push(`/login?redirect=${encodeURIComponent("/channels")}`);
+          return;
+        }
         const errMsg =
-          json.error === "UNAUTHORIZED"
-            ? "로그인이 필요합니다."
-            : json.code === "PLAN_REQUIRED" || json.error === "PLAN_REQUIRED"
-              ? json.message ?? "채널 저장 기능은 Business 또는 Pro 구독 회원만 이용할 수 있습니다."
-              : typeof json.error === "string"
-                ? json.error
-                : typeof json.detail === "string"
-                  ? json.detail
-                  : (json.detail as { message?: string } | null)?.message ?? "저장에 실패했습니다.";
+          json.code === "PLAN_REQUIRED" || json.error === "PLAN_REQUIRED"
+            ? json.message ?? "채널 저장 기능은 Business 또는 Pro 구독 회원만 이용할 수 있습니다."
+            : typeof json.error === "string"
+              ? json.error
+              : typeof json.detail === "string"
+                ? json.detail
+                : (json.detail as { message?: string } | null)?.message ?? "저장에 실패했습니다.";
         toast({ message: errMsg, variant: "error" });
         return;
       }

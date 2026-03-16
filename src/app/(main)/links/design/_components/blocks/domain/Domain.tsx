@@ -78,6 +78,12 @@ export default function Domain({ linkId, onLinkIdChange }: DomainProps) {
       });
 
       if (!response.ok) {
+        if (response.status === 401) {
+          if (typeof window !== "undefined") {
+            window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname)}`;
+          }
+          throw { error: "UNAUTHORIZED" };
+        }
         const errorData = await response.json();
         throw errorData;
       }

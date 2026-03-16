@@ -117,6 +117,10 @@ export default function VideosPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
+      if (res.status === 401) {
+        router.push(`/login?redirect=${encodeURIComponent("/videos")}`);
+        throw new Error("UNAUTHORIZED");
+      }
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "검색 중 오류가 발생했습니다.");
       return {

@@ -33,8 +33,11 @@ export function useLinkDesign(initialLinkId: string) {
         });
 
         if (!response.ok) {
-          // 인증 오류 등은 무시 (새로 만드는 경우)
+          // 인증 오류인 경우 로그인 페이지로 리다이렉트
           if (response.status === 401) {
+            if (typeof window !== "undefined") {
+              window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname)}`;
+            }
             return;
           }
           throw new Error("데이터 불러오기 실패");
@@ -378,7 +381,10 @@ export function useLinkDesign(initialLinkId: string) {
         if (response.status === 400 && errorMessage === "PAGE_NAME_REQUIRED") {
           throw new Error("페이지명을 입력해주세요.");
         } else if (response.status === 401) {
-          throw new Error("로그인이 필요합니다.");
+          if (typeof window !== "undefined") {
+            window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname)}`;
+          }
+          return;
         } else if (response.status === 403 && (errorData.code === "PLAN_REQUIRED" || errorData.error === "PLAN_REQUIRED")) {
           throw new Error(errorData.message ?? "링크 예약 기능은 Business 또는 Pro Links 구독 회원만 사용할 수 있습니다.");
         } else if (response.status === 403) {
@@ -420,7 +426,10 @@ export function useLinkDesign(initialLinkId: string) {
         const errorMessage = errorData.error || "삭제 실패";
 
         if (response.status === 401) {
-          throw new Error("로그인이 필요합니다.");
+          if (typeof window !== "undefined") {
+            window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname)}`;
+          }
+          return;
         } else if (response.status === 404) {
           throw new Error("삭제할 링크를 찾을 수 없습니다.");
         } else {

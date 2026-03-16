@@ -66,6 +66,13 @@ export function usePayment(): UsePaymentReturn {
             body: JSON.stringify({ plan_id: plan.id }),
           });
 
+          if (res.status === 401) {
+            if (typeof window !== "undefined") {
+              window.location.href = `/login?redirect=${encodeURIComponent("/membership")}`;
+            }
+            return;
+          }
+
           if (!res.ok) {
             const err = await res.json().catch(() => ({}));
             const detail = err.detail ?? err.error ?? `${isUpgrade ? "업그레이드" : "다운그레이드"}에 실패했습니다`;
@@ -101,6 +108,12 @@ export function usePayment(): UsePaymentReturn {
       // 신규 구독 또는 업그레이드가 아닌 경우 기존 로직 진행
       try {
         const configRes = await fetch(`/api/membership/billing-config`, { credentials: "include" });
+        if (configRes.status === 401) {
+          if (typeof window !== "undefined") {
+            window.location.href = `/login?redirect=${encodeURIComponent("/membership")}`;
+          }
+          return;
+        }
         if (!configRes.ok) {
           const err = await configRes.json().catch(() => ({}));
           throw new Error(err.message ?? err.detail ?? err.error ?? "결제 설정을 가져오는데 실패했습니다");
@@ -180,6 +193,13 @@ export function usePayment(): UsePaymentReturn {
           }),
         });
 
+        if (saveRes.status === 401) {
+          if (typeof window !== "undefined") {
+            window.location.href = `/login?redirect=${encodeURIComponent("/membership")}`;
+          }
+          return;
+        }
+
         if (!saveRes.ok) {
           const err = await saveRes.json().catch(() => ({}));
           const detail = err.detail ?? err.error ?? "빌링키 저장에 실패했습니다";
@@ -224,6 +244,12 @@ export function usePayment(): UsePaymentReturn {
       setPayingPlanKey(plan.key);
       try {
         const configRes = await fetch(`/api/membership/billing-config`, { credentials: "include" });
+        if (configRes.status === 401) {
+          if (typeof window !== "undefined") {
+            window.location.href = `/login?redirect=${encodeURIComponent("/membership")}`;
+          }
+          return;
+        }
         if (!configRes.ok) {
           const err = await configRes.json().catch(() => ({}));
           throw new Error(err.message ?? err.detail ?? err.error ?? "결제 설정을 가져오는데 실패했습니다");
@@ -278,6 +304,13 @@ export function usePayment(): UsePaymentReturn {
             plan_id: plan.id,
           }),
         });
+
+        if (saveRes.status === 401) {
+          if (typeof window !== "undefined") {
+            window.location.href = `/login?redirect=${encodeURIComponent("/membership")}`;
+          }
+          return;
+        }
 
         if (!saveRes.ok) {
           const err = await saveRes.json().catch(() => ({}));

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -130,6 +130,15 @@ export default function ChannelCollectPage() {
     const errMsg = (error as Error).message;
     const isUnauth = errMsg === "UNAUTHORIZED";
     const isPlanRequired = errMsg === "PLAN_REQUIRED";
+    
+    // UNAUTHORIZED인 경우 자동으로 로그인 페이지로 리다이렉트
+    if (isUnauth) {
+      if (typeof window !== "undefined") {
+        window.location.href = `/login?redirect=${encodeURIComponent("/channels/collect")}`;
+      }
+      return null;
+    }
+    
     return (
       <div className="mx-auto w-full max-w-[800px] px-4 py-8">
         <Link
@@ -141,16 +150,9 @@ export default function ChannelCollectPage() {
         </Link>
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-6 text-center">
           <p className="text-sm font-medium text-red-700">
-            {isUnauth ? "로그인이 필요합니다." : isPlanRequired ? "채널 저장 기능은 Business 또는 Pro 구독 회원만 이용할 수 있습니다." : errMsg}
+            {isPlanRequired ? "채널 저장 기능은 Business 또는 Pro 구독 회원만 이용할 수 있습니다." : errMsg}
           </p>
-          {isUnauth ? (
-            <Link
-              href="/login"
-              className="mt-3 inline-block text-sm font-semibold text-primary hover:underline"
-            >
-              로그인하기
-            </Link>
-          ) : isPlanRequired ? (
+          {isPlanRequired ? (
             <Link
               href="/membership"
               className="mt-3 inline-block text-sm font-semibold text-primary hover:underline"
