@@ -22,35 +22,53 @@ export const authOptions: NextAuthOptions = {
   },
 
   callbacks: {
-    async signIn({ user }) {
-      const email = user.email;
-      if (!email) return true; // email이 없으면 통과 (일부 provider는 email이 없을 수 있음)
+    async signIn({ user, account }) {
+      // account 정보가 없으면 통과 (일부 경우 account가 없을 수 있음)
+      if (!account?.provider || !account?.providerAccountId) {
+        return true;
+      }
+
+      const provider = account.provider;
+      const providerAccountId = account.providerAccountId;
 
       try {
-        const { data: existing } = await supabaseAdmin
-          .from("users")
-          .select("deleted_at, restore_until, rejoin_block_until")
-          .eq("email", email)
+        // auth_accounts와 users를 조인하여 사용자 조회
+        const { data: accountData, error: accountError } = await supabaseAdmin
+          .from("auth_accounts")
+          .select("*, users!inner(*)")
+          .eq("provider", provider)
+          .eq("provider_account_id", providerAccountId)
+          .limit(1)
           .maybeSingle();
 
-        if (existing?.deleted_at) {
-          const now = new Date();
-          const restoreUntil = existing.restore_until ? new Date(existing.restore_until) : null;
-          const rejoinBlockUntil = existing.rejoin_block_until ? new Date(existing.rejoin_block_until) : null;
+        if (accountError) {
+          console.error("SignIn callback - account lookup error:", accountError);
+          return true; // 에러 발생 시 통과 (새 사용자일 수 있음)
+        }
 
-          // 0~5일: 로그인 허용 (복구 가능)
-          if (restoreUntil && now < restoreUntil) {
-            return true; // 로그인 허용, 이후 middleware에서 탈퇴 진행중 화면으로 리다이렉트
+        // 기존 사용자가 있는 경우 탈퇴 상태 확인
+        if (accountData?.users) {
+          const existingUser = accountData.users as any;
+          
+          if (existingUser.deleted_at) {
+            const now = new Date();
+            const restoreUntil = existingUser.restore_until ? new Date(existingUser.restore_until) : null;
+            const rejoinBlockUntil = existingUser.rejoin_block_until ? new Date(existingUser.rejoin_block_until) : null;
+
+            // 0~5일: 로그인 허용 (복구 가능)
+            if (restoreUntil && now < restoreUntil) {
+              return true; // 로그인 허용, 이후 middleware에서 탈퇴 진행중 화면으로 리다이렉트
+            }
+
+            // 6~30일: 로그인 차단 (재가입 불가)
+            if (rejoinBlockUntil && restoreUntil && restoreUntil <= now && now < rejoinBlockUntil) {
+              const daysRemaining = Math.ceil((rejoinBlockUntil.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+              throw new Error(`REJOIN_BLOCKED:${daysRemaining}`);
+            }
+
+            // 30일 이후: 삭제되어서 로그인하면 새로 생성 가능 (기존 레코드가 있으면 upsert에서 처리)
+            // 여기서는 통과
           }
-
-          // 6~30일: 로그인 차단 (재가입 불가)
-          if (rejoinBlockUntil && restoreUntil && restoreUntil <= now && now < rejoinBlockUntil) {
-            const daysRemaining = Math.ceil((rejoinBlockUntil.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-            throw new Error(`REJOIN_BLOCKED:${daysRemaining}`);
-          }
-
-          // 30일 이후: 삭제되어서 로그인하면 새로 생성 가능 (기존 레코드가 있으면 upsert에서 처리)
-          // 여기서는 통과
         }
 
         return true;
@@ -79,7 +97,7 @@ export const authOptions: NextAuthOptions = {
         return token;
       }
 
-      // 1) 로그인(최초) 시점: users upsert + userId 세팅
+      // 1) 로그인(최초) 시점: auth_accounts와 users 조인 조회 또는 생성
       if (account?.provider && account.providerAccountId) {
         const provider = account.provider;
         const providerAccountId = account.providerAccountId;
@@ -101,40 +119,104 @@ export const authOptions: NextAuthOptions = {
             null;
         }
 
-        const { data, error } = await supabaseAdmin
-          .from("users")
-          .upsert(
-            {
+        // auth_accounts와 users를 조인하여 사용자 조회
+        const { data: accountData, error: lookupError } = await supabaseAdmin
+          .from("auth_accounts")
+          .select("*, users!inner(*)")
+          .eq("provider", provider)
+          .eq("provider_account_id", providerAccountId)
+          .limit(1)
+          .maybeSingle();
+
+        let userData: any = null;
+
+        if (lookupError) {
+          console.error("SUPABASE LOOKUP ERROR:", lookupError);
+        } else if (accountData?.users) {
+          // 기존 사용자 발견
+          userData = accountData.users;
+          
+          // 사용자 정보 업데이트
+          const { data: updatedUser, error: updateError } = await supabaseAdmin
+            .from("users")
+            .update({
               email,
               name,
               avatar_url: avatarUrl,
-              provider,
-              provider_account_id: providerAccountId,
               updated_at: new Date().toISOString(),
-            },
-            { onConflict: "provider,provider_account_id" }
-          )
-          .select("*")
-          .single();
+            })
+            .eq("id", userData.id)
+            .select("*")
+            .single();
 
-        if (error) {
-          console.error("SUPABASE INSERT ERROR:", error);
-          return token;
+          if (updateError) {
+            console.error("SUPABASE UPDATE ERROR:", updateError);
+          } else {
+            userData = updatedUser;
+          }
+        } else {
+          // 새 사용자 생성 (트랜잭션 방식 - RPC 함수 사용)
+          // create_user_with_account RPC 함수를 호출하여 users와 auth_accounts를 원자적으로 생성
+          const { data: rpcResult, error: rpcError } = await supabaseAdmin.rpc("create_user_with_account", {
+            p_email: email,
+            p_name: name,
+            p_avatar_url: avatarUrl,
+            p_provider: provider,
+            p_provider_account_id: providerAccountId,
+          });
+
+          if (rpcError) {
+            console.error("SUPABASE RPC ERROR (create_user_with_account):", rpcError);
+            // RPC 실패 시에도 token 반환 (에러 처리)
+            return token;
+          }
+
+          // RPC 함수가 TABLE을 반환하므로 배열의 첫 번째 요소 사용
+          const result = Array.isArray(rpcResult) ? rpcResult[0] : rpcResult;
+
+          if (!result || !result.user_id) {
+            console.error("SUPABASE RPC ERROR: No user data returned", { rpcResult, result });
+            // userData가 없으면 token 반환 (userId 없이)
+            return token;
+          }
+
+          // RPC 함수에서 반환된 사용자 정보 사용
+          userData = {
+            id: result.user_id,
+            email: result.email,
+            name: result.name,
+            avatar_url: result.avatar_url,
+            deleted_at: result.deleted_at,
+            restore_until: result.restore_until,
+          };
+          
+          console.log("New user created via RPC:", { userId: userData.id, email: userData.email });
         }
 
-        (token as any).userId = data.id;
-        // avatarUrl을 token에 저장
-        if (avatarUrl) {
-          (token as any).avatarUrl = avatarUrl;
-        }
+        if (userData) {
+          (token as any).userId = userData.id;
+          // avatarUrl을 token에 저장
+          if (avatarUrl || userData.avatar_url) {
+            (token as any).avatarUrl = avatarUrl || userData.avatar_url;
+          }
 
-        // 탈퇴 관련 정보를 토큰에 저장 (middleware에서 사용)
-        if (data.deleted_at) {
-          (token as any).deletedAt = data.deleted_at;
+          // 탈퇴 관련 정보를 토큰에 저장 (middleware에서 사용)
+          if (userData.deleted_at) {
+            (token as any).deletedAt = userData.deleted_at;
+          }
+          if (userData.restore_until) {
+            (token as any).restoreUntil = userData.restore_until;
+          }
+          
+          console.log("Token userId set:", { userId: userData.id, email: userData.email });
+        } else {
+          console.warn("userData is null, userId not set in token");
         }
-        if (data.restore_until) {
-          (token as any).restoreUntil = data.restore_until;
-        }
+      }
+      
+      // ✅ account가 없을 때(세션 갱신 시) 기존 userId 유지 확인
+      if (!account && !(token as any).userId) {
+        console.warn("No account and no userId in token - session may be invalid");
       }
 
       // ✅ userId가 있으면 탈퇴 관련 정보도 갱신
@@ -174,15 +256,17 @@ export const authOptions: NextAuthOptions = {
         !!account || !lastCheckedAt || now - lastCheckedAt > 10 * 60 * 1000;
 
       if (userIdForConsent && shouldRefreshConsent) {
-        const { data, error } = await supabaseAdmin
-          .rpc("get_consent_status", { p_user_id: userIdForConsent })
-          .single();
+        const { data, error } = await supabaseAdmin.rpc("get_consent_status", {
+          p_user_id: userIdForConsent,
+        });
 
         if (error) {
           console.error("CONSENT STATUS RPC ERROR:", error);
           (token as any).consentComplete = false;
         } else {
-          (token as any).consentComplete = !!(data as any)?.consent_complete;
+          // RPC 함수가 TABLE을 반환하므로 배열의 첫 번째 요소 사용
+          const result = Array.isArray(data) ? data[0] : data;
+          (token as any).consentComplete = !!(result as any)?.consent_complete;
         }
 
         (token as any).consentCheckedAt = now;
