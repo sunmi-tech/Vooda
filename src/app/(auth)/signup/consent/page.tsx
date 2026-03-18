@@ -168,8 +168,8 @@ export default function ConsentPage() {
 
   return (
     <div className="min-h-screen bg-white flex items-center justify-center px-4">
-      <div className="w-full max-w-[640px] rounded-md border border-slate-200 bg-white shadow-sm">
-        <div className="px-10 py-12">
+      <div className="w-full max-w-[540px] rounded-md bg-white md:shadow-sm">
+        <div className="px-10 py-14">
           {/* 상단 타이틀 */}
           <div className="text-center">
             <div className="flex justify-center">
@@ -336,13 +336,13 @@ export default function ConsentPage() {
           </div>
 
           {/* 하단 버튼 */}
-          <div className="mt-10 space-y-3">
+          <div className="mt-12 space-y-4">
             {error && <p className="text-sm text-red-600">{error}</p>}
 
             <button
               type="button"
               disabled={!allRequiredChecked || saving}
-              className="w-full rounded-md px-4 py-3 text-sm font-semibold shadow-sm transition
+              className="w-full rounded-full px-4 py-4 text-base font-semibold transition
                          bg-primary text-white hover:bg-primary-hover active:bg-primary-active
                          disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-not-allowed"
               onClick={submit}
