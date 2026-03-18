@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/libs/auth-options";
 import { supabaseAdmin } from "@/libs/supabase-admin";
 
-type DocType = "tos" | "privacy" | "marketing";
+type DocType = "tos" | "privacy" | "marketing" | "age_verification";
 
 type LegalDocRow = {
   id: string;
@@ -35,7 +35,7 @@ export async function GET() {
   const nowIso = new Date().toISOString();
 
   // 2) 타입별 "현재 유효한 최신 문서" 1개씩
-  const [tosRes, privacyRes, marketingRes] = await Promise.all([
+  const [tosRes, privacyRes, marketingRes, ageVerificationRes] = await Promise.all([
     supabaseAdmin
       .from("legal_documents")
       .select("id,type,version,url,required,effective_at")
@@ -57,9 +57,16 @@ export async function GET() {
       .lte("effective_at", nowIso)
       .order("effective_at", { ascending: false })
       .limit(1),
+    supabaseAdmin
+      .from("legal_documents")
+      .select("id,type,version,url,required,effective_at")
+      .eq("type", "age_verification")
+      .lte("effective_at", nowIso)
+      .order("effective_at", { ascending: false })
+      .limit(1),
   ]);
 
-  if (tosRes.error || privacyRes.error || marketingRes.error) {
+  if (tosRes.error || privacyRes.error || marketingRes.error || ageVerificationRes.error) {
     return NextResponse.json(
       {
         ok: false,
@@ -68,6 +75,7 @@ export async function GET() {
           tos: tosRes.error?.message,
           privacy: privacyRes.error?.message,
           marketing: marketingRes.error?.message,
+          age_verification: ageVerificationRes.error?.message,
         },
       },
       { status: 500 }
@@ -77,6 +85,7 @@ export async function GET() {
   const tos = (tosRes.data?.[0] ?? null) as LegalDocRow | null;
   const privacy = (privacyRes.data?.[0] ?? null) as LegalDocRow | null;
   const marketing = (marketingRes.data?.[0] ?? null) as LegalDocRow | null;
+  const ageVerification = (ageVerificationRes.data?.[0] ?? null) as LegalDocRow | null;
 
   const latest = {
     tos: tos ? { id: tos.id, type: tos.type, version: tos.version, url: tos.url } : null,
@@ -85,6 +94,14 @@ export async function GET() {
       : null,
     marketing: marketing
       ? { id: marketing.id, type: marketing.type, version: marketing.version, url: marketing.url }
+      : null,
+    age_verification: ageVerification
+      ? {
+          id: ageVerification.id,
+          type: ageVerification.type,
+          version: ageVerification.version,
+          url: ageVerification.url,
+        }
       : null,
   };
 
@@ -119,6 +136,9 @@ export async function GET() {
     tos: tos ? agreedMap.get(`tos:${tos.version}`) === true : false,
     privacy: privacy ? agreedMap.get(`privacy:${privacy.version}`) === true : false,
     marketing: marketing ? agreedMap.get(`marketing:${marketing.version}`) === true : false,
+    age_verification: ageVerification
+      ? agreedMap.get(`age_verification:${ageVerification.version}`) === true
+      : false,
   };
 
   // 6) required=true 인 최신 문서 중 동의가 안 된 타입만 반환
@@ -126,6 +146,8 @@ export async function GET() {
   if (tos?.required && !already.tos) needsRequired.push("tos");
   if (privacy?.required && !already.privacy) needsRequired.push("privacy");
   if (marketing?.required && !already.marketing) needsRequired.push("marketing");
+  if (ageVerification?.required && !already.age_verification)
+    needsRequired.push("age_verification");
 
   return NextResponse.json({
     ok: true,

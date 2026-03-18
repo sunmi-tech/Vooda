@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 
-type DocType = "tos" | "privacy" | "marketing";
+type DocType = "tos" | "privacy" | "marketing" | "age_verification";
 
 type Doc = {
   id: string;
@@ -28,17 +28,20 @@ export default function ConsentPage() {
   const [terms, setTerms] = useState(false);
   const [privacy, setPrivacy] = useState(false);
   const [marketing, setMarketing] = useState(false);
+  const [ageVerified, setAgeVerified] = useState(false); // 만 14세 이상 확인
 
   const [tosDoc, setTosDoc] = useState<Doc | null>(null);
   const [privacyDoc, setPrivacyDoc] = useState<Doc | null>(null);
   const [marketingDoc, setMarketingDoc] = useState<Doc | null>(null);
+  const [ageVerificationDoc, setAgeVerificationDoc] = useState<Doc | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const allRequiredChecked = terms && privacy;
-  const allChecked = terms && privacy && marketing;
+  const ageOk = !ageVerificationDoc || ageVerified;
+  const allRequiredChecked = terms && privacy && ageOk;
+  const allChecked = terms && privacy && marketing && ageOk;
 
   // 상태 불러오기: 최신 문서 + 이미 동의 여부
   useEffect(() => {
@@ -67,7 +70,10 @@ export default function ConsentPage() {
         // 이미 필수 동의 완료면 홈으로
         // (JWT consentComplete는 로그인/업데이트 시점에만 갱신될 수 있으므로,
         //  여기서는 DB 기준 already로 한 번 더 체크)
-        if (already.tos && already.privacy) {
+        const ageVerificationDone =
+          !(latest as Record<string, Doc | null>).age_verification ||
+          (already as Record<string, boolean>).age_verification;
+        if (already.tos && already.privacy && ageVerificationDone) {
           router.replace("/");
           router.refresh();
           return;
@@ -76,10 +82,12 @@ export default function ConsentPage() {
         setTosDoc((latest.tos as Doc) ?? null);
         setPrivacyDoc((latest.privacy as Doc) ?? null);
         setMarketingDoc((latest.marketing as Doc) ?? null);
+        setAgeVerificationDoc((latest.age_verification as Doc) ?? null);
 
         setTerms(!!already.tos);
         setPrivacy(!!already.privacy);
         setMarketing(!!already.marketing);
+        setAgeVerified(!!(already as Record<string, boolean>).age_verification);
 
         setLoading(false);
       } catch (e) {
@@ -99,7 +107,11 @@ export default function ConsentPage() {
     setError(null);
 
     if (!allRequiredChecked) {
-      setError("이용약관 및 개인정보처리방침(필수)에 동의해야 합니다.");
+      if (!ageVerified && ageVerificationDoc) {
+        setError("만 14세 이상 확인에 동의해주세요.");
+      } else {
+        setError("이용약관 및 개인정보처리방침(필수)에 동의해야 합니다.");
+      }
       return;
     }
     if (!tosDoc?.id || !privacyDoc?.id) {
@@ -116,7 +128,9 @@ export default function ConsentPage() {
           tosDocId: tosDoc.id,
           privacyDocId: privacyDoc.id,
           marketingDocId: marketingDoc?.id ?? null,
+          ageVerificationDocId: ageVerificationDoc?.id ?? null,
           marketingAgreed: marketing,
+          isUnder14: !ageVerified,
         }),
       });
 
@@ -185,6 +199,7 @@ export default function ConsentPage() {
                   setTerms(checked);
                   setPrivacy(checked);
                   setMarketing(checked);
+                  setAgeVerified(checked);
                 }}
               />
               <div className="min-w-0">
@@ -260,6 +275,28 @@ export default function ConsentPage() {
                 </div>
               </label>
             </div>
+
+            {/* 필수: 만 14세 이상 확인 */}
+            {ageVerificationDoc && (
+              <div className="rounded-md border border-slate-200 p-4">
+                <label className="flex items-start gap-3">
+                  <input
+                    type="checkbox"
+                    className="mt-1 h-4 w-4 accent-primary"
+                    checked={ageVerified}
+                    onChange={(e) => setAgeVerified(e.target.checked)}
+                  />
+                  <div className="flex-1">
+                    <p className="text-sm font-semibold text-slate-900">
+                      (필수) 만 14세 이상입니다
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      만 14세 이상에 해당하는 경우에만 서비스 이용이 가능합니다.
+                    </p>
+                  </div>
+                </label>
+              </div>
+            )}
 
             {/* 선택: 마케팅 */}
             <div className="rounded-md border border-slate-200 p-4">
