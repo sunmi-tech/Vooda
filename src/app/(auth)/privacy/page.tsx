@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description: "Vooda 개인정보처리방침",
 };
 
-const LAST_UPDATED = "2026-02-13";
+const LAST_UPDATED = "2026-03-14";
 
 // TODO: 실제 운영 이메일로 교체
 const SUPPORT_EMAIL = "aseonmi220@gmail.com";
@@ -393,7 +393,7 @@ export default function PrivacyPage() {
               개인정보처리방침이 변경되는 경우 회사는 변경 사항을 게시하며, 변경된 개인정보처리방침은 게시한 날로부터
               7일 후부터 효력이 발생합니다. 다만, 수집하는 개인정보의 항목, 이용목적의 변경 등과 같이 이용자 권리의 중대한 
               변경이 발생할 때에는 최소 30일 전에 미리 고지합니다. <br /><br />
-              본 방침은 2026년 2월 13일 부터 시행합니다.
+              본 방침은 2026년 3월 14일 부터 시행합니다.
             </p>
           </section>
         </article>

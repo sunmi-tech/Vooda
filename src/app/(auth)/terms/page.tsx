@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: "Vooda 서비스 이용약관",
 };
 
-const LAST_UPDATED = "2026-03-10";
+const LAST_UPDATED = "2026-03-14";
 
 export default function TermsPage() {
   return (
@@ -534,7 +534,7 @@ export default function TermsPage() {
 
           <section>
             <h2 className="mb-2 text-base font-semibold text-slate-900">부칙</h2>
-            <p>본 약관은 2026년 2월 12일 부터 시행합니다.</p>
+            <p>본 약관은 2026년 3월 14일 부터 시행합니다.</p>
           </section>
         </article>
       </div>
