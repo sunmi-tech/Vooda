@@ -62,7 +62,7 @@ function NavMenu({ navItems, onAnalyticsClick, isOverDark }: { navItems: NavItem
                 role="menu"
               >
                 <div className={`h-px ${isOverDark ? "bg-white/20" : "bg-slate-200"}`} />
-                <div className="min-w-[120px] rounded-2xl shadow-sm bg-white overflow-hidden">
+                <div className="min-w-[120px] rounded-2xl shadow-sm bg-white overflow-hidden text-slate-900">
                   {item.children!.map((c) => {
                     const isAnalytics = c.href === "/links/anaylitics";
                     return isAnalytics ? (
