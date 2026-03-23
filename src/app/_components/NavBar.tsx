@@ -9,7 +9,7 @@ import HoverSwapText from "./ui/HoverSwapText";
 import { NavItem } from "@/types/nav";
 import { User } from "next-auth";
 
-function NavMenu({ navItems, onAnalyticsClick }: { navItems: NavItem[]; onAnalyticsClick?: () => void }) {
+function NavMenu({ navItems, onAnalyticsClick, isOverDark }: { navItems: NavItem[]; onAnalyticsClick?: () => void; isOverDark?: boolean }) {
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
 
   return (
@@ -61,7 +61,7 @@ function NavMenu({ navItems, onAnalyticsClick }: { navItems: NavItem[]; onAnalyt
                 `}
                 role="menu"
               >
-                <div className="h-px bg-slate-200" />
+                <div className={`h-px ${isOverDark ? "bg-white/20" : "bg-slate-200"}`} />
                 <div className="min-w-[120px] rounded-2xl shadow-sm bg-white overflow-hidden">
                   {item.children!.map((c) => {
                     const isAnalytics = c.href === "/links/anaylitics";
@@ -377,19 +377,44 @@ export default function NavBar({ bannerVisible = true }: NavBarProps) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isProfileDropdownOpen]);
 
+  // 메인 페이지: 스크롤 위치에 따라 네비 스타일 전환 (Hero 검정 위 = 어두운 유리, 흰 배경 위 = 밝은 유리)
+  const [isOverDark, setIsOverDark] = useState(false);
+  useEffect(() => {
+    if (pathname !== "/") {
+      setIsOverDark(false);
+      return;
+    }
+    const update = () => {
+      const scrollY = window.scrollY;
+      const spacerHeight = 120; // 배너+네비 아래 여백
+      const navTop = 72;
+      const heroHeight = window.innerHeight * 1.1; // Hero 110vh
+      // Hero(검정) 영역: spacer ~ spacer+110vh, 그 위/아래는 흰색
+      const heroStart = spacerHeight - navTop;
+      const inHero = scrollY >= heroStart && scrollY < heroStart + heroHeight;
+      setIsOverDark(inHero);
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, [pathname]);
+
   return (
     <nav
-      className={`fixed left-0 right-0 bg-white border-b border-slate-100 z-30 transition-[top] duration-300 ${bannerVisible ? "top-12 sm:top-[72px]" : "top-0"
+      className={`fixed left-0 right-0 backdrop-blur-xl border-b z-30 transition-all duration-300 ${bannerVisible ? "top-12 sm:top-[72px]" : "top-0"
+        } ${isOverDark
+          ? "bg-black/20 border-white/10"
+          : "bg-white/80 border-slate-200/50"
         }`}
     >
-      <div className="flex items-center justify-between px-4 sm:px-6 py-3">
+      <div className={`flex items-center justify-between px-4 sm:px-6 py-3 [&_.text-foreground]:text-inherit ${isOverDark ? "text-slate-100" : "text-slate-900"}`}>
         <div className="flex items-center gap-4 sm:gap-16">
           <Link href="/" className="shrink-0 cursor-pointer">
-            <Image src="/logo.png" alt="logo" width={56} height={56} />
+            <Image src="/logo.png" alt="logo" width={56} height={56} className={isOverDark ? "brightness-0 invert" : ""} />
           </Link>
 
           {/* 데스크톱 메뉴 - pathname이 바뀌면 NavMenu가 리마운트되면서 openDropdown이 자동 초기화됨 */}
-          <NavMenu key={pathname} navItems={navItems} onAnalyticsClick={handleAnalyticsClick} />
+          <NavMenu key={pathname} navItems={navItems} onAnalyticsClick={handleAnalyticsClick} isOverDark={isOverDark} />
         </div>
 
         {/* 오른쪽 영역 */}
@@ -403,7 +428,7 @@ export default function NavBar({ bannerVisible = true }: NavBarProps) {
                   <button
                     type="button"
                     onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
-                    className="flex items-center gap-2 hover:opacity-80 transition-opacity rounded-lg p-1 hover:bg-slate-100"
+                    className={`flex items-center gap-2 hover:opacity-80 transition-opacity rounded-lg p-1 ${isOverDark ? "hover:bg-white/10" : "hover:bg-slate-100"}`}
                     aria-haspopup="true"
                     aria-expanded={isProfileDropdownOpen}
                   >
@@ -416,13 +441,13 @@ export default function NavBar({ bannerVisible = true }: NavBarProps) {
                         className="rounded-full object-cover"
                       />
                     ) : (
-                      <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center">
-                        <span className="text-xs text-slate-500">
+                      <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
+                        <span className="text-xs text-slate-200">
                           {(session?.user as User)?.name?.[0]?.toUpperCase() ?? "U"}
                         </span>
                       </div>
                     )}
-                    <span className="text-sm text-slate-600">
+                    <span className={`text-sm ${isOverDark ? "text-slate-200" : "text-slate-600"}`}>
                       {(session?.user as User)?.name ?? "사용자"}
                     </span>
                   </button>
@@ -539,14 +564,14 @@ export default function NavBar({ bannerVisible = true }: NavBarProps) {
             ) : (
               <Link
                 href="/login"
-                className="px-4 py-2 text-sm font-semibold text-primary hover:text-primary-hover transition-colors"
+                className={`px-4 py-2 text-sm font-semibold transition-colors ${isOverDark ? "text-white hover:text-slate-200" : "text-primary hover:text-primary-hover"}`}
               >
                 로그인
               </Link>
             )}
             <Link
               href="/membership"
-              className="px-4 py-2 text-sm font-medium text-foreground hover:bg-slate-50 rounded-lg transition-colors"
+              className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${isOverDark ? "text-slate-200 hover:bg-white/10" : "text-foreground hover:bg-slate-50"}`}
             >
               멤버십
             </Link>
@@ -556,13 +581,13 @@ export default function NavBar({ bannerVisible = true }: NavBarProps) {
           <button
             type="button"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="md:hidden p-2 hover:bg-slate-100 rounded-lg transition-colors"
+            className={`md:hidden p-2 rounded-lg transition-colors ${isOverDark ? "hover:bg-white/10" : "hover:bg-slate-100"}`}
             aria-label="메뉴 열기"
           >
             {isMobileMenuOpen ? (
-              <Image src="/icon/close.svg" alt="닫기" width={24} height={24} />
+              <Image src="/icon/close.svg" alt="닫기" width={24} height={24} className={isOverDark ? "invert" : ""} />
             ) : (
-              <Image src="/icon/menu.svg" alt="메뉴" width={18} height={18} />
+              <Image src="/icon/menu.svg" alt="메뉴" width={18} height={18} className={isOverDark ? "invert" : ""} />
             )}
           </button>
         </div>
