@@ -8,8 +8,8 @@ export default function Model() {
     const { viewport } = useThree()
     const torus = useRef(null);
     
-    useFrame( () => {
-        torus.current.rotation.x += 0.02
+    useFrame(() => {
+        if (torus.current) torus.current.rotation.x += 0.02
     })
 
     const materialProps = useControls({
