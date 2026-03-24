@@ -90,3 +90,26 @@ button {
   transform: translateZ(0); /* 일부 환경에서 미세 끊김 완화 */
 }
 
+@keyframes marquee-left {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-25%);
+  }
+}
+
+/* RollingButton: Tailwind 레이어에 묻히지 않도록 전용 클래스 */
+.rolling-button-marquee {
+  animation: marquee-left 3s linear infinite;
+  will-change: transform;
+}
+
+.group:hover .rolling-button-marquee {
+  animation-play-state: paused;
+}
+
+.marquee-track {
+  animation: marquee-left 2s linear infinite;
+  will-change: transform;
+}

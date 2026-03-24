@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { useSession, signOut } from "next-auth/react";
 import HoverSwapText from "./ui/HoverSwapText";
+import RollingButton from "./ui/RollingButton";
 import { NavItem } from "@/types/nav";
 import { User } from "next-auth";
 
@@ -569,12 +570,14 @@ export default function NavBar({ bannerVisible = true }: NavBarProps) {
                 로그인
               </Link>
             )}
-            <Link
+            <RollingButton
               href="/membership"
-              className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${isOverDark ? "text-slate-200 hover:bg-white/10" : "text-foreground hover:bg-slate-50"}`}
-            >
-              멤버십
-            </Link>
+              defaultText="2주 무료로 시작하기 →"
+              hoverText="지금시작"
+              textClassName="text-[12px]"
+              hoverTextClassName="text-[13px] font-semibold"
+              className="h-11! min-h-0! w-[168px]! min-w-0! max-w-[168px]! px-2.5!"
+            />
           </div>
 
           {/* 모바일: 햄버거 메뉴 버튼 */}
