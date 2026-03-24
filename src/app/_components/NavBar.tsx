@@ -387,18 +387,23 @@ export default function NavBar({ bannerVisible = true }: NavBarProps) {
     }
     const update = () => {
       const scrollY = window.scrollY;
-      const spacerHeight = 120; // 배너+네비 아래 여백
-      const navTop = 72;
+      const sm = window.matchMedia("(min-width: 640px)").matches;
+      // (main)/layout.tsx spacer와 동기: 배너 있음 모바일 108 / sm+ 132, 없음 64 / 72
+      const spacerHeight = bannerVisible ? (sm ? 132 : 108) : sm ? 72 : 64;
+      const navTop = bannerVisible ? (sm ? 72 : 48) : 0;
       const heroHeight = window.innerHeight * 1.1; // Hero 110vh
-      // Hero(검정) 영역: spacer ~ spacer+110vh, 그 위/아래는 흰색
-      const heroStart = spacerHeight - navTop;
+      const heroStart = Math.max(0, spacerHeight - navTop);
       const inHero = scrollY >= heroStart && scrollY < heroStart + heroHeight;
       setIsOverDark(inHero);
     };
     update();
     window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
-  }, [pathname]);
+    window.matchMedia("(min-width: 640px)").addEventListener("change", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.matchMedia("(min-width: 640px)").removeEventListener("change", update);
+    };
+  }, [pathname, bannerVisible]);
 
   return (
     <nav
