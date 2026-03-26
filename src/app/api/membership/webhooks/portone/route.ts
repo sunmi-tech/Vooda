@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { Webhook } from "@portone/server-sdk";
 import { supabaseAdmin } from "@/libs/supabase-admin";
+import { revokePortoneScheduleWithFallback } from "@/libs/portone-schedules";
 import { randomUUID } from "crypto";
 
 export const runtime = "nodejs";
@@ -13,6 +14,8 @@ const PORTONE_API_SECRET =
   process.env.PORTONE_API_SECRET && !process.env.PORTONE_API_SECRET.startsWith("whsec_")
     ? process.env.PORTONE_API_SECRET
     : process.env.PORTONE_CHANNEL_KEY ?? process.env.PORTONE_API_SECRET ?? "";
+
+const PORTONE_STORE_ID = process.env.PORTONE_STORE_ID;
 
 export async function POST(req: Request) {
   try {
@@ -304,22 +307,13 @@ export async function POST(req: Request) {
     // 2-8) 다음 결제 스케줄 등록 (한 달 후) - 취소 예정이 아닌 경우에만
     if (shouldScheduleNext && billingMethod?.billing_key && billingMethod?.customer_uid && plan) {
       // 기존 스케줄이 있으면 취소 (중복 방지)
-      if (existingSub?.portone_schedule_id) {
-        try {
-          await fetch(
-            `https://api.portone.io/schedules/${encodeURIComponent(existingSub.portone_schedule_id)}/cancel`,
-            {
-              method: "POST",
-              headers: {
-                Authorization: `PortOne ${PORTONE_API_SECRET}`,
-                "Content-Type": "application/json",
-              },
-            }
-          );
-          console.log("[webhook] 기존 스케줄 취소 완료", { schedule_id: existingSub.portone_schedule_id });
-        } catch (cancelErr) {
-          console.warn("[webhook] 기존 스케줄 취소 실패 (무시하고 계속)", cancelErr);
-        }
+      if (existingSub?.portone_schedule_id || billingMethod?.billing_key) {
+        await revokePortoneScheduleWithFallback(
+          PORTONE_API_SECRET,
+          PORTONE_STORE_ID,
+          existingSub?.portone_schedule_id ?? null,
+          billingMethod?.billing_key,
+        );
       }
       const nextPaymentId = `pay_${randomUUID()}`;
       const nextOrderId = `ord_${pay.user_id}_${Date.now()}`;
@@ -546,23 +540,19 @@ export async function POST(req: Request) {
         .eq("status", "active")
         .maybeSingle();
 
-      if (existingSub?.portone_schedule_id) {
-        try {
-          await fetch(
-            `https://api.portone.io/schedules/${encodeURIComponent(existingSub.portone_schedule_id)}/cancel`,
-            {
-              method: "POST",
-              headers: {
-                Authorization: `PortOne ${PORTONE_API_SECRET}`,
-                "Content-Type": "application/json",
-              },
-            }
-          );
-          console.log("[webhook] 기존 결제 스케줄 취소 완료", { schedule_id: existingSub.portone_schedule_id });
-        } catch (cancelErr) {
-          console.warn("[webhook] 기존 결제 스케줄 취소 실패 (무시하고 계속)", cancelErr);
-        }
-      }
+      const { data: bmWebhook } = await supabaseAdmin
+        .from("billing_methods")
+        .select("billing_key")
+        .eq("user_id", pay.user_id)
+        .eq("status", "active")
+        .maybeSingle();
+
+      await revokePortoneScheduleWithFallback(
+        PORTONE_API_SECRET,
+        PORTONE_STORE_ID,
+        existingSub?.portone_schedule_id ?? null,
+        bmWebhook?.billing_key,
+      );
 
       // 구독 취소 처리 (subscriptions_status_check 제약: "canceled" 사용)
       const { data: subUpdated, error: subErr } = await supabaseAdmin

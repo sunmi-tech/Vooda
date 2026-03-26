@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { supabaseAdmin } from "@/libs/supabase-admin";
+import { revokePortoneScheduleWithFallback } from "@/libs/portone-schedules";
 import { randomUUID } from "crypto";
 
 type Body = {
@@ -8,6 +9,7 @@ type Body = {
 };
 
 const PORTONE_API_SECRET = process.env.PORTONE_API_SECRET!;
+const PORTONE_STORE_ID = process.env.PORTONE_STORE_ID;
 
 const log = (msg: string, data?: unknown) => {
   console.log(`[subscription-upgrade] ${msg}`, data ?? "");
@@ -340,24 +342,12 @@ async function processUpgrade(
     .eq("id", subscription.id)
     .single();
 
-  if (existingSub?.portone_schedule_id) {
-    // 기존 스케줄 취소
-    try {
-      await fetch(
-        `https://api.portone.io/schedules/${encodeURIComponent(existingSub.portone_schedule_id)}/cancel`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `PortOne ${PORTONE_API_SECRET}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
-      log("기존 스케줄 취소 완료", { schedule_id: existingSub.portone_schedule_id });
-    } catch (cancelErr) {
-      log("기존 스케줄 취소 실패 (무시하고 계속)", cancelErr);
-    }
-  }
+  await revokePortoneScheduleWithFallback(
+    PORTONE_API_SECRET,
+    PORTONE_STORE_ID,
+    existingSub?.portone_schedule_id ?? null,
+    billingMethod.billing_key,
+  );
 
   // 새 스케줄 등록 (다음 결제일부터는 새 플랜 전체 금액)
   const nextPaymentId = `pay_${randomUUID()}`;

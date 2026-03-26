@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { supabaseAdmin } from "@/libs/supabase-admin";
+import { revokePortoneScheduleWithFallback } from "@/libs/portone-schedules";
 
 /**
  * POST /api/membership/subscription/cancel
@@ -27,7 +28,7 @@ export async function POST(req: Request) {
   // 2) 현재 활성 구독 조회 (active 또는 trialing 상태)
   const { data: subscription, error: subErr } = await supabaseAdmin
     .from("subscriptions")
-    .select("id, status, portone_schedule_id, current_period_end")
+    .select("id, status, portone_schedule_id, current_period_end, billing_method_id")
     .eq("user_id", userId)
     .in("status", ["active", "trialing"])
     .maybeSingle();
@@ -42,26 +43,26 @@ export async function POST(req: Request) {
 
   const now = new Date();
   const PORTONE_API_SECRET = process.env.PORTONE_API_SECRET;
+  const PORTONE_STORE_ID = process.env.PORTONE_STORE_ID;
+
+  let billingKey: string | undefined;
+  if (subscription.billing_method_id) {
+    const { data: bm } = await supabaseAdmin
+      .from("billing_methods")
+      .select("billing_key")
+      .eq("id", subscription.billing_method_id)
+      .maybeSingle();
+    billingKey = bm?.billing_key ?? undefined;
+  }
 
   // 3) 무료체험 중 취소 시 즉시 취소 (환불 없음, 첫 결제만 취소)
   if (subscription.status === "trialing") {
-    // PortOne 스케줄 취소 (있는 경우)
-    if (subscription.portone_schedule_id && PORTONE_API_SECRET) {
-      try {
-        await fetch(
-          `https://api.portone.io/schedules/${encodeURIComponent(subscription.portone_schedule_id)}/cancel`,
-          {
-            method: "POST",
-            headers: {
-              Authorization: `PortOne ${PORTONE_API_SECRET}`,
-              "Content-Type": "application/json",
-            },
-          }
-        );
-      } catch (cancelErr) {
-        console.warn("PortOne 스케줄 취소 실패 (무시하고 계속)", cancelErr);
-      }
-    }
+    await revokePortoneScheduleWithFallback(
+      PORTONE_API_SECRET,
+      PORTONE_STORE_ID,
+      subscription.portone_schedule_id,
+      billingKey,
+    );
 
     // pending 상태인 결제 레코드도 취소 처리
     await supabaseAdmin
@@ -94,24 +95,12 @@ export async function POST(req: Request) {
   }
 
   // 4) 활성 구독 취소: 다음 결제일부터 예약결제 취소 (현재 기간은 유지)
-  // PortOne 스케줄 취소 (다음 결제 예약만 취소)
-  if (subscription.portone_schedule_id && PORTONE_API_SECRET) {
-    try {
-      await fetch(
-        `https://api.portone.io/schedules/${encodeURIComponent(subscription.portone_schedule_id)}/cancel`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `PortOne ${PORTONE_API_SECRET}`,
-            "Content-Type": "application/json",
-          },
-        }
-      );
-      console.log("다음 결제 스케줄 취소 완료", { schedule_id: subscription.portone_schedule_id });
-    } catch (cancelErr) {
-      console.warn("PortOne 스케줄 취소 실패 (무시하고 계속)", cancelErr);
-    }
-  }
+  await revokePortoneScheduleWithFallback(
+    PORTONE_API_SECRET,
+    PORTONE_STORE_ID,
+    subscription.portone_schedule_id,
+    billingKey,
+  );
 
   // cancel_at_period_end를 true로 설정 (다음 결제일까지는 active 유지)
   const { error: updateErr } = await supabaseAdmin
