@@ -22,7 +22,7 @@ export async function GET(req: Request) {
   // 2) subscriptions 조회 (plan 정보 포함)
   const { data: subscription, error: subErr } = await supabaseAdmin
     .from("subscriptions")
-    .select("status, plan_id, current_period_end")
+    .select("status, plan_id, current_period_end, next_billing_at")
     .eq("user_id", userId)
     .maybeSingle();
 
@@ -84,6 +84,8 @@ export async function GET(req: Request) {
     plan_id: subscription?.plan_id ?? null, // plans 테이블의 id
     item_id: itemId, // items 테이블의 id (membership 페이지에서 비교용)
     current_period_end: subscription?.current_period_end ?? null,
+    /** 다음 자동 결제 예정 시각 (없으면 클라이언트에서 current_period_end로 대체) */
+    next_billing_at: subscription?.next_billing_at ?? null,
     ...(trialUsed !== undefined && { trial_used: trialUsed }),
   });
 }

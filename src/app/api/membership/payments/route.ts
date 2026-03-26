@@ -31,6 +31,16 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "DB_ERROR", detail: paymentsErr.message }, { status: 500 });
   }
 
+  /** 예약 결제(pending) 행의 예정일 — 구독의 다음 청구 시각과 동일하게 표시 */
+  const { data: subscriptionRow } = await supabaseAdmin
+    .from("subscriptions")
+    .select("next_billing_at, current_period_end")
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  const subscriptionScheduledAt =
+    subscriptionRow?.next_billing_at ?? subscriptionRow?.current_period_end ?? null;
+
   // 3) 각 결제의 플랜 정보 조회
   const paymentsWithPlan = await Promise.all(
     (payments || []).map(async (payment) => {
@@ -44,6 +54,8 @@ export async function GET(req: Request) {
         planName = plan?.name ?? null;
       }
 
+      const statusLower = String(payment.status ?? "").toLowerCase();
+
       return {
         payment_id: payment.payment_id,
         status: payment.status,
@@ -52,6 +64,9 @@ export async function GET(req: Request) {
         plan_name: planName,
         paid_at: payment.paid_at,
         created_at: payment.created_at,
+        /** status가 pending일 때만: 다음 자동 결제 예정일(구독 기준) */
+        scheduled_for:
+          statusLower === "pending" ? subscriptionScheduledAt : null,
       };
     })
   );

@@ -16,6 +16,7 @@ export default function ProfilePage() {
     status: string | null;
     plan_name: string | null;
     current_period_end: string | null;
+    next_billing_at: string | null;
   } | null>(null);
   const [usageInfo, setUsageInfo] = useState<Record<string, { used: number; limit: number }> | null>(null);
   const [paymentHistory, setPaymentHistory] = useState<Array<{
@@ -26,6 +27,8 @@ export default function ProfilePage() {
     plan_name: string | null;
     paid_at: string | null;
     created_at: string;
+    /** 결제 예정(pending) 건의 예정일 (API에서 구독 next_billing 기준) */
+    scheduled_for: string | null;
   }> | null>(null);
 
   useEffect(() => {
@@ -41,6 +44,7 @@ export default function ProfilePage() {
               status: data.status,
               plan_name: data.plan_name,
               current_period_end: data.current_period_end,
+              next_billing_at: data.next_billing_at ?? null,
             });
           }
         } catch (error) {
@@ -134,6 +138,7 @@ export default function ProfilePage() {
           status: data.status,
           plan_name: data.plan_name,
           current_period_end: data.current_period_end,
+          next_billing_at: data.next_billing_at ?? null,
         });
       }
 
@@ -256,14 +261,24 @@ export default function ProfilePage() {
                           </span>
                         </div>
                         {subscriptionInfo.current_period_end && subscriptionInfo.plan_name !== "베이직" && (
-                          <div className="flex items-center justify-between">
-                            <span className="text-sm text-slate-600">
-                              {subscriptionInfo.status === "trialing" ? "무료체험 종료일" : "다음 결제일"}
-                            </span>
-                            <span className="text-sm text-slate-500">
-                              {new Date(subscriptionInfo.current_period_end).toLocaleDateString("ko-KR")}
-                            </span>
-                          </div>
+                          <>
+                            {subscriptionInfo.status === "trialing" && (
+                              <div className="flex items-center justify-between">
+                                <span className="text-sm text-slate-600">무료체험 종료일</span>
+                                <span className="text-sm font-medium text-slate-900">
+                                  {new Date(subscriptionInfo.current_period_end).toLocaleDateString("ko-KR")}
+                                </span>
+                              </div>
+                            )}
+                            <div className="flex items-center justify-between">
+                              <span className="text-sm text-slate-600">다음 결제 예정일</span>
+                              <span className="text-sm font-medium text-slate-900">
+                                {new Date(
+                                  subscriptionInfo.next_billing_at ?? subscriptionInfo.current_period_end,
+                                ).toLocaleDateString("ko-KR")}
+                              </span>
+                            </div>
+                          </>
                         )}
                       </div>
                     ) : (
@@ -335,27 +350,43 @@ export default function ProfilePage() {
                       <tbody>
                         {paymentHistory && paymentHistory.length > 0 ? (
                           paymentHistory.map((payment) => {
-                            const statusText = 
-                              payment.status === "paid" ? "완료" :
-                              payment.status === "pending" ? "대기중" :
-                              payment.status === "cancelled" ? "취소됨" :
-                              payment.status === "failed" ? "실패" :
-                              payment.status;
-                            
-                            const statusColor =
-                              payment.status === "paid" ? "text-green-600" :
-                              payment.status === "pending" ? "text-yellow-600" :
-                              payment.status === "cancelled" ? "text-red-600" :
-                              payment.status === "failed" ? "text-red-600" :
-                              "text-slate-600";
+                            const isPending =
+                              String(payment.status ?? "").toLowerCase() === "pending";
 
-                            const paymentDate = payment.paid_at 
+                            const statusText =
+                              payment.status === "paid"
+                                ? "완료"
+                                : isPending
+                                  ? "결제 예정"
+                                  : payment.status === "cancelled"
+                                    ? "취소됨"
+                                    : payment.status === "failed"
+                                      ? "실패"
+                                      : payment.status;
+
+                            const statusDisplay =
+                              isPending && payment.scheduled_for
+                                ? `결제 예정 (${new Date(payment.scheduled_for).toLocaleDateString("ko-KR")})`
+                                : statusText;
+
+                            const statusColor =
+                              payment.status === "paid"
+                                ? "text-green-600"
+                                : isPending
+                                  ? "text-slate-600"
+                                  : payment.status === "cancelled"
+                                    ? "text-red-600"
+                                    : payment.status === "failed"
+                                      ? "text-red-600"
+                                      : "text-slate-600";
+
+                            const paidDateStr = payment.paid_at
                               ? new Date(payment.paid_at).toLocaleDateString("ko-KR")
-                              : new Date(payment.created_at).toLocaleDateString("ko-KR");
+                              : "—";
 
                             return (
                               <tr key={payment.payment_id} className="border-b border-slate-100">
-                                <td className="py-3 px-4 text-sm text-slate-900">{paymentDate}</td>
+                                <td className="py-3 px-4 text-sm text-slate-900">{paidDateStr}</td>
                                 <td className="py-3 px-4 text-sm text-slate-900">
                                   {payment.plan_name || "-"}
                                 </td>
@@ -363,7 +394,7 @@ export default function ProfilePage() {
                                   {payment.amount ? `${payment.amount.toLocaleString()} ${payment.currency || "원"}` : "-"}
                                 </td>
                                 <td className={`py-3 px-4 text-sm font-medium ${statusColor}`}>
-                                  {statusText}
+                                  {statusDisplay}
                                 </td>
                               </tr>
                             );

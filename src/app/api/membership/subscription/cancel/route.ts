@@ -102,6 +102,13 @@ export async function POST(req: Request) {
     billingKey,
   );
 
+  /** 예약된 다음 결제 건(pending)은 더 이상 청구되지 않으므로 취소로 표시 */
+  await supabaseAdmin
+    .from("payments")
+    .update({ status: "cancelled" })
+    .eq("user_id", userId)
+    .eq("status", "pending");
+
   // cancel_at_period_end를 true로 설정 (다음 결제일까지는 active 유지)
   const { error: updateErr } = await supabaseAdmin
     .from("subscriptions")
