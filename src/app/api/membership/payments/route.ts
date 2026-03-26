@@ -34,12 +34,18 @@ export async function GET(req: Request) {
   /** 예약 결제(pending) 행의 예정일 — 구독의 다음 청구 시각과 동일하게 표시 */
   const { data: subscriptionRow } = await supabaseAdmin
     .from("subscriptions")
-    .select("next_billing_at, current_period_end")
+    .select("next_billing_at, current_period_end, cancel_at_period_end, status")
     .eq("user_id", userId)
     .maybeSingle();
 
   const subscriptionScheduledAt =
     subscriptionRow?.next_billing_at ?? subscriptionRow?.current_period_end ?? null;
+
+  /** 구독 취소 후에도 payments 행이 잠깐 pending으로 남는 경우 등, 화면상으로는 취소로 맞춤 */
+  const pendingShouldShowAsCancelled =
+    subscriptionRow?.cancel_at_period_end === true ||
+    subscriptionRow?.status === "canceled" ||
+    subscriptionRow?.status === "cancelled";
 
   // 3) 각 결제의 플랜 정보 조회
   const paymentsWithPlan = await Promise.all(
@@ -55,10 +61,14 @@ export async function GET(req: Request) {
       }
 
       const statusLower = String(payment.status ?? "").toLowerCase();
+      const effectiveStatus =
+        statusLower === "pending" && pendingShouldShowAsCancelled
+          ? "cancelled"
+          : payment.status;
 
       return {
         payment_id: payment.payment_id,
-        status: payment.status,
+        status: effectiveStatus,
         amount: payment.amount_expected,
         currency: payment.currency,
         plan_name: planName,
@@ -66,7 +76,9 @@ export async function GET(req: Request) {
         created_at: payment.created_at,
         /** status가 pending일 때만: 다음 자동 결제 예정일(구독 기준) */
         scheduled_for:
-          statusLower === "pending" ? subscriptionScheduledAt : null,
+          statusLower === "pending" && !pendingShouldShowAsCancelled
+            ? subscriptionScheduledAt
+            : null,
       };
     })
   );

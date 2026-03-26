@@ -128,7 +128,7 @@ export default function ProfilePage() {
         return;
       }
 
-      // 성공 시 구독 정보 다시 조회
+      // 성공 시 구독·결제내역 다시 조회 (결제 행이 pending → cancelled 로 바뀌므로 목록도 갱신)
       const subResponse = await fetch("/api/membership/subscription", {
         credentials: "include",
       });
@@ -140,6 +140,14 @@ export default function ProfilePage() {
           current_period_end: data.current_period_end,
           next_billing_at: data.next_billing_at ?? null,
         });
+      }
+
+      const payResponse = await fetch("/api/membership/payments", {
+        credentials: "include",
+      });
+      if (payResponse.ok) {
+        const payData = await payResponse.json();
+        setPaymentHistory(payData.payments ?? null);
       }
 
       alert("구독이 취소되었습니다.");
